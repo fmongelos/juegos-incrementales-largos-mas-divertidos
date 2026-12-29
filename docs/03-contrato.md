@@ -76,3 +76,12 @@ Acciones: `gather` · `plant {sp,r,c}` · `level {r,c,n}` (n = 1, 10, 'max') · 
   settings, template:null|{...}, log:[{t,text}] }
 ```
 Todos los textos visibles del motor, en español, concretos y cortos.
+
+## Cambios v1.1 (mandan sobre lo anterior; nacen de `investigacion/diseno-y-bienestar.md`)
+1. **Fósil dominante = lo que más produjo en esa columna durante toda la era**, no los niveles del último momento. Así mover gratis no permite manipularlo. Los simbiontes cuentan por la producción que añadieron a otros. `preview[]` incluye `share` (0..1) de la especie dominante.
+2. **Ritmo más corto:** primera isla en 3-5 h y séptima en 80-150 h de juego. Después, modo libre.
+3. **Sin atasco de calcio:** goteo mínimo de calcio siempre; ninguna mejora exige constructores.
+4. **Mantener pulsado el agua equivale a tocar** (5/s) y la ventaja activa queda en +20-40 %. Nada exige clics repetidos.
+5. **La marea debe importar:** al cambiar de fase, las especies favorecidas sueltan una reserva acumulada; el mejor arrecife activo y el ausente no deben ser iguales. Los bots lo miden.
+6. **Plantilla no automática:** al replantar propone la última, pero muestra el efecto de cada columna con su veta/mosaico, para que cambiar una columna sea un gesto.
+7. **Deshacer** la última acción de plantar, mover o arrancar: `act({type:'undo'})`, y `view.canUndo`.
