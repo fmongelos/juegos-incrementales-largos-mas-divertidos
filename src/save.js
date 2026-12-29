@@ -11,6 +11,7 @@ const num = (x, min = 0, max = MAX_NUM) => typeof x === 'number' && x >= min && 
 const int = (x, min, max) => Number.isInteger(x) && x >= min && x <= max;
 const has = (o, k) => Object.hasOwn(o, k);
 const species = (id) => typeof id === 'string' && has(SPECIES_BY_ID, id);
+const sea = (id) => typeof id === 'string' && has(SEA_BY_ID, id);
 const colony = (x) => x === null || (isObj(x) && species(x.sp) && int(x.lv, 1, 4000));
 
 const MIGRATIONS = {
@@ -33,7 +34,7 @@ function valid(s) {
   const g = s.grid;
   if (!isObj(g) || !int(g.rows, 1, 6) || !int(g.cols, 1, 7) || !Array.isArray(g.cells) || g.cells.length !== g.rows) return false;
   if (!g.cells.every((row) => Array.isArray(row) && row.length === g.cols && row.every(colony))) return false;
-  if (!has(SEA_BY_ID, s.seaId) || !Array.isArray(s.islands) || !s.islands.every((i) => isObj(i) && has(SEA_BY_ID, i.seaId))) return false;
+  if (!sea(s.seaId) || !Array.isArray(s.islands) || !s.islands.every((i) => isObj(i) && sea(i.seaId) && num(i.t) && num(i.sed))) return false;
   if (!num(s.depth, -200, 0) || !int(s.sed, 0, 100000)) return false;
   const e = s.era;
   if (!isObj(e) || !num(e.plankton) || !num(e.start) || !num(e.tp) || !num(e.tc)) return false;
@@ -44,8 +45,11 @@ function valid(s) {
   if (!Object.entries(s.tree).every(([k, v]) => has(TREE_BY_ID, k) && int(v, 0, TREE_BY_ID[k].max))) return false;
   if (!Object.entries(s.sapTree).every(([k, v]) => has(SAP_BY_ID, k) && int(v, 0, SAP_BY_ID[k].max))) return false;
   if (!Object.values(s.stats).every((v) => num(v))) return false;
+  const fresh = newGame(1);
+  if (!Object.entries(fresh.settings).every(([k, v]) => typeof s.settings[k] === typeof v) || !['corta', 'cientifica', 'ingenieria'].includes(s.settings.notation)) return false;
+  if (!num(s.tap.sec, -1) || !num(s.tap.n)) return false;
   if (!int(s.pending, 0, 3) || !num(s.lastAct, -1e12) || !Array.isArray(s.buffs) || !s.buffs.every((b) => isObj(b) && ['marea', 'calcio', 'toque'].includes(b.id) && num(b.until))) return false;
-  if (!Array.isArray(s.log) || !s.log.every((l) => isObj(l) && typeof l.text === 'string')) return false;
+  if (!Array.isArray(s.log) || !s.log.every((l) => isObj(l) && num(l.t) && typeof l.text === 'string')) return false;
   if (s.template !== null && !(isObj(s.template) && Array.isArray(s.template.cells) && s.template.cells.every((r) => Array.isArray(r) && r.every((x) => x === null || species(x))))) return false;
   if (s.undo !== null && !(isObj(s.undo) && num(s.undo.plankton, -MAX_NUM) && Array.isArray(s.undo.cells) && s.undo.cells.every((q) => isObj(q) && int(q.r, 0, 5) && int(q.c, 0, 6) && colony(q.was) && colony(q.now)))) return false;
   return true;
@@ -56,6 +60,9 @@ export function deserialize(text) {
     let s = JSON.parse(text);
     if (!isObj(s) || !int(s.v, 1, VERSION)) return null;
     while (s.v < VERSION) s = MIGRATIONS[s.v](s);
+    // una estadística o un ajuste que falten se completan: sin ellos las cuentas darían NaN
+    const fresh = newGame(1);
+    for (const k of ['stats', 'settings']) if (isObj(s[k])) s[k] = { ...fresh[k], ...s[k] };
     return valid(s) ? s : null;
   } catch {
     return null;

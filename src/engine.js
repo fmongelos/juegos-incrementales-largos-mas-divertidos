@@ -303,14 +303,7 @@ export function tick(s, dt) {
       // salta los intervalos en los que con seguridad no puede pasar nada
       let wait = Infinity;
       const top = Math.max(k.pa, k.pb) * 2;
-      if (auto) {
-        const c = cheapest(s);
-        if (c) {
-          const wp = c.plankton > s.res.plankton ? (c.plankton - s.res.plankton) / (top || 1e-9) : 0;
-          const wc = c.calcium > s.res.calcium ? (c.calcium - s.res.calcium) / (k.cal * 3) : 0;
-          wait = Math.max(wp, wc);
-        }
-      }
+      if (auto) wait = autoWait(s, top || 1e-9, k.cal * 3);
       // el umbral puede bajar con el tiempo: a partir de ahí se comprueba en cada intervalo
       if (sed) wait = Math.min(wait, Math.max(0, needFor(s) - s.era.plankton) / (top || 1e-9), Math.max(0, s.era.start + settleAt(s) - s.t));
       autoAt = Math.max(first, Math.floor((s.t + wait) / E) * E);
@@ -430,6 +423,23 @@ function cheapest(s) {
   }
   return best && best.cost;
 }
+// cota inferior de la espera hasta que la autocompra pueda pagar algo: cada compra posible por separado
+function autoWait(s, plankton, calcium) {
+  let wait = Infinity;
+  const need = (c) => {
+    const wp = c.plankton > s.res.plankton ? (c.plankton - s.res.plankton) / plankton : 0;
+    const wc = c.calcium > s.res.calcium ? (c.calcium - s.res.calcium) / calcium : 0;
+    wait = Math.min(wait, Math.max(wp, wc));
+  };
+  for (const o of levelOptions(s)) need(o.cost);
+  // tras autosedimentar, la autocompra también termina de plantar la plantilla
+  if (autoSedOn(s) && s.template) {
+    s.template.cells.forEach((row, r) => row.forEach((sp, c) => {
+      if (sp && !plantError(s, sp, r, c)) need({ plankton: plantCost(s, sp), calcium: 0 });
+    }));
+  }
+  return wait;
+}
 function autoBuy(s) {
   let did = 0;
   // si la plantilla quedó a medias tras autosedimentar, la completa
@@ -469,7 +479,7 @@ function applyPlan(s, override) {
 const templateOf = (s) => ({ cells: s.grid.cells.map((row) => row.map((x) => (x ? x.sp : null))) });
 
 function plantError(s, sp, r, c) {
-  if (!Object.hasOwn(SP, sp)) return 'Especie desconocida.';
+  if (typeof sp !== 'string' || !Object.hasOwn(SP, sp)) return 'Especie desconocida.';
   if (!inGrid(s, r, c)) return 'Fuera del arrecife.';
   if (s.grid.cells[r][c]) return 'La celda está ocupada.';
   if (SP[sp].family === sea(s).noFamily) return 'No crece en este mar.';
@@ -548,7 +558,6 @@ function doSediment(s) {
   const h = tree(s, 'herencia');
   s.res.plankton = h ? 40 * Math.pow(12, h - 1) : 0;
   newEra(s);
-  s.buffs = [];
   log(s, s.depth >= 0 ? 'El arrecife roza la superficie. ¡Ya puedes hacer emerger una isla!' : `Sedimentado: +${g.fossils} fósiles. Fondo a ${Math.round(s.depth)} m.`);
   unlockCheck(s);
 }
@@ -702,7 +711,7 @@ const ACTIONS = {
   },
   emerge(s, a) {
     if (s.depth < 0) return no('El fondo aún no llega a la superficie.');
-    const next = Object.hasOwn(SEA_BY_ID, a.sea) && SEA_BY_ID[a.sea];
+    const next = typeof a.sea === 'string' && Object.hasOwn(SEA_BY_ID, a.sea) && SEA_BY_ID[a.sea];
     if (!next) return no('Mar desconocido.');
     const done = new Set([...s.islands.map((i) => i.seaId), s.seaId]);
     if (done.size < D.ISLANDS_GOAL && done.has(a.sea)) return no('Ese mar ya tiene su isla.');
@@ -711,7 +720,9 @@ const ACTIONS = {
     s.res.sap = clamp(s.res.sap + gain);
     s.seaId = a.sea;
     s.template = null;
+    const pending = s.pending;
     startIsland(s);
+    s.pending = pending; // las corrientes guardadas no se pierden al emerger
     log(s, s.islands.length === D.ISLANDS_GOAL ? '¡El archipiélago está completo! Has terminado Sedimento. Queda el modo libre.' : `Nace una isla. +${gain} de savia. Rumbo al ${next.name}.`);
     return OK;
   },
@@ -749,9 +760,10 @@ const ACTIONS = {
     if (!tree(s, 'plantilla')) return no('Desbloquéalo en el árbol.');
     if (!s.template) return no('No hay plantilla guardada.');
     const o = a.override;
-    if (o !== undefined && !(o && typeof o === 'object' && Object.values(o).every((v) => Object.hasOwn(SP, v)))) return no('Cambio no válido.');
+    if (o !== undefined && !(o && typeof o === 'object' && Object.values(o).every((v) => typeof v === 'string' && Object.hasOwn(SP, v)))) return no('Cambio no válido.');
+    if (!applyPlan(s, o)) return no('No te alcanza o ya está puesta.');
     s.undo = null;
-    return applyPlan(s, o) ? OK : no('No te alcanza o ya está puesta.');
+    return OK;
   },
   setting(s, a) {
     if (!Object.hasOwn(s.settings, a.key)) return no('Ajuste desconocido.');

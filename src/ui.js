@@ -523,7 +523,8 @@ const PANELS = {
     const sw = (key, label, on, pref = false) => `<div class="field" data-key="${key}"><span>${label}</span><button type="button" class="btn" role="switch" aria-checked="${on}" aria-label="${label}" data-do="${pref ? 'pref' : 'toggle'}" data-set="${key}">${on ? 'Sí' : 'No'}</button></div>`;
     const body = `<div class="field"><label for="notation">Números grandes</label><select id="notation" class="btn" data-value="${esc(s.notation)}"><option value="corta">Cortos (mil, M)</option><option value="cientifica">Científicos</option><option value="ingenieria">Ingeniería</option></select></div>` +
       sw('sound', 'Sonido', !!s.sound) + sw('reducedMotion', 'Reducir movimiento', !!s.reducedMotion) + sw('confirm', 'Revisar antes de sedimentar', !!s.confirm) + sw('marks', 'Marcar paneles con compras', !!prefs.marks, true) +
-      `<h3>Tu partida</h3><p class="note" id="cloudnote">${esc(cloud.note)}</p>` +
+      `<h3>Tu partida</h3><p class="note" id="cloudnote" role="status">${esc(saveNote())}</p>` +
+      (badSaves().length ? '<div class="btn-row"><button type="button" class="btn" data-do="showBad">Ver partida ilegible</button></div>' : '') +
       `<div class="btn-row"><button type="button" class="btn" data-do="export">Exportar</button><button type="button" class="btn" data-do="import">Importar</button></div>` +
       `<p class="note" id="ionote" role="status">${esc(ui.note)}</p><textarea id="io" aria-label="Texto de la partida" placeholder="Pega aquí una partida para importarla"></textarea>` +
       `<div class="btn-row"><button type="button" class="btn" data-do="copy">Copiar</button><button type="button" class="btn" data-do="reset">${ui.resetArm ? 'Pulsa otra vez para borrar' : 'Empezar de nuevo'}</button></div>` +
@@ -599,7 +600,10 @@ function layerEffect(family, vis) {
   const a = familyKey(family), b = familyKey(vis[0].family), c = familyKey(vis[1].family);
   return a === b && b === c ? 'veta' : a !== b && b !== c && a !== c ? 'mosaico' : null;
 }
+// Un diálogo nunca pisa a otro: espera su turno (el conflicto de partidas, el primero).
+let queue = [];
 function openDialog(name, html) {
+  if (ui.dlg && ui.dlg !== name) { queue = queue.filter(q => q[0] !== name); queue.push([name, html]); return; }
   ui.dlg = name;
   if (html !== undefined) el.dlgbody.innerHTML = html; else { el.dlgbody.innerHTML = ''; renderDialog(); }
   el.dlg.setAttribute('aria-labelledby', 'dlgtitle');
@@ -610,6 +614,8 @@ function openDialog(name, html) {
 function closeDialog() {
   ui.dlg = null;
   if (el.dlg.open) el.dlg.close();
+  const next = queue.splice(Math.max(0, queue.findIndex(q => q[0] === 'conflict')), 1)[0];
+  if (next) openDialog(...next);
   render();
 }
 function renderDialog() { if (DIALOGS[ui.dlg]) morph(el.dlgbody, DIALOGS[ui.dlg]()); }
@@ -738,7 +744,7 @@ function doSediment() {
   const before = view(state).sediment;
   closeDialog();
   const finish = () => {
-    if (!run({ type: 'sediment' }).ok) return;
+    if (!state || !run({ type: 'sediment' }).ok) return;
     closePanel();
     const first = before.preview[0];
     toast(`${first ? speciesArt(first.sp, 3, { fossil: true }) : ''}<div><b>${before.preview.length === 1 ? 'Un fósil nuevo' : before.preview.length + ' fósiles nuevos'} bajo el arrecife</b>+${fmt(before.gainFossils)} fósiles para el árbol</div>`, true);
@@ -801,12 +807,21 @@ const DO = {
     closePanel(); save();
   },
   resume: b => {
-    const pick = b.dataset.which === 'cloud' ? cloud.pending : null;
+    const theirs = cloud.pending;
+    if (!theirs) { closeDialog(); return; }
     cloud.pending = null;
-    if (pick) { backup(); adopt(pick.state); }
+    cloud.text = theirs.rec.text;                   // ya se preguntó: esta copia se puede sustituir
     cloud.ready = true;
+    cloud.last = 0;
     closeDialog();
+    if (b.dataset.which === 'cloud') { backup(); adopt(theirs.state, theirs.rec.savedAt); }
     save();
+  },
+  showBad: () => showBad(),
+  copyBad: async b => {
+    const io = $('bad' + b.dataset.i);
+    try { await navigator.clipboard.writeText(io.value); b.textContent = 'Copiado'; }
+    catch { io.focus(); io.select(); b.textContent = 'Cópiala a mano'; }
   }
 };
 document.addEventListener('click', e => {
@@ -818,6 +833,8 @@ document.addEventListener('change', e => {
   else if (e.target.dataset.col !== undefined) { ui.override[e.target.dataset.col] = e.target.value; e.target.dataset.value = e.target.value; render(); }
 });
 el.dlg.addEventListener('cancel', e => { e.preventDefault(); if (ui.dlg !== 'conflict') closeDialog(); });
+// Un segundo Escape cierra el diálogo aunque se cancele: el conflicto vuelve a abrirse.
+el.dlg.addEventListener('close', () => { if (ui.dlg === 'conflict' && !el.dlg.open) el.dlg.showModal(); });
 
 document.addEventListener('keydown', e => {
   if (!state || e.target.matches('textarea, select, input')) return;
@@ -844,25 +861,70 @@ document.addEventListener('keydown', e => {
 
 /* ---------- guardado ---------- */
 const progressOf = s => s.islands.length * 1e12 + s.stats.sedTotal * 1e8 + Math.floor(s.t);
-const record = () => ({ text: serialize(state), savedAt: Date.now(), progress: progressOf(state) });
-function readRecord(key) {
+const DEV = 'sedimento.dev', TAB = 'sedimento.tab', BAD = 'sedimento.ilegible';
+const me = Math.random().toString(36).slice(2) + Date.now().toString(36);     // esta pestaña
+const dev = store.get(DEV) || (store.set(DEV, me), me);                       // este dispositivo
+// savedAt es el instante hasta el que el estado está simulado (`last`), no la hora de escribirlo:
+// así el siguiente arranque abona justo el hueco que falta, una sola vez.
+const record = () => ({ text: serialize(state), savedAt: last, progress: progressOf(state) });
+function parseRecord(raw) {
   try {
-    const r = JSON.parse(store.get(key));
+    const r = JSON.parse(raw);
     const s = r && deserialize(r.text);
-    return s ? { ...r, state: s } : null;
+    return s ? { ...r, savedAt: Number.isFinite(r.savedAt) ? r.savedAt : Date.now(), progress: progressOf(s), state: s } : null;
   } catch { return null; }
 }
+
+/* Partidas ilegibles: su texto se aparta en otra clave antes de que nada lo sustituya. */
+const badKey = i => i ? BAD + '.' + (i + 1) : BAD;
+function stash(raw) {
+  for (let i = 0; i < 50; i++) {
+    const old = store.get(badKey(i));
+    if (old === raw) return true;
+    if (old === null) return store.set(badKey(i), raw);
+  }
+  return false;
+}
+function badSaves() {
+  const out = [];
+  for (let i = 0; i < 50 && store.get(badKey(i)) !== null; i++) out.push(store.get(badKey(i)));
+  return out;
+}
+function showBad() {
+  if (ui.dlg === 'unreadable') return;
+  openDialog('unreadable', '<h2 id="dlgtitle">Hay una partida que no se puede leer</h2><p>No se ha borrado. Copia su texto y guárdalo: puede que una versión más nueva del juego lo entienda.</p>' +
+    badSaves().map((raw, i) => `<textarea id="bad${i}" readonly aria-label="Texto de la partida ilegible" style="width:100%;min-height:90px">${esc(raw)}</textarea><div class="btn-row"><button type="button" class="btn" data-do="copyBad" data-i="${i}">Copiar</button></div>`).join('') +
+    '<div class="btn-row"><button type="button" class="btn main" data-do="closedlg">Seguir</button></div>');
+}
+
+const SAVED_HERE = 'Se guarda en este dispositivo cada 10 segundos.';
+const SAVED_BOTH = 'Guardado en este dispositivo y en la nube.';
+let localFail = false, keepRaw = false;       // keepRaw: no se pudo apartar lo ilegible, así que no se escribe encima
+const saveNote = () => localFail ? 'No se puede guardar en este dispositivo. Exporta tu partida y guarda el texto.' : cloud.note;
 let lastBackup = 0;
-function backup() { const old = store.get(KEY); if (old) store.set(BAK, old); }
-function save() {
-  if (!state) return;
+function backup() {
+  const old = store.get(KEY);
+  if (!old) return;
+  if (parseRecord(old)) store.set(BAK, old);
+  else if (!stash(old)) keepRaw = true;
+}
+function writeLocal() {
   const now = Date.now();
-  if (now - lastBackup > 60000) { backup(); lastBackup = now; }
-  store.set(KEY, JSON.stringify(record()));
+  if (Math.abs(now - lastBackup) > 60000) { backup(); lastBackup = now; }
+  const ok = !keepRaw && store.set(KEY, JSON.stringify({ ...record(), tab: me }));
+  if (!ok && !localFail) toast('No se pudo guardar. Exporta tu partida en Ajustes.');
+  localFail = !ok;
+}
+function save() {
+  if (!state || !mine) return;
+  const o = owner();
+  if (o && o.id !== me) { yieldTab(); return; }
+  writeLocal();
   cloudSync();
 }
 
-// Todo el código de la nube está en este par de funciones.
+/* ---------- nube ---------- */
+// Todo el acceso a la nube está en este par de funciones.
 async function cloudDoc() {
   const db = await window.claude?.use?.('db');
   const user = await window.claude?.use?.('user');
@@ -870,52 +932,166 @@ async function cloudDoc() {
   const id = await user.id();
   return id ? db.doc('data/users/' + id + '/save') : null;
 }
+const within = p => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('sin respuesta')), 15000))]);
+// undefined: no hay nube. false: hay, pero falló. null: aún no hay copia.
 async function cloudLoad() {
   try {
-    const ref = await cloudDoc();
+    const ref = await within(cloudDoc());
     if (!ref) return undefined;
-    const snap = await ref.get();
+    const snap = await within(ref.get());
     return snap.exists ? snap.data() : null;
-  } catch { return undefined; }
+  } catch { return false; }
 }
 async function cloudSave(rec) {
-  try { const ref = await cloudDoc(); if (!ref) return false; await ref.set({ text: rec.text, savedAt: rec.savedAt, progress: rec.progress }); return true; }
+  try { const ref = await within(cloudDoc()); if (!ref) return false; await within(ref.set({ text: rec.text, savedAt: rec.savedAt, progress: rec.progress, dev })); return true; }
   catch { return false; }
 }
 
-const cloud = { ready: false, last: 0, text: '', pending: null, note: 'Se guarda en este dispositivo cada 10 segundos.' };
-async function cloudSync() {
-  if (!cloud.ready || Date.now() - cloud.last < 60000) return;
-  const rec = record();
-  if (rec.text === cloud.text) return;
-  cloud.last = Date.now();
-  if (await cloudSave(rec)) { cloud.text = rec.text; cloud.note = 'Guardado en este dispositivo y en la nube.'; }
+// text: la copia de la nube que conocemos (la última escrita, leída o resuelta); solo esa se sustituye sin mirar.
+const newCloud = () => ({ ready: false, busy: false, failed: false, last: 0, text: null, pending: null, note: SAVED_HERE });
+let cloud = newCloud();
+function cloudFail(c) {
+  c.note = 'No se pudo usar la nube; tu partida sigue en este dispositivo. Exporta una copia por si acaso.';
+  if (!c.failed) toast('Sin guardado en la nube. Puedes exportar tu partida en Ajustes.');
+  c.failed = true;
 }
-async function cloudMerge(local) {
-  const remote = await cloudLoad();
-  if (remote === undefined) return;                 // sin nube: no se escribe nunca sin haber leído
-  cloud.note = 'Guardado en este dispositivo y en la nube.';
-  const theirs = remote && deserialize(remote.text);
-  if (!theirs) { cloud.ready = !remote; if (remote) cloud.note = 'La copia de la nube no se puede leer; no se toca.'; return; }
-  const rp = progressOf(theirs);
-  const mine = local || { savedAt: 0, progress: 0 };
-  if (remote.text === mine.text) { cloud.ready = true; return; }
-  const cloudNewer = remote.savedAt > mine.savedAt;
-  const nowP = progressOf(state);
-  if (cloudNewer && (!local || rp >= nowP)) { backup(); adopt(theirs); cloud.ready = true; toast('Partida recuperada de la nube.'); return; }
-  if (!cloudNewer && nowP >= rp) { cloud.ready = true; return; }
+function cloudOk(c) { c.failed = false; c.note = SAVED_BOTH; }
+async function cloudSync() {
+  const c = cloud;                                   // si la sesión cambia, `c` deja de ser la actual
+  if (!c.ready || c.busy || Math.abs(Date.now() - c.last) < 60000) return;
+  if (serialize(state) === c.text) return;
+  c.busy = true;
+  c.last = Date.now();
+  try {
+    const remote = await cloudLoad();                // se relee siempre antes de escribir
+    if (c !== cloud || !state || remote === undefined) return;
+    if (remote === false) { cloudFail(c); return; }
+    if (remote && remote.text !== c.text) {
+      const theirs = deserialize(remote.text);
+      if (!theirs) { c.ready = false; c.note = 'La copia de la nube no se puede leer; no se toca.'; return; }
+      if (remote.dev !== dev || progressOf(theirs) > progressOf(state)) { askConflict(theirs, remote); return; }
+    }
+    const rec = record();
+    const ok = await cloudSave(rec);
+    if (c !== cloud) return;
+    if (ok) { c.text = rec.text; cloudOk(c); } else cloudFail(c);
+  } finally { c.busy = false; }
+}
+function askConflict(theirs, remote) {
+  cloud.ready = false;
   cloud.pending = { state: theirs, rec: remote };
   const card = (which, name, s, when) => `<button type="button" class="item nothumb" data-do="resume" data-which="${which}"><span><b>${name}</b><p>islas: ${s.islands.length}, sedimentaciones: ${s.stats.sedTotal}, fondo a ${Math.round(s.depth)} m, ${dur(s.t)} de juego.</p><p>Guardada ${new Date(when).toLocaleString('es')}</p></span><span class="side"><strong>Usar</strong></span></button>`;
-  openDialog('conflict', `<h2 id="dlgtitle">Hay dos partidas distintas</h2><p>Elige con cuál seguir. La otra se sustituirá.</p><div class="list">${card('local', 'En este dispositivo', state, mine.savedAt || Date.now())}${card('cloud', 'En la nube', theirs, remote.savedAt)}</div>`);
+  openDialog('conflict', `<h2 id="dlgtitle">Hay dos partidas distintas</h2><p>Elige con cuál seguir. La otra se sustituirá.</p><div class="list">${card('local', 'En este dispositivo', state, last)}${card('cloud', 'En la nube', theirs, remote.savedAt)}</div>`);
 }
+async function cloudMerge(local) {
+  const c = cloud;
+  const remote = await cloudLoad();
+  if (c !== cloud || !state || remote === undefined) return;   // sin nube: no se escribe nunca sin haber leído
+  if (remote === false) { cloudFail(c); return; }
+  cloudOk(c);
+  const theirs = remote && deserialize(remote.text);
+  if (!theirs) { c.ready = !remote; if (remote) c.note = 'La copia de la nube no se puede leer; no se toca.'; return; }
+  const rp = progressOf(theirs);
+  const before = local || { savedAt: 0, progress: 0 };
+  const accept = () => { c.text = remote.text; c.ready = true; };
+  if (remote.text === before.text) { accept(); return; }
+  const cloudNewer = remote.savedAt > before.savedAt;
+  const nowP = progressOf(state);
+  // más reciente y sin menos islas ni sedimentaciones que lo de aquí: se adopta y se abona el tiempo pasado
+  if (cloudNewer && (!local || (rp >= before.progress && Math.floor(rp / 1e8) >= Math.floor(nowP / 1e8)))) {
+    backup(); accept(); adopt(theirs, remote.savedAt); toast('Partida recuperada de la nube.'); return;
+  }
+  if (!cloudNewer && Math.min(nowP, before.progress) >= rp) { accept(); return; }
+  askConflict(theirs, remote);
+}
+
+/* ---------- una sola pestaña ---------- */
+// Web Locks si se puede; si no, un latido en localStorage. TAB dice además quién fue el último en jugar.
+let mine = false, release = null, noLocks = !navigator.locks;
+const STALE = 75000;                                  // las pestañas ocultas pueden latir solo una vez por minuto
+const owner = () => { try { return JSON.parse(store.get(TAB)); } catch { return null; } };
+const mark = (at = Date.now()) => store.set(TAB, JSON.stringify({ id: me, at }));
+const sleep = ms => new Promise(res => setTimeout(res, ms));
+function lock(options, ms) {
+  return new Promise(res => {
+    let held = false;
+    const abort = new AbortController(), timer = ms && setTimeout(() => abort.abort(), ms);
+    navigator.locks.request(TAB, ms ? { ...options, signal: abort.signal } : options, () => {
+      held = true; clearTimeout(timer); res(true);
+      return new Promise(done => { release = done; });
+    }).catch(e => {
+      clearTimeout(timer);
+      if (held) { release = null; yieldTab(); return; }   // otra pestaña se lo quedó
+      if (e.name !== 'AbortError') noLocks = true;
+      res(false);
+    });
+  });
+}
+async function claim(force) {
+  if (!noLocks) {
+    if (force) mark();                                // avisa a la otra para que guarde y suelte
+    let ok = await lock({}, force ? 1500 : 600);
+    if (!ok && force && !noLocks) ok = await lock({ steal: true });
+    if (!noLocks) { if (ok) mark(); return ok; }
+  }
+  const o = owner(), alive = !!o && o.id !== me && Date.now() - o.at < STALE;
+  if (alive && !force) return false;
+  mark();
+  if (alive) await sleep(500);                        // margen para que la otra guarde
+  return !owner() || owner().id === me;
+}
+
+const elsewhere = document.createElement('div');
+elsewhere.id = 'elsewhere';
+elsewhere.hidden = true;
+elsewhere.setAttribute('role', 'alertdialog');
+elsewhere.setAttribute('aria-labelledby', 'elsewheretitle');
+elsewhere.style.cssText = 'position:fixed;inset:0;z-index:99;overflow:auto;padding:24px;background:#04181c;color:#e8f4f0;text-align:center';
+elsewhere.innerHTML = '<div style="max-width:30em;margin:20vh auto 0"><h2 id="elsewheretitle">El arrecife está abierto en otra pestaña</h2><p>Para no mezclar partidas, solo una pestaña juega y guarda.</p><p><button type="button" class="btn main">Jugar aquí</button></p></div>';
+document.body.append(elsewhere);
+function showElsewhere(on) {
+  elsewhere.hidden = !on;
+  el.app.inert = on;
+  if (on) elsewhere.querySelector('button').focus();
+}
+function yieldTab() {
+  if (!mine) return;
+  mine = false;
+  if (state) {
+    if (loop) step();
+    // Se entrega lo jugado, salvo que la nueva pestaña ya haya guardado lo suyo.
+    let by = null;
+    try { by = JSON.parse(store.get(KEY))?.tab; } catch { /* copia ilegible */ }
+    if (!by || by !== owner()?.id) writeLocal();
+  }
+  stop(); stopHold();
+  state = null; V = null; cloud = newCloud();
+  queue = []; ui.dlg = null;
+  if (el.dlg.open) el.dlg.close();
+  $('sink')?.remove();
+  release?.(); release = null;
+  showElsewhere(true);
+}
+window.addEventListener('storage', e => { if (e.key === TAB && mine && owner() && owner().id !== me) yieldTab(); });
+elsewhere.querySelector('button').addEventListener('click', async e => {
+  const b = e.currentTarget;
+  b.disabled = true;
+  if (await claim(true)) await play();
+  b.disabled = false;
+});
 
 /* ---------- tiempo ---------- */
 let last = Date.now(), loop = null;
-function adopt(s) {
+// `at`: instante hasta el que llega el estado adoptado; lo que falte hasta ahora se abona aquí.
+function adopt(s, at = Date.now()) {
   state = s;
   V = null; lastLog = null; lastTide = null; shape = ''; previewCache = {};
   ui.moveFrom = null; ui.override = {}; ui.pickSp = null;
-  last = Date.now();
+  queue = queue.filter(q => q[0] !== 'offline');
+  if (ui.dlg === 'offline') closeDialog();
+  last = at;
+  render();
+  step();
   render();
 }
 function elapse(seconds) {
@@ -951,41 +1127,68 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden) { step(); save(); stop(); stopHold(); }
   else { step(); render(); start(); }
 });
-window.addEventListener('pagehide', () => { if (state) { if (loop) step(); save(); } });
+window.addEventListener('pagehide', () => {
+  if (!state) return;
+  if (loop) step();
+  save();
+  if (mine && noLocks && owner()?.id === me) mark(0);   // libre para quien venga
+});
+window.addEventListener('pageshow', e => { if (e.persisted && mine) { if (owner() && owner().id !== me) yieldTab(); else mark(); } });
 let resizing = 0;
 window.addEventListener('resize', () => { cancelAnimationFrame(resizing); resizing = requestAnimationFrame(() => { el.ground._h = null; layout(); render(); }); });
 desktop.addEventListener('change', () => { if (!desktop.matches && ui.panel === 'reef') ui.panel = null; syncSheet(); });
 
 /* ---------- arranque ---------- */
+function loadLocal() {
+  let found = null, bad = false;
+  keepRaw = false;
+  for (const key of [KEY, BAK]) {
+    const raw = store.get(key);
+    if (!raw) continue;
+    const r = parseRecord(raw);
+    if (r) found = found || r;
+    else { bad = true; if (!stash(raw)) keepRaw = true; }
+  }
+  return { local: found, bad };
+}
+let handedOver = false;
+async function play() {
+  mine = true;
+  cloud = newCloud();
+  let { local, bad } = loadLocal();
+  const hot = window.claude?.hot;
+  if (!handedOver && hot?.ready) {
+    handedOver = true;
+    try {
+      const data = await Promise.race([new Promise((res) => hot.ready(res)), new Promise(res => setTimeout(res, 1500))]);
+      const text = data?.save ?? hot.data?.save, at = data?.savedAt ?? hot.data?.savedAt;
+      const s = text && deserialize(text);
+      // El relevo gana si no es más viejo que lo guardado.
+      const newer = s && (!local || (Number.isFinite(at) ? at >= local.savedAt : progressOf(s) >= local.progress));
+      if (newer) local = { text, state: s, savedAt: Number.isFinite(at) ? at : local?.savedAt ?? Date.now(), progress: progressOf(s) };
+    } catch { /* sin relevo */ }
+  }
+  if (!mine) return;                                   // otra pestaña se adelantó
+  showElsewhere(false);
+  if (desktop.matches) ui.panel = 'reef';
+  syncSheet();
+  const snapshot = local && { text: local.text, savedAt: local.savedAt, progress: local.progress };
+  if (local) adopt(local.state, local.savedAt); else adopt(newGame(Date.now() >>> 0));
+  if (bad) showBad();
+  start();
+  writeLocal();
+  cloudMerge(snapshot);
+}
 async function boot() {
   try { prefs = { ...prefs, ...JSON.parse(store.get(PREFS) || '{}') }; } catch { /* preferencias dañadas */ }
   el.panelclose.innerHTML = ICONS.close;
   el.undo.innerHTML = ICONS.undo;
   el.particles.innerHTML = Array.from({ length: 26 }, (_, i) => `<i style="left:${(i * 37) % 100}%;top:${20 + (i * 53) % 80}%;animation-duration:${9 + (i % 7) * 2}s;animation-delay:-${i * 1.3}s"></i>`).join('');
-
-  let local = readRecord(KEY) || readRecord(BAK);
-  const hot = window.claude?.hot;
-  if (hot?.ready) {
-    try {
-      const data = await Promise.race([new Promise((res) => hot.ready(res)), new Promise(res => setTimeout(res, 1500))]);
-      const text = data?.save ?? hot.data?.save;
-      const s = text && deserialize(text);
-      if (s) local = { text, state: s, savedAt: Date.now(), progress: progressOf(s) };
-    } catch { /* sin relevo */ }
-  }
-  hot?.snapshot?.(() => ({ save: state ? serialize(state) : '' }));
-
-  state = local ? local.state : newGame(Date.now() >>> 0);
-  const away = local ? Math.max(0, (Date.now() - local.savedAt) / 1000) : 0;
-  if (desktop.matches) ui.panel = 'reef';
-  last = Date.now();
-  render();
-  syncSheet();
-  elapse(away);
-  render();
-  start();
+  window.claude?.hot?.snapshot?.(() => (state ? { save: serialize(state), savedAt: last } : { save: '' }));
+  if (await claim(false)) await play();
+  else showElsewhere(true);
   setInterval(save, 10000);
-  cloudMerge(local ? { text: local.text, savedAt: local.savedAt, progress: local.progress } : null);
+  setInterval(() => { if (mine && noLocks) { if (owner() && owner().id !== me) yieldTab(); else mark(); } }, 2000);
   if (new URLSearchParams(location.search).get('debug') === '1') {
     window.__sed = {
       get state() { return state; },
