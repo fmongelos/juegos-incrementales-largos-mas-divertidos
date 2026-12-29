@@ -105,3 +105,11 @@ El celular en vertical es la plataforma principal. El escritorio debe funcionar,
 4. **Equilibrio:** `optimo` al menos 1,3x más rápido que `activo` en la primera isla; `ingenuo` como mucho 2,2x más lento que `activo`; un arrecife que ignora la altura rinde al menos un 20 % menos que el mejor.
 5. Primera sedimentación alcanzable en una única sesión activa de 10 min.
 6. Ninguna partida guardada pierde recursos, fósiles, metros ni islas.
+
+## Cambios v1.4: lo que dijeron los jugadores simulados (loop 1)
+1. **Jugar siempre gana a esperar.** «El lecho se asienta» (el umbral que baja solo) se limita a la mitad del umbral original como mucho y empieza tarde. Si un ritmo depende de esa bajada, se corrige la producción o la curva, no la bajada.
+2. **La era 2 dura menos que la 1**, también para el novato, y ninguna de las eras 2-5 dura más que la anterior x1,3. Tras cada una de las 5 primeras sedimentaciones se nota la mejora en los primeros 60 s (mismo punto de la era anterior en la mitad de tiempo o menos).
+3. **Novato:** primera sedimentación en 10-15 min plantando variado pero sin optimizar. El bot `ingenuo` lo mide.
+4. **Metas intermedias en la era 1:** algo nuevo (especie, celda, hito o corriente) al 5, 15, 35 y 65 % del umbral.
+5. **Plantilla gratis y automática desde la 1.ª sedimentación:** el juego recuerda el arrecife que tenías; «Replantar» lo repone de un toque, según alcance el plancton, y sigue plantando el resto solo cuando se puede pagar. `view.template` indica cuántas faltan.
+6. **Antes de sedimentar se ve en dos columnas** qué se conserva y qué se pierde, y cuánto más rápida será la siguiente era (`view.sediment.speedup`, estimación del motor).
