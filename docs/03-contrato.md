@@ -97,3 +97,11 @@ El celular en vertical es la plataforma principal. El escritorio debe funcionar,
 7. **Batería y datos:** animaciones a 30 fps como máximo, en pausa si no se ven, modo ahorro en Ajustes; carga total < 500 KB sin contar fuentes.
 8. **Pantallas:** 320x568, 360x640, 360x740, 390x844, 412x915 y 430x932, con muescas y barra de gestos (safe-area), barra del navegador que aparece y desaparece (dvh), apaisado utilizable y letra del sistema al 130 %.
 9. **Tacto con respuesta:** toda pulsación responde en < 100 ms; vibración breve opcional donde exista, apagable.
+
+## Cambios v1.3: marea con altura y equilibrio (loop 1)
+1. **La altura importa.** En bajamar, la fila superior queda **al sol**: fotosintéticos x3 (no x2) y filtradores x0,25 (no x0,5). En pleamar, la fila inferior recibe **corriente de fondo**: filtradores x3 y fotosintéticos x0,25. El resto de filas, como antes. Se explica en una frase: «Arriba manda el sol; abajo, la corriente».
+2. `view.grid.rowTraits[r]` = `'sol' | 'corriente' | null`; `parts[]` incluye el efecto con ese nombre. `view.tide.now` = frase corta de lo que conviene ahora.
+3. `view.sediment.eta` = segundos estimados por el motor para sedimentar, contando que el umbral baja con el tiempo (o `null`). La interfaz usa este dato, no calcula el suyo.
+4. **Equilibrio:** `optimo` al menos 1,3x más rápido que `activo` en la primera isla; `ingenuo` como mucho 2,2x más lento que `activo`; un arrecife que ignora la altura rinde al menos un 20 % menos que el mejor.
+5. Primera sedimentación alcanzable en una única sesión activa de 10 min.
+6. Ninguna partida guardada pierde recursos, fósiles, metros ni islas.
