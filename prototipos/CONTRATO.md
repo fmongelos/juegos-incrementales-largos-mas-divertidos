@@ -23,3 +23,21 @@ Diseño, nombre, personajes y arte propios: nada copiado de juegos existentes.
 - Lo que se desbloqueará después (mejoras, zonas, meta final) se ve desde el inicio, con su condición.
 - En cada pantalla hay un único botón principal, el más grande, abajo. Tocar algo bloqueado explica qué falta en vez de no hacer nada.
 - Prueba obligatoria: alguien que ve por primera vez cada captura debe poder decir en 5 s qué hacer, dónde tocar y qué gana.
+
+**Nivel visual exigido (el usuario pide mejorar mucho la UI)**
+La referencia es un juego de celular pulido y premiado, no una demo web. Un canvas bonito con botones HTML planos encima no pasa.
+- **La interfaz pertenece al mundo del juego.** Botones, tarjetas, contadores y barras tienen material, forma y color propios de ese mundo:
+  - *Enjambre:* jardín nocturno. Verde noche, ciruela y luz dorada como único foco. Hojas, pétalos y faroles; las monedas son gotas de luz. Letra redondeada y cálida.
+  - *Excavar:* corte de tierra en capas saturadas (terracota, turquesa, magenta mineral). Piezas talladas en piedra y cristal, biseles gruesos; la profundidad es una cinta métrica. Letra ancha y contundente.
+  - *Rebote:* taller de cristal a plena luz. Fondo claro, colores planos intensos, contornos gruesos, piezas esmaltadas que se comprimen al pulsarlas. Letra alegre y pesada.
+  Cada uno puede cargar 1-2 fuentes de fonts.googleapis.com, con reserva.
+- **Jerarquía:** en cada pantalla se ve primero una cosa, luego dos y luego el resto. Tamaños en escala clara (15 / 19 / 26 / 44 / 72 px), separación en múltiplos de 8, alineación exacta. Aire suficiente: ni amontonado ni vacío.
+- **Pantalla de juego:** como mucho 3 datos (tiempo, monedas, meta), legibles de reojo y sobre cualquier fondo.
+- **Resultado:** una celebración: cifra enorme que cuenta hacia arriba, récord, avance hacia la meta final dibujado como mapa o recorrido, y las monedas vuelan al monedero.
+- **Mejoras:** tarjetas con ilustración propia de cada mejora (dibujada, no un emoji ni una letra), nombre de 1-2 palabras, efecto en cifras «antes -> después», nivel en marcas y el precio dentro del botón. Tres estados inconfundibles sin depender del color: comprable, faltan N monedas (con barra) y bloqueada (con condición). Al comprar, la tarjeta reacciona y se ve una muestra del efecto.
+- **Movimiento con intención:** entrada escalonada, botones que se hunden y rebotan (< 100 ms), transiciones entre pantallas de 200-350 ms que se pueden saltar. Nada aparece de golpe.
+- **Personaje con vida:** mira hacia el dedo, reacciona a premios y golpes, celebra al final.
+- **Acabado:** contraste AA, sombras y luces coherentes desde un mismo lado, bordes nítidos a 2x, nada cortado ni solapado entre 320 y 430 px, zonas seguras respetadas.
+- **Prohibido:** emojis, tarjetas grises con borde fino, degradado morado, texto pequeño gris, botones por defecto, relleno decorativo sin función.
+
+Antes de entregar, compara tus capturas con esta lista punto por punto y rehace lo que solo «cumpla».
