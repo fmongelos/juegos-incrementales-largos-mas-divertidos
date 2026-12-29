@@ -227,11 +227,13 @@ const CSS = `
 @keyframes excavar-entra{from{opacity:0;transform:translateY(24px) scale(.94)}}
 .excavar-cab{flex:1;min-height:92px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:0 52px;position:relative;text-align:center}
 .excavar-cab h2{margin:0;font:400 19px/1.1 ${TIT};color:#ffe14d;text-shadow:0 3px 0 ${OSCURO}}
-.excavar-cab b{display:block;font:400 56px/1 ${TIT};letter-spacing:-1px;text-shadow:0 5px 0 ${OSCURO};white-space:nowrap}
+.excavar-cab b{display:block;font:400 64px/1 ${TIT};letter-spacing:-1px;text-shadow:0 5px 0 ${OSCURO};white-space:nowrap}
 .excavar-cab b small{font-size:26px;margin-left:4px}
 .excavar-mas{font-size:19px;color:#8dffb0;text-shadow:0 2px 0 ${OSCURO};display:flex;align-items:center;gap:4px;white-space:nowrap}
 .excavar-mas img{width:20px;height:20px}
-.excavar-nena{position:absolute;left:-2px;bottom:0;width:64px;height:72px;pointer-events:none}
+.excavar-cab>*{transition:opacity .15s}
+.excavar-explicando .excavar-cab>:not(.excavar-mon){opacity:0}
+.excavar-nena{position:absolute;left:-2px;bottom:0;width:80px;height:90px;pointer-events:none}
 .excavar .excavar-mapa{display:block;width:100%;height:72px;flex:none;animation-delay:.06s}
 .excavar-bolsa{display:flex;align-items:center;justify-content:space-between;gap:8px;flex:none;animation-delay:.1s}
 .excavar-bolsa h3{margin:0;font:400 19px ${TIT};text-shadow:0 3px 0 ${OSCURO}}
@@ -239,12 +241,12 @@ const CSS = `
 .excavar-mon img{width:24px;height:24px}
 .excavar-cartas{display:grid;grid-template-columns:repeat(3,1fr);grid-auto-rows:var(--alto);gap:8px;flex:none}
 .excavar .excavar-carta{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:6px 3px 10px;min-width:0;text-align:center;text-shadow:0 2px 0 ${OSCURO};animation:excavar-entra .3s cubic-bezier(.2,1.4,.5,1) backwards}
-.excavar-carta canvas{width:100%;flex:1 1 0;height:0;min-height:0;object-fit:contain}
+.excavar-carta canvas{width:100%;flex:1 1 0;height:0;min-height:0;object-fit:contain;margin-top:8px}
 .excavar-carta strong{font:400 15px/1.1 ${TIT};white-space:nowrap}
 .excavar-carta span{font-size:15px;white-space:nowrap;line-height:1.2}
 .excavar-carta span i{font-style:normal;color:#fff6a8;font-weight:900}
-.excavar-marcas{position:absolute;top:8px;right:8px;display:flex;flex-direction:column-reverse;gap:2px}
-.excavar-marcas u{width:8px;height:5px;background:#0009;border:1px solid #fff9;border-radius:1px}
+.excavar-marcas{position:absolute;top:6px;left:8px;right:8px;display:flex;justify-content:center;gap:3px}
+.excavar-marcas u{flex:1;max-width:10px;height:5px;background:#0009;border:1px solid #fff9;border-radius:1px}
 .excavar-marcas u.excavar-on{background:#ffe14d;border-color:${OSCURO}}
 .excavar-precio{display:flex;align-items:center;justify-content:center;gap:4px;width:calc(100% - 8px);height:26px;border-radius:8px;font:400 15px ${TIT};margin-top:2px;flex:none;position:relative;overflow:hidden;white-space:nowrap}
 .excavar-precio img{width:16px;height:16px;position:relative;background:#3a1500;border-radius:50%;padding:1px;box-sizing:content-box}
@@ -253,7 +255,7 @@ const CSS = `
 .excavar-falta .excavar-precio{font:900 15px ${TXT};background:#240d14;box-shadow:inset 0 2px 4px #000a;text-shadow:0 1px 2px #000}
 .excavar-precio s{position:absolute;left:0;top:0;bottom:0;background:#a8430f;text-decoration:none}
 .excavar-cerrada .excavar-precio{background:#0007;font:700 15px ${TXT};color:#e8defc}
-.excavar-cerrada canvas{filter:brightness(.28) saturate(0)}
+.excavar-cerrada canvas{filter:grayscale(1) brightness(.8);opacity:.5}
 .excavar-candado{position:absolute;left:50%;top:34%;width:30px;height:34px;margin:-17px 0 0 -15px}
 .excavar-compra canvas{filter:drop-shadow(0 3px 0 #0006)}
 .excavar .excavar-compra{animation:excavar-entra .3s cubic-bezier(.2,1.4,.5,1) backwards,excavar-late 1.3s ease-in-out .5s infinite}
@@ -266,8 +268,10 @@ const CSS = `
 .excavar-otra canvas{width:40px;height:44px}
 .excavar-nota{position:absolute;left:16px;right:16px;bottom:calc(96px + env(safe-area-inset-bottom));z-index:8;padding:12px 16px 16px;font-size:15px;line-height:1.3;text-align:center;background-size:100% 100%;pointer-events:none;animation:excavar-entra .2s both;text-shadow:0 2px 0 ${OSCURO}}
 .excavar-nota strong{display:block;font:400 19px ${TIT};color:#ffe14d;margin-bottom:4px}
+.excavar-mas i{font-style:normal}
+@media (max-width:350px) and (max-height:700px){.excavar-mas i{display:none}}
 .excavar-vuela{position:absolute;width:24px;height:24px;z-index:9;pointer-events:none}
-@media (max-height:700px){.excavar-cab{min-height:72px;gap:0}.excavar-cab b{font-size:34px}.excavar-cab b small{font-size:19px}.excavar-cab h2{font-size:15px}.excavar-mas{font-size:15px}.excavar .excavar-mapa{height:56px}.excavar .excavar-otra{height:56px;font-size:19px}.excavar-fin{gap:6px}.excavar-cartas{gap:6px}.excavar-mas{transform:translateX(-24px)}.excavar-mon{position:absolute;right:0;bottom:-2px;min-width:80px;padding:0 8px 3px;gap:4px}.excavar-mon img{width:20px;height:20px}.excavar-carta canvas{margin-bottom:-6px}.excavar-candado{top:8px;margin-top:0;width:24px;height:27px;margin-left:-12px}.excavar-mon{height:30px}.excavar .excavar-carta{padding:4px 2px 8px}.excavar-precio{height:22px}}
+@media (max-height:700px){.excavar-cab{min-height:72px;gap:0}.excavar-cab b{font-size:34px}.excavar-cab b small{font-size:19px}.excavar-cab h2{font-size:15px}.excavar-mas{font-size:15px}.excavar .excavar-mapa{height:56px}.excavar .excavar-otra{height:52px;font-size:19px}.excavar-fin{gap:6px}.excavar-cartas{gap:6px}.excavar-mas{transform:translateX(-24px)}.excavar-mon{position:absolute;right:0;bottom:-2px;min-width:80px;padding:0 8px 3px;gap:4px}.excavar-mon img{width:20px;height:20px}.excavar-carta canvas{margin:6px 0 -2px}.excavar-marcas{top:5px}.excavar-candado{top:8px;margin-top:0;width:24px;height:27px;margin-left:-12px}.excavar-mon{height:30px}.excavar .excavar-carta{padding:4px 2px 8px}.excavar-precio{height:22px}}
 `;
 
 function mount(cont, { load, save }) {
@@ -342,9 +346,10 @@ function mount(cont, { load, save }) {
   const hay = (c, r) => c >= 0 && c < COLS && r >= 0 && r < genHasta && filaDe[r % RING] === r;
   const ver = (c, r) => (hay(c, r) ? tipo[idx(c, r)] : r < 0 ? VACIO : c < 0 || c >= COLS ? TIERRA : VACIO);
 
+  let tope = 2, sumaDt = 0, marcos = 0;
   function medir() {
     const b = raiz.getBoundingClientRect();
-    W = Math.max(280, b.width); H = Math.max(400, b.height); dpr = Math.min(devicePixelRatio || 1, 2);
+    W = Math.max(280, b.width); H = Math.max(400, b.height); dpr = Math.min(devicePixelRatio || 1, tope);
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
     C = Math.min(W, 480, H * 0.62) / COLS; CP = Math.ceil(C * dpr); C = CP / dpr;
     for (const t of trozos) { t.n = -1; t.c = lienzo(CP * COLS, CP * CH); t.g = t.c.getContext('2d'); }
@@ -524,7 +529,8 @@ function mount(cont, { load, save }) {
   const bombas = Array.from({ length: 8 }, () => ({ t: 0, x: 0, y: 0, vx: 0 }));
   const temblando = new Int32Array(64).fill(-1), mechas = new Int32Array(96).fill(-1);
   function chispas(x, y, color, n, fuerza = 6) { for (let i = 0; i < n; i++) { const p = P[pi = (pi + 1) % P.length], a = azar(0, TAU), v = azar(1, fuerza); p.v = azar(0.25, 0.6); p.x = x; p.y = y; p.vx = Math.cos(a) * v; p.vy = Math.sin(a) * v - 2; p.s = azar(0.1, 0.27); p.c = color; } }
-  function texto(x, y, s, color = '#fff', tam = 19) { const t = T[ti = (ti + 1) % T.length]; t.v = 0.9; t.x = x; t.y = y; t.s = s; t.c = color; t.t = tam; }
+  function texto(x, y, s, color = '#fff', tam = 19) {
+    const t = (s[0] === '+' && T.find((o) => o.v > 0.45 && o.s[0] === '+' && Math.abs(o.x - x) < 3.5 && Math.abs(o.y - y) < 2)) || T[ti = (ti + 1) % T.length]; t.v = 0.9; t.x = x; t.y = y; t.s = s; t.c = color; t.t = tam; }
   function vuela(x, y, s) { const f = F[fi = (fi + 1) % F.length]; f.v = 1; f.x = x; f.y = y; f.k = 0; f.spr = s; }
 
   // ---------- estado de la ronda ----------
@@ -643,7 +649,7 @@ function mount(cont, { load, save }) {
 
   function actualiza(dt) {
     t += dt;
-    if (tNota > 0 && (tNota -= dt) <= 0) { nota?.remove(); nota = null; }
+    if (tNota > 0 && (tNota -= dt) <= 0) { nota?.remove(); nota = null; panel?.classList.remove('excavar-explicando'); }
     for (const p of P) if (p.v > 0) { p.v -= dt; p.vy += 22 * dt; p.x += p.vx * dt; p.y += p.vy * dt; }
     for (const p of T) if (p.v > 0) { p.v -= dt; p.y -= 1.4 * dt; }
     for (const f of F) if (f.v > 0) {
@@ -783,6 +789,7 @@ function mount(cont, { load, save }) {
     nota.innerHTML = `<strong>${titulo}</strong>${cuerpo}`;
     nota.style.backgroundImage = piedra(Math.round(W - 32), 104, '#3d2a66');
     if (panel) { nota.style.top = 'calc(60px + env(safe-area-inset-top))'; nota.style.bottom = 'auto'; }
+    panel?.classList.add('excavar-explicando');
     raiz.append(nota); tNota = 2.6;
   }
   const candadoURL = (() => {
@@ -801,8 +808,8 @@ function mount(cont, { load, save }) {
     panel.style.backgroundImage = fondoPared();
     const bajo = H < 700;
     const cab = document.createElement('div'); cab.className = 'excavar-cab';
-    if (u) cab.innerHTML = `<h2>${u.gano ? '¡Llegaste al corazón!' : u.record ? '¡Nuevo récord!' : 'Has bajado'}</h2><b><span>0</span><small>m</small></b><div class="excavar-mas">+<span>0</span>${IMG} ganadas</div>`;
-    else cab.innerHTML = `<h2>Mejoras</h2><div class="excavar-mas" style="white-space:normal;justify-content:center">Junta gemas excavando y cómpralas aquí</div>`;
+    if (u) cab.innerHTML = `<h2>${u.gano ? '¡Llegaste al corazón!' : u.record ? '¡Nuevo récord!' : 'Has bajado'}</h2><b><span>0</span><small>m</small></b><div class="excavar-mas">+<span>0</span>${IMG}<i> ganadas</i></div>`;
+    else cab.innerHTML = `<h2>Mejoras</h2><div class="excavar-mas" style="white-space:normal;justify-content:center;transform:none">Junta gemas excavando y cómpralas aquí</div>`;
     const nena = lienzo(128, 144); nena.className = 'excavar-nena'; if (!bajo) cab.append(nena);
     const mapa = lienzo(1, 1); mapa.className = 'excavar-mapa'; mapa.setAttribute('role', 'button'); mapa.setAttribute('aria-label', 'Camino al corazón del planeta');
     const bolsa = document.createElement('div'); bolsa.className = 'excavar-bolsa';
@@ -811,7 +818,7 @@ function mount(cont, { load, save }) {
     const mon = bolsa.lastChild; if (bajo) { bolsa.remove(); cab.append(mon); } mon.style.backgroundImage = piedra(128, 40, '#59326e', { cristal: 1 });
     const cartas = document.createElement('div'); cartas.className = 'excavar-cartas';
     const ancho = Math.floor((Math.min(W, 560) - 16 - (bajo ? 12 : 16)) / 3);
-    const alto = Math.round(limite((H - (bajo ? 250 : 370)) / 3, 96, 148));
+    const alto = Math.round(limite((H - (bajo ? 232 : 370)) / 3, 96, 148));
     cartas.style.setProperty('--alto', alto + 'px');
     const otra = document.createElement('button'); otra.className = 'excavar-otra';
     otra.style.backgroundImage = piedra(Math.round(Math.min(W, 560) - 16), bajo ? 56 : 72, '#e6368c', { cristal: 1 });
@@ -829,7 +836,7 @@ function mount(cont, { load, save }) {
         c.ef.innerHTML = top ? m.v(lv) : `${m.v(lv)} ▸ <i>${m.v(lv + 1)}</i>`;
         if (c.marcas.childElementCount !== m.max) c.marcas.innerHTML = '<u></u>'.repeat(m.max);
         [...c.marcas.children].forEach((e, j) => e.classList.toggle('excavar-on', j < lv));
-        c.pr.innerHTML = !open ? `ronda ${m.desde + 1}` : top ? '<em>MÁXIMO</em>' : puede ? `${IMG}<em>${p}</em>` : `<s style="width:${Math.round(100 * S.monedas / p)}%"></s><em>faltan ${p - S.monedas}</em>`;
+        c.pr.innerHTML = !open ? `en ronda ${m.desde + 1}` : top ? '<em>MÁXIMO</em>' : puede ? `${IMG}<em>${p}</em>` : `<s style="width:${Math.round(100 * S.monedas / p)}%"></s><em>faltan ${p - S.monedas}</em>`;
         c.candado.hidden = open;
         c.b.setAttribute('aria-label', `${m.n}. ${!open ? 'Bloqueada: se abre en la ronda ' + (m.desde + 1) : top ? 'Al máximo' : (puede ? 'Comprar por ' : 'Faltan ') + (puede ? p : p - S.monedas) + ' gemas'}`);
       }
@@ -948,7 +955,7 @@ function mount(cont, { load, save }) {
   let hudImg = null;
   function preparaHud() {
     const img = (w, h, base, o) => { const i = new Image(); i.src = losa(w, h, base, o); return i; };
-    hudImg = { barra: img(Math.round(W - 124), 36, '#6a4a92'), bolsa: img(136, 36, '#59326e'), cinta: img(64, 34, '#b98a2e'), w: W };
+    hudImg = { barra: img(Math.round(W - 128), 36, '#6a4a92'), bolsa: img(136, 36, '#59326e'), cinta: img(64, 34, '#b98a2e'), w: W };
   }
   function dibuja() {
     vuelcaSucias();
@@ -1011,7 +1018,7 @@ function mount(cont, { load, save }) {
     g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
     for (const p of T) if (p.v > 0) {
       const esc = 1 + Math.max(0, p.v - 0.75) * 3;
-      rotulo(p.s, limite(X(p.x), 56, COLS * C - 72), Y(p.y), Math.round(p.t * esc), p.c, Math.min(1, p.v * 3));
+      rotulo(p.s, limite(X(p.x), 56, COLS * C - 72), Math.max(112, Y(p.y)), Math.round(p.t * esc), p.c, Math.min(1, p.v * 3));
     }
     g.restore();
     if (J.furia > 0) { g.strokeStyle = (t * 10 | 0) % 2 ? '#fff27a' : '#ff4fa8'; g.lineWidth = 8; g.strokeRect(4, 4, W - 8, H - 8); }
@@ -1037,7 +1044,7 @@ function mount(cont, { load, save }) {
     if (!hudImg || hudImg.w !== W) preparaHud();
     g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
     // 1) energía: tubo de cristal tallado, en segundos
-    const bx = 60, bw = W - 124, by = 14, p = J.e / J.emax, poco = J.e < 6 && fase === 'juego';
+    const bx = 64, bw = W - 128, by = 14, p = J.e / J.emax, poco = J.e < 6 && fase === 'juego';
     g.drawImage(hudImg.barra, bx, by, bw, 36);
     g.fillStyle = OSCURO; g.beginPath(); g.roundRect(bx + 36, by + 8, bw - 46, 18, 6); g.fill();
     if (p > 0) {
@@ -1103,6 +1110,9 @@ function mount(cont, { load, save }) {
     const dt = antes ? Math.min(0.05, (ms - antes) / 1000) : STEP; antes = ms; resto += dt;
     let pasos = 0; while (resto >= STEP * 0.75 && pasos++ < 3) { actualiza(STEP); resto -= STEP; }
     if (fase === 'fin') fin?.cuadro(dt); else dibuja();
+    if (fase !== 'juego') { sumaDt = marcos = 0; return; }
+    sumaDt += dt;
+    if (++marcos >= 90) { if (sumaDt / marcos > 0.024 && dpr > 1.25) { tope = Math.max(1.25, dpr - 0.375); medir(); } sumaDt = marcos = 0; }
   }
   const visible = () => {
     if (document.hidden) { cancelAnimationFrame(raf); raf = 0; dedo.activo = false; ac?.suspend(); }

@@ -92,6 +92,13 @@ const CSS = `
 .rebote-aviso[hidden]{display:none}
 .rebote-vuela{position:absolute;z-index:7;width:24px!important;height:24px!important;pointer-events:none;left:0;top:0}
 @media (min-height:700px){.rebote-carta canvas{width:54px;height:54px}}
+@media (min-height:760px){
+ .rebote-carta .rebote-alto{flex-direction:column;justify-content:center;text-align:center;gap:2px}
+ .rebote-carta canvas{width:56px;height:56px}
+ .rebote-carta .rebote-ef,.rebote-carta .rebote-ef u{display:inline}
+ .rebote-carta .rebote-ef u{margin-left:4px}
+ .rebote-precio{height:32px}
+}
 @media (max-height:620px){
  .rebote-capa{gap:8px;padding-bottom:12px}
  .rebote-carta canvas{width:36px;height:36px}
@@ -102,7 +109,7 @@ const CSS = `
  .rebote-premio{gap:4px}
  .rebote-cifra{font-size:48px}.rebote-mapa canvas{height:72px}.rebote-mapa h3{font-size:17px}
 }
-@media (max-width:350px){.rebote-carta canvas{width:34px;height:34px}.rebote-carta b{font-size:16px}.rebote-cinta{font-size:19px}}
+@media (max-width:350px){.rebote-carta canvas{width:34px;height:34px}.rebote-carta b{font-size:16px}.rebote-cinta{font-size:19px}.rebote-puede .rebote-precio{font-size:16px}}
 @media (prefers-reduced-motion:reduce){.rebote-raiz *{animation-duration:.01s!important;animation-iteration-count:1!important}}
 `;
 
@@ -282,6 +289,7 @@ function portada(canvas) {
   dibujaCometa(g, w * .68, h * .34, 18, 1, .55, 0, true, false, 1);
   // velo claro bajo el texto blanco del menú
   const v = g.createLinearGradient(0, 0, w * .8, 0); v.addColorStop(0, '#2a1840f2'); v.addColorStop(.55, '#2a1840aa'); v.addColorStop(.8, '#2a184000'); g.fillStyle = v; g.fillRect(0, 0, w, h);
+  const u = g.createLinearGradient(0, h * .4, 0, h); u.addColorStop(0, '#2a184000'); u.addColorStop(.75, '#2a1840e6'); g.fillStyle = u; g.fillRect(0, 0, w, h);
 }
 
 // ---------- Juego ----------
@@ -363,7 +371,7 @@ function mount(cont, { load, save }) {
     }
   }
   const textos = Array.from({ length: 20 }, () => ({ t: 0, x: 0, y: 0, s: '', c: '#fff', px: 16 })); let it = 0;
-  function texto(x, y, s, c, px, dur = .8) { const o = textos[it = (it + 1) % textos.length]; o.t = dur; o.x = clamp(x, px * 2.2, W - px * 2.2); o.y = y; o.s = s; o.c = c; o.px = px; }
+  function texto(x, y, s, c, px, dur = .8) { if (px >= 22) for (const q of textos) if (q.px >= 22 && q.px <= px && Math.abs(q.y - y) < (q.px + px) / 2 + 4) q.t = 0; const o = textos[it = (it + 1) % textos.length]; o.t = dur; o.x = clamp(x, px * 2.2, W - px * 2.2); o.y = y; o.s = s; o.c = c; o.px = px; }
   const ondas = Array.from({ length: 24 }, () => ({ t: 0, x: 0, y: 0, r: 0, c: '#fff' })); let io = 0;
   function onda(x, y, r, c) { const o = ondas[io = (io + 1) % ondas.length]; o.t = .3; o.x = x; o.y = y; o.r = r; o.c = c; }
   const rayos = Array.from({ length: 32 }, () => ({ t: 0, x1: 0, y1: 0, x2: 0, y2: 0 })); let ir = 0;
@@ -382,7 +390,7 @@ function mount(cont, { load, save }) {
   const ap = { on: false, id: -1, x0: 0, y0: 0, x: 0, y: 0 };
 
   // ----- sprites -----
-  let pendiente = false, fondo = null, mini = null; const sprites = []; let jefeSpr = [];
+  let fondo = null, mini = null; const sprites = []; let jefeSpr = [];
   function creaSprites() {
     const s = SALAS[S.sala], k0 = esc * dpr;
     sprites.length = 0;
@@ -498,7 +506,6 @@ function mount(cont, { load, save }) {
   function nuevaRonda() {
     fase = 'juego'; tiempo = DURACION; ganado = 0; combo = 0; comboT = 0; comboMax = 0; rotos = 0; carga = 1; gigante = 0; gigCd = 0; finT = 0; tiros = 0; rotosJefes = 0; alegre = 0; susto = 0;
     empezado = S.ronda > 0; ap.on = false; capa.hidden = true; avisoUI.hidden = true; limpiaDemo(); S.ronda++;
-    if (pendiente) { pendiente = false; tope = Math.max(1.25, Math.min(tope, devicePixelRatio || 1) - .5); mide(); }
     marcos = sumaDt = 0;
     for (const o of objs) o.on = false; for (const c of cometas) c.on = false; for (const e of colaEv) e.on = false; for (const a of astillas) a.t = 0;
     for (const p of P) p.v = 0; for (const t of textos) t.t = 0; for (const o of ondas) o.t = 0; for (const o of rayos) o.t = 0;
@@ -521,7 +528,7 @@ function mount(cont, { load, save }) {
   }
   function sumaCombo() {
     combo++; comboT = 1.05; alegre = .35; if (combo > comboMax) comboMax = combo;
-    if (combo <= 60 ? combo % 10 === 0 : combo % 100 === 0) { texto(W / 2, H * .47, `¡Combo ${combo}! paga ×${coma(mult())}`, '#fff', 26, 1.1); vibra(25); tono(660, .2, 'square', .2, 1320); }
+    if (combo <= 60 ? combo % 10 === 0 : combo % 100 === 0) { if (!jefe.muerto) texto(W / 2, H * .47, `¡Combo ${combo}! paga ×${coma(mult())}`, '#fff', 26, 1.1); vibra(25); tono(660, .2, 'square', .2, 1320); }
     if (niv('gigante') && gigante <= 0 && gigCd <= 0 && combo >= 14) {
       gigante = 3 + niv('gigante') * 1.3; gigCd = gigante + 7; texto(W / 2, H * .53, '¡GIGANTE!', '#d9b8ff', 44, 1.2); tono(120, .5, 'sawtooth', .35, 700); sacude = Math.max(sacude, 9);
     }
@@ -745,7 +752,7 @@ function mount(cont, { load, save }) {
   const anim = { cara: null, mapa: null, cifra: null, monedero: null, t: 0, mostrada: 0, sello: 0, vuelo: null, demo: null, demoT: 0, demoM: null };
   function limpiaDemo() { anim.demo = null; anim.cara = anim.mapa = anim.cifra = null; raiz.querySelectorAll('.rebote-vuela').forEach((e) => e.remove()); }
   let avisoId = 0;
-  function explica(s) { avisoUI.textContent = s; avisoUI.hidden = false; avisoUI.style.animation = 'none'; void avisoUI.offsetWidth; avisoUI.style.animation = ''; clearTimeout(avisoId); avisoId = setTimeout(() => { avisoUI.hidden = true; }, 2600); }
+  function explica(s, arribaDe) { avisoUI.style.top = arribaDe ? 'calc(60px + env(safe-area-inset-top))' : ''; avisoUI.style.bottom = arribaDe ? 'auto' : ''; avisoUI.textContent = s; avisoUI.hidden = false; avisoUI.style.animation = 'none'; void avisoUI.offsetWidth; avisoUI.style.animation = ''; clearTimeout(avisoId); avisoId = setTimeout(() => { avisoUI.hidden = true; }, 2600); }
 
   function resultados() {
     if (fase === 'resultado' || fase === 'tienda') return;
@@ -876,13 +883,14 @@ function mount(cont, { load, save }) {
   }
   // «Cometas 1 → 2»: en la segunda línea basta con lo que cambia
   const corto2 = (luego, ahora) => { const a = ahora.split(' '), l = luego.split(' '); return a.length > 1 && a[0] === l[0] ? l.slice(1).join(' ') : luego; };
+  const abajoEs = (b) => b.offsetTop + b.offsetHeight / 2 > H / 2;
   function toca(m) {
     if (fase !== 'tienda') return;
     const b = capa.querySelector(`[data-id="${m.id}"]`), n = niv(m.id), precio = m.p[n];
     if (!abierta(m) || precio == null || S.monedas < precio) {
       tono(160, .12, 'square', .2, 110);
       b.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-7px)' }, { transform: 'translateX(7px)' }, { transform: 'translateX(0)' }], 220);
-      explica(!abierta(m) ? `${m.ex} Se abre: ${m.cond.sala != null ? `llega a la sala ${m.cond.sala + 1}` : `rompe ${m.cond.rotos} cristales (llevas ${S.rotos})`}.` : precio == null ? `${m.n} ya está al máximo.` : `${m.ex} Te faltan ${corto(precio - S.monedas)} monedas.`);
+      explica(!abierta(m) ? `${m.ex} Se abre: ${m.cond.sala != null ? `llega a la sala ${m.cond.sala + 1}` : `rompe ${m.cond.rotos} cristales (llevas ${S.rotos})`}.` : precio == null ? `${m.n} ya está al máximo.` : `${m.ex} Te faltan ${corto(precio - S.monedas)} monedas.`, abajoEs(b));
       return;
     }
     S.monedas -= precio; S.up[m.id] = n + 1; guardar(); audio();
@@ -891,7 +899,7 @@ function mount(cont, { load, save }) {
     for (const o of MEJORAS) { const x = capa.querySelector(`[data-id="${o.id}"]`); x.style.animation = 'none'; pintaCarta(x, o); }
     b.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.12) rotate(-2deg)' }, { transform: 'scale(.96) rotate(1deg)' }, { transform: 'scale(1)' }], 380);
     anim.demo = b.querySelector('canvas'); anim.demoM = m; anim.demoT = 0;
-    explica(`¡${m.n}! ${m.ef(n)} → ${m.ef(n + 1)}`);
+    explica(`¡${m.n}! ${m.ef(n)} → ${m.ef(n + 1)}`, abajoEs(b));
   }
   const guardaRonda = () => { S.ronda--; guardar(); S.ronda++; }; // la ronda cuenta al terminarla
 
@@ -952,10 +960,12 @@ function mount(cont, { load, save }) {
       if (c.vida > 0) {
         const q = 70 * esc; g.save(); g.translate(c.x, c.y); g.rotate(Math.atan2(dy, dx)); g.drawImage(mini, -46 * esc, -q / 2, q, q); g.restore(); continue;
       }
+      g.globalAlpha = gigante > 0 && c !== pr ? .55 : 1;
       if (ap.on && c.vida < 0) { const t = calculaTiro(); if (t.ok) { dx = t.dx; dy = t.dy; } else { dx = ap.x - c.x; dy = ap.y - c.y; } } // mira hacia el dedo
       else if (Math.hypot(dx, dy) < 40) { dx = .2; dy = -1; }
       dibujaCometa(g, c.x, c.y, radioCometa(c), dx, dy, reloj, c.vida < 0, gigante > 0 && c.vida < 0, ap.on ? 0 : susto > 0 ? 2 : alegre > 0 || combo >= 8 ? 1 : 0);
     }
+    g.globalAlpha = 1;
     if (fase === 'juego') { // anillo de carga
       const R = radioCometa(pr) * 1.14 + 8;
       g.lineWidth = 8; g.strokeStyle = TINTA; g.beginPath(); g.arc(pr.x, pr.y, R, 0, TAU); g.stroke();
@@ -1044,7 +1054,7 @@ function mount(cont, { load, save }) {
     paso(dt);
     pinta();
     sumaDt += dt; // si el celular no llega, se baja la nitidez en la siguiente ronda
-    if (++marcos >= 240) { if (sumaDt / marcos > .024 && tope > 1.25) pendiente = true; marcos = sumaDt = 0; }
+    if (++marcos >= 120) { if (sumaDt / marcos > .024 && dpr > 1.25) { tope = Math.max(1.25, dpr - .375); mide(); } marcos = sumaDt = 0; }
   }
   const visible = () => {
     cancelAnimationFrame(raf); antes = 0; ap.on = false;
