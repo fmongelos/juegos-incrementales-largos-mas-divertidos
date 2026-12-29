@@ -25,3 +25,5 @@ Fuentes: [peticiones de GitHub](investigacion/peticiones-github.md) (G, 343 issu
 | 19 | Reinicio que ilusiona | R 5, D | Cada sedimentación acelera al menos x1,5 y abre algo nuevo en las 5 primeras | Bots | ⬜ |
 | 20 | Respeto al tiempo | R 7, D | Sin compras, rachas, castigos ni avisos de miedo a perderse algo | Revisión | ⬜ |
 | 21 | Un final | D | 7.ª isla con cierre propio y modo libre | Bots, revisión | ⬜ |
+| 22 | Juego pensado para celular | Usuario | Contrato v1.2: una mano, tacto, sesiones de 1-5 min | Pruebas táctiles en 6 tamaños | ⬜ |
+| 23 | No gastar batería | Usuario, G | <= 30 fps, pausa oculta, modo ahorro | Medición de CPU con ralentización x4 | ⬜ |

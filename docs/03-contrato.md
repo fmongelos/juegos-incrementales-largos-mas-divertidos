@@ -85,3 +85,15 @@ Todos los textos visibles del motor, en español, concretos y cortos.
 5. **La marea debe importar:** al cambiar de fase, las especies favorecidas sueltan una reserva acumulada; el mejor arrecife activo y el ausente no deben ser iguales. Los bots lo miden.
 6. **Plantilla no automática:** al replantar propone la última, pero muestra el efecto de cada columna con su veta/mosaico, para que cambiar una columna sea un gesto.
 7. **Deshacer** la última acción de plantar, mover o arrancar: `act({type:'undo'})`, y `view.canUndo`.
+
+## Cambios v1.2: juego para celular (petición del usuario; manda sobre lo anterior)
+El celular en vertical es la plataforma principal. El escritorio debe funcionar, pero nunca decide el diseño.
+1. **Una mano:** todo lo que se usa a menudo queda en la mitad inferior, al alcance del pulgar. Arriba solo se lee.
+2. **Tacto primero:** cada función tiene un camino táctil visible; nada depende de pasar el cursor, clic derecho o teclado. Objetivos de 48 px, mínimo 44, también con un panel abierto y con 7 columnas.
+3. **Gestos con alternativa visible:** arrastrar para mover una colonia, pasar el dedo por varias para subirlas de nivel, deslizar la hoja para cerrarla. Sin pelear con el desplazamiento, el zoom ni el gesto de volver del sistema.
+4. **El arrecife siempre visible:** los paneles son hojas inferiores que no tapan la celda elegida. Un solo aviso a la vez, nunca encima de algo pulsable.
+5. **Sesiones de 1 a 5 minutos:** al abrir, en menos de 3 s se ve qué se ganó y qué conviene hacer; recoger, subir y dejar listo en menos de 60 s.
+6. **Interrupciones:** llamada, cambio de app o bloqueo de pantalla no pierden nada.
+7. **Batería y datos:** animaciones a 30 fps como máximo, en pausa si no se ven, modo ahorro en Ajustes; carga total < 500 KB sin contar fuentes.
+8. **Pantallas:** 320x568, 360x640, 360x740, 390x844, 412x915 y 430x932, con muescas y barra de gestos (safe-area), barra del navegador que aparece y desaparece (dvh), apaisado utilizable y letra del sistema al 130 %.
+9. **Tacto con respuesta:** toda pulsación responde en < 100 ms; vibración breve opcional donde exista, apagable.
