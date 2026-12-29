@@ -1,0 +1,78 @@
+# Contrato técnico y de diseño (v1)
+
+Manda sobre `00-vision.md` si hay conflicto. El motor y la interfaz se construyen en paralelo contra este documento.
+
+## Archivos (sin bundler; módulos ES nativos, rutas relativas)
+- `index.html`, `src/style.css`, `src/ui.js`, `src/art.js` (dibujos SVG): **interfaz**.
+- `src/engine.js`, `src/data.js`, `src/save.js`: **motor**, sin DOM, sin Date.now ni Math.random internos (el tiempo entra por parámetro; el azar usa semilla en el estado).
+- `tools/bots.mjs`, `tests/*.test.mjs` (node --test): **motor**.
+- Nadie edita archivos del otro. Sin dependencias npm para el juego.
+
+## Reglas del juego
+**Rejilla.** `cells[row][col]`; fila 0 = la más alta. Empieza 3 columnas x 2 filas; máximo 7 x 4 (se amplía con Calcio y Fósiles). Una celda contiene una colonia `{sp, lv}` o `null`.
+
+**Marea.** Ciclo de 60 s: 30 s pleamar, 30 s bajamar. Cada especie rinde x2 en su fase y x0,5 en la contraria (neutras: x1). El motor debe integrar bien las fases en saltos largos.
+
+**Tocar el agua** (`gather`): da plancton = base + % de la producción por segundo, máximo 5 toques/s contados. Ventaja activa moderada (objetivo: +30-60 % en total), nunca obligatoria.
+
+**Monedas:** `plankton`, `calcium`, `fossils`, `sap`.
+
+**Especies** (id, nombre, familia, fase, regla de vecindad; vecinos = 4 ortogonales):
+1. `esponja` Esponja, filtrador, pleamar: +15 % por cada celda vacía vecina.
+2. `alga` Alga, foto, bajamar: +25 % por cada vecino de otra especie.
+3. `coral` Coral, constructor, neutra: produce calcio; +20 % por cada coral vecino.
+4. `anemona` Anémona, simbionte, neutra: vecinos +30 %; produce muy poco.
+5. `mejillon` Mejillón, filtrador, pleamar: +30 % por cada mejillón en su fila.
+6. `posidonia` Posidonia, foto, bajamar: +40 % en la fila superior.
+7. `abanico` Abanico de mar, filtrador, pleamar: +50 % si no tiene nada encima en su columna.
+8. `estrella` Estrella, simbionte, neutra: copia el 25 % de su mejor vecino.
+9. `erizo` Erizo, constructor, neutra: convierte algas y posidonias vecinas en calcio extra.
+10. `almeja` Almeja gigante, foto, bajamar: acumula en pleamar y lo suelta en bajamar; +20 % por nivel de estrato bajo su columna.
+11. `pulpo` Pulpo, simbionte, neutra: +60 % a su columna, pero solo uno por columna.
+12. `ballena` Caída de ballena, constructor, neutra: ocupa 1 celda, única; +10 % global por cada especie distinta plantada.
+
+**Colonias.** Plantar cuesta plancton (crece por cada colonia de esa especie), subir de nivel cuesta plancton (y calcio desde nivel 25). Cada 10/25/50/100 niveles, x2. Arrancar devuelve el 50 %; mover es gratis.
+
+**Capa 1, Sedimentar.** Condición: plancton de la era por encima de un umbral creciente. Efecto: vacía rejilla, plancton y calcio; otorga fósiles (sublineal); cada columna no vacía recibe un fósil de su especie dominante (mayor suma de niveles) con `power` según lo producido; el fondo sube metros (`depth` de -200 a 0).
+- Bonificación del fósil a **su columna**: filtradores = producción de filtradores; foto = producción foto; constructores = calcio y coste menor; simbiontes = efectos de vecindad.
+- Cada columna guarda 5 fósiles visibles; el exceso se **compacta** en un fósil base más fuerte. Tres fósiles seguidos de la misma familia = "veta" (bonificación extra); tres familias distintas seguidas = "mosaico" (bonificación extra distinta). Las dos estrategias deben ser viables.
+
+**Árbol de Fósiles** (~20 nodos): ampliaciones de rejilla, especies, automatización (compra automática, plantilla, autosedimentar), marea, sin conexión, tocar.
+
+**Capa 2, Emerger.** A 0 m: nace una isla, se gana Savia; se reinicia todo menos Savia, islas, hitos y ajustes. Se elige el siguiente mar. 7 mares con una regla propia cada uno (p. ej. mareas de 20 s, sin simbiontes, rejilla estrecha y alta, corrientes que mueven las bonificaciones). Árbol de Savia (~10 nodos). Al completar los 7: final verdadero y modo libre.
+
+**Hitos** (~40), cada uno +1 % de producción global y variados, no solo "llega a X".
+
+**Eventos ligeros:** una "corriente" cada varios minutos con elección entre 2 ventajas temporales; dura en pantalla >= 60 s y se guardan hasta 3 sin conexión.
+
+**Sin conexión:** 100 % durante 12 h (ampliable a 48 h), con la misma producción que la partida abierta sin tocar. Devuelve resumen.
+
+## API del motor
+```js
+newGame(seed) -> state                    // JSON puro, state.v = versión
+tick(state, dt)                           // segundos, admite dt grandes
+act(state, {type, ...}) -> {ok, reason?}  // reason en español, corta
+offline(state, seconds) -> {seconds, counted, gained:{...}, events:[...]}
+view(state) -> v                          // todo lo que la interfaz pinta, ya calculado
+serialize(state) / deserialize(text)      // save.js: versión, migración, validación
+```
+Acciones: `gather` · `plant {sp,r,c}` · `level {r,c,n}` (n = 1, 10, 'max') · `levelAll` · `remove {r,c}` · `move {from:[r,c],to:[r,c]}` · `expand {axis:'col'|'row'}` · `sediment` · `emerge {sea}` · `buyFossil {id}` · `buySap {id}` · `saveTemplate` · `applyTemplate` · `setting {key,value}` · `current {choice:0|1}`.
+
+`view(state)`:
+```js
+{ res:{plankton,calcium,fossils,sap}, rate:{plankton,calcium},      // tasa real de la fase actual
+  avgRate:{plankton,calcium},                                       // media de un ciclo
+  tide:{phase:'alta'|'baja', level:0..1, left:seg},
+  depth, era, seaId, islands:[...],
+  grid:{rows,cols,cells:[[null|{sp,lv,rate,mult,parts:[{label,x}],costNext,cost10,maxN,costMax,canNext}]]},
+  expand:{col:{cost,cur,can,unlocked}|null,row:...},
+  species:[{id,name,family,phase,rule,unlocked,seen,cost,can,count,hint}],
+  strata:[ [ {sp,family,power,base:bool} ... ] por columna ], strataBonus:[{family:x,...} por columna], veins:[...],
+  sediment:{unlocked,can,progress:0..1,gainFossils,gainMeters,preview:[{col,sp,family,power}]},
+  emerge:{can,gainSap,seas:[{id,name,rule,done}]},
+  fossilTree:[{id,name,desc,cost,level,max,can,visible,req}], sapTree:[...],
+  milestones:[{id,name,desc,done,progress}], current:null|{left,choices:[{name,desc}]},
+  goal:{text,progress}, unlocks:{strata,tree,milestones,seas,automation},   // qué paneles existen ya
+  settings, template:null|{...}, log:[{t,text}] }
+```
+Todos los textos visibles del motor, en español, concretos y cortos.
