@@ -346,9 +346,9 @@ export function offline(s, seconds) {
   const sec = seconds > 0 && isFinite(seconds) ? seconds : 0;
   const counted = Math.min(sec, offlineCap(s));
   const before = { plankton: s.res.plankton, calcium: s.res.calcium, fossils: s.res.fossils, sed: s.stats.sedTotal, pending: s.pending };
-  if (counted >= 8 * 3600) s.stats.longAway = 1;
   s.lastAct = -1e9;
   tick(s, counted);
+  if (counted >= 8 * 3600) { s.stats.longAway = 1; checkMilestones(s, compute(s)); }
   const events = [];
   const nSed = s.stats.sedTotal - before.sed;
   if (nSed) events.push(`Sedimentaste ${nSed} ${nSed === 1 ? 'vez' : 'veces'} mientras no estabas.`);
