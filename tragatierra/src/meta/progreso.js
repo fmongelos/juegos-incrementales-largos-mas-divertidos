@@ -23,7 +23,7 @@ export const nuevoPerfil = () => ({
 
 const por = (lista, id) => lista.find((x) => x.id === id);
 export const estrellasTotales = (p) => Object.values(p.misiones).reduce((s, m) => s + m.estrellas.filter(Boolean).length, 0);
-export const registroMundo = (p, id) => (p.mundos[id] ||= { record: 0, corazon: false, viajes: 0 });
+export const registroMundo = (p, id) => (p.mundos[id] ||= { record: 0, corazon: false, viajes: 0, sinAvance: 0, heridas: 0 });
 export const registroMision = (p, id) => (p.misiones[id] ||= { estrellas: [false, false, false], total: {} });
 
 // Mundos hechos a mano o generados (datos.generaMundo(id) -> objeto mundo a partir de una semilla).
@@ -159,7 +159,8 @@ export function configViaje(p, datos, opciones = {}) {
     mutaciones: datos.MUTACIONES.filter((m) => m.id !== p.ruleta.mutacion && (m.desde || 0) <= p.viajes), evoluciones: datos.EVOLUCIONES,
     evento: eventoDe(p, datos, opciones.semilla),
     // ayuda al que se atasca: varios viajes sin récord dan ánimo; un guardián que te venció sigue herido
-    animo: p.mundos[mundo.id]?.corazon ? 0 : Math.min(6, Math.floor((p.mundos[mundo.id]?.sinAvance || 0) / 3)),
+    animo: p.mundos[mundo.id]?.corazon ? 0 : Math.min(12, Math.floor((p.mundos[mundo.id]?.sinAvance || 0) / 3)
+      + Math.floor(Math.max(0, (p.mundos[mundo.id]?.viajes || 0) - 36) / 3)),
     heridas: Math.min(3, p.mundos[mundo.id]?.heridas || 0),
     misiones: datos.MISIONES.filter((m) => m.mundo === mundo.id).map((m) => {
       const r = p.misiones[m.id];
@@ -206,8 +207,8 @@ export function aplicaViaje(p, datos, r) {
   const k = datos.MUNDOS.indexOf(mundo);
   if (k > 0 && informe.mineral >= 6) { const viejo = datos.MUNDOS[k - 1].mineral.id, n = Math.floor(informe.mineral / 6); p.minerales[viejo] = (p.minerales[viejo] || 0) + n; informe.antiguo = { id: viejo, n }; }
   if (vale) {
-    rm.sinAvance = r.prof > rm.record + 5 ? 0 : (rm.sinAvance || 0) + 1;
-    if (r.visto && !r.guardianCaido) rm.heridas = (rm.heridas || 0) + 1;
+    rm.sinAvance = r.prof > rm.record + 5 ? 0 : Math.min(999, (rm.sinAvance || 0) + 1);
+    if (r.visto && !r.guardianCaido) rm.heridas = Math.min(3, (rm.heridas || 0) + 1);
   }
   rm.record = Math.max(rm.record, r.prof);
   if (r.gano) rm.corazon = true;

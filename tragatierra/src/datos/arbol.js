@@ -13,7 +13,7 @@ const geo = (paso, l) => paso ** l;
 const dec = (v) => v.toFixed(1).replace('.', ',');
 
 // Ramas de los mundos siguientes: precio base del mundo x peso; se pagan también con su mineral.
-const rama2 = (mundo, base, lista) => lista.map(([rama, id, nombre, desc, max, peso, mods, efecto]) =>
+export const rama2 = (mundo, base, lista) => lista.map(([rama, id, nombre, desc, max, peso, mods, efecto]) =>
   ({ rama, id, nombre, desc, max, gemas: Math.round(base * peso), g: 1.75, mods, efecto, mundo, ambar: Math.round(6 + peso * 3.4) }));
 
 export default [

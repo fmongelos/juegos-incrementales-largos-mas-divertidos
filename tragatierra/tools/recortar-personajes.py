@@ -5,10 +5,8 @@ src/arte/recortes-datos.js. Necesita Pillow y numpy.
     python3 tragatierra/tools/recortar-personajes.py                 # todos
     python3 tragatierra/tools/recortar-personajes.py bolo perla --hoja /tmp/hoja.png
 
-Mordi sale de la portada (cabeza, ojos, boca, farolillos, cuentas) y del icono (patitas). Los otros siete salen de
-las siluetas pintadas, coloreadas por zonas con rampas de claridad que respetan la línea y el sombreado.
-Cuando lleguen las pinturas en color (C3, C4): poner su archivo en `fuente`, `rampas`: None y repasar los
-polígonos (o usar --fuente id=archivo.jpg).
+Mordi sale de la portada (cabeza, ojos, boca, farolillos, cuentas). Los otros siete, de las láminas en color C3 y
+C4: si llega una lámina nueva, --fuente id=archivo y repasar CONFIG (polígonos, ojos y boca).
 """
 import argparse, importlib.util, io, json, sys
 from pathlib import Path
@@ -16,6 +14,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
+sys.dont_write_bytecode = True
 AQUI = Path(__file__).resolve().parent
 RAIZ = AQUI.parent
 FUENTES = RAIZ.parent / "docs" / "tragatierra" / "referencias" / "gemini"
@@ -197,162 +196,95 @@ def mordi(fuente):
     }
     return partes, centro, datos, 1.0
 
-# ---------- los siete de las siluetas ----------
-# Medidas sobre una ampliación x2: fuente = z/2 + origen. `zonas`: (rampa, polígono) en orden, la última manda.
-# `intacto`: elipses (ojos, faroles) que conservan su color. `partes`: polígonos que se mueven aparte.
-SIL = "6-siluetas.jpg"
+# ---------- los siete de las láminas en color (C3, C4) ----------
+# Medidas en píxeles de cada figura recortada de su lámina. `partes`: (tipo de movimiento, pivote, polígono, detrás).
+# Tipos: pata, brazo, cola, llama, llave, ala (se pliega hacia el centro), eco (queda en el cuerpo y una copia aletea).
+# `huecos`: puntos dentro de fondo blanco encerrado. `ojos`: (x,y,rx,ry). `boca`: (x,y,medio ancho).
 CONFIG = {
-    "bolo": dict(o=(0, 270), caja=[20, 20, 330, 410], centro=(160, 235), alto=118, mira=-1,
-        rampas={"cuerpo": ("#0b2350", "#2586cc", "#8fdcff"), "cuerno": ("#3c2108", "#e8a93f", "#fff0b8"), "panza": ("#0d2c5c", "#3f9fd8", "#b9ecff"), "patas": ("#0a1c3c", "#1f6aa8", "#63bdf0")},
-        zonas=[("cuerpo", [(0, 0), (340, 0), (340, 420), (0, 420)]), ("panza", [(112, 270), (165, 262), (235, 262), (262, 330), (215, 355), (140, 345), (112, 310)]),
-               ("cuerno", [(58, 60), (90, 34), (108, 70), (121, 84), (136, 70), (150, 34), (168, 62), (190, 66), (172, 98), (143, 114), (137, 135), (141, 155), (150, 170), (152, 186), (136, 197), (122, 190), (110, 176), (102, 150), (100, 120), (86, 100), (62, 80)])],
-        intacto=[(105, 213, 12, 17), (196, 215, 17, 20)], boca=(137, 262, 15), ojos=[(105, 213, 13, 18), (196, 215, 18, 21)], partes={}),
-    "hilda": dict(o=(0, 270), caja=[345, 110, 695, 400], centro=(520, 250), alto=100, mira=0,
-        rampas={"cuerpo": ("#21093f", "#8a56d0", "#d2b4ff"), "casco": ("#4a1c06", "#e8962c", "#ffe08a"), "lampara": ("#6a3a04", "#ffd23a", "#fffbe0")},
-        zonas=[("cuerpo", [(340, 100), (700, 100), (700, 400), (340, 400)]), ("casco", [(437, 222), (450, 205), (455, 170), (478, 143), (515, 130), (555, 140), (585, 170), (590, 205), (605, 215), (598, 232), (520, 222), (445, 236)]),
-               ("lampara", [(486, 185), (504, 176), (522, 187), (522, 208), (504, 218), (486, 206)])],
-        intacto=[(477, 260, 14, 17), (546, 261, 15, 17)], boca=(512, 300, 17), ojos=[(477, 260, 15, 18), (546, 261, 16, 18)], partes={}),
-    "zumbo": dict(o=(0, 270), caja=[705, 70, 990, 380], centro=(815, 230), alto=108, mira=-1,
-        rampas={"cabeza": ("#2c1206", "#eaa81e", "#ffe27a"), "rayas": None, "ala": ("#33507a", "#bfe6f8", "#ffffff"), "patas": ("#1c0a04", "#5a2c14", "#a86a30")},
-        zonas=[("rayas", [(700, 60), (995, 60), (995, 390), (700, 390)]), ("cabeza", [(725, 190), (745, 150), (790, 135), (845, 145), (870, 180), (868, 225), (840, 255), (790, 260), (745, 245), (728, 220)]),
-               ("ala", [(835, 150), (838, 100), (862, 75), (892, 85), (890, 135), (915, 100), (955, 92), (988, 105), (975, 145), (945, 185), (905, 205), (880, 205), (868, 160)])],
-        intacto=[(748, 200, 15, 21), (822, 198, 19, 24)], boca=(778, 238, 13), ojos=[(748, 200, 16, 22), (822, 198, 20, 25)],
-        partes={"ala": [(838, 150), (836, 95), (860, 72), (894, 82), (892, 130), (920, 96), (960, 90), (992, 104), (978, 150), (945, 190), (905, 208), (878, 205), (868, 170), (852, 158)]}, queda=("ala",)),
-    "perla": dict(o=(0, 270), caja=[1005, 90, 1330, 400], centro=(1140, 215), alto=108, mira=0,
-        rampas={"cuerpo": ("#12374e", "#86d9cc", "#effffb"), "branquias": ("#6a1430", "#f7748c", "#ffd0d6"), "panza": ("#16445a", "#a9e9dc", "#ffffff")},
-        zonas=[("cuerpo", [(1000, 80), (1335, 80), (1335, 405), (1000, 405)]),
-               ("branquias", [(1018, 148), (1058, 104), (1078, 96), (1104, 158), (1092, 168), (1082, 188), (1076, 215), (1078, 245), (1086, 262), (1050, 260), (1020, 240), (1026, 215), (1022, 180)]),
-               ("branquias", suave([(1072, 222), (1084, 217), (1096, 222), (1096, 232), (1084, 236), (1072, 232)])),
-               ("branquias", suave([(1208, 226), (1220, 221), (1234, 226), (1234, 236), (1220, 240), (1208, 236)])),
-               ("branquias", [(1226, 158), (1262, 102), (1290, 108), (1284, 158), (1318, 168), (1304, 212), (1314, 250), (1280, 264), (1240, 262), (1246, 245), (1251, 215), (1246, 180)])],
-        intacto=[(1108, 205, 10, 12), (1204, 208, 10, 12)], boca=(1152, 233, 17), ojos=[(1108, 205, 11, 13), (1204, 208, 11, 13)],
-        partes={}),
-    "brasa": dict(o=(670, 270), caja=[10, 20, 330, 385], centro=(125, 245), alto=116, mira=-1,
-        rampas={"cuerpo": ("#3d0810", "#ea5f1e", "#ffc23a")},
-        zonas=[("cuerpo", [(0, 0), (340, 0), (340, 390), (0, 390)])],
-        intacto=[(48, 237, 11, 17), (138, 242, 20, 22)], llama=True,
-        boca=(72, 278, 18), ojos=[(48, 237, 13, 20), (138, 242, 22, 25)],
-        partes={}),
-    "tictac": dict(o=(670, 270), caja=[370, 35, 635, 400], centro=(500, 190), alto=124, mira=0,
-        rampas={"cuerpo": ("#3b1e06", "#d0942c", "#ffe49a"), "metal": ("#232038", "#8f96bd", "#e8ecff")},
-        zonas=[("cuerpo", [(370, 30), (640, 30), (640, 405), (370, 405)]),
-               ("metal", [(372, 250), (432, 250), (432, 345), (372, 345)]), ("metal", [(566, 250), (632, 250), (632, 345), (566, 345)]),
-               ("metal", [(428, 335), (575, 335), (575, 395), (428, 395)])],
-        intacto=[(443, 173, 18, 19), (517, 173, 18, 19)], boca=(481, 214, 13), ojos=[(443, 173, 19, 20), (517, 173, 19, 20)],
-        partes={"llave": [(440, 35), (565, 35), (565, 92), (520, 100), (520, 118), (488, 118), (488, 100), (440, 92)]}),
-    "nox": dict(o=(670, 270), caja=[660, 70, 1000, 385], centro=(825, 215), alto=108, mira=0,
-        rampas={"ala": None, "cuerpo": ("#170c3e", "#6a55cc", "#b9a8ff"), "cuello": ("#1d1150", "#a795ee", "#f4efff")},
-        zonas=[("ala", [(660, 60), (1000, 60), (1000, 390), (660, 390)]),
-               ("cuerpo", [(770, 180), (790, 160), (850, 158), (875, 195), (890, 260), (875, 330), (855, 370), (790, 372), (762, 300), (758, 230)]),
-               ("cuello", [(755, 222), (790, 215), (825, 232), (860, 215), (892, 228), (880, 265), (850, 295), (825, 320), (795, 292), (765, 265)]),
-               ("cuello", [(748, 82), (770, 90), (800, 130), (815, 168), (798, 165), (765, 135)]), ("cuello", [(885, 80), (866, 95), (848, 130), (832, 168), (850, 166), (878, 130)])],
-        intacto=[(778, 200, 12, 16), (838, 202, 14, 18)], boca=(806, 226, 11), ojos=[(778, 200, 13, 17), (838, 202, 15, 19)],
-        partes={"alaI": [(655, 104), (700, 92), (748, 135), (762, 165), (750, 195), (752, 250), (762, 300), (752, 330), (715, 388), (690, 340), (700, 270), (655, 188)],
-                "alaD": [(1000, 98), (955, 92), (892, 138), (872, 170), (882, 200), (880, 250), (872, 300), (898, 332), (945, 388), (968, 340), (955, 270), (1000, 188)]}),
+    "bolo": dict(lamina="c3", n=1, alto=124, mira=1, centro=(122, 205), linea="#1a1440",
+        ojos=[(105, 127, 18, 20), (198, 131, 8, 15)], boca=(150, 166, 28), huecos=[(198, 262)], partes={}),
+    "hilda": dict(lamina="c3", n=2, alto=106, mira=0, centro=(170, 150), linea="#2a0f36",
+        ojos=[(148, 89, 12, 13), (184, 89, 12, 13)], boca=(166, 110, 22), huecos=[],
+        partes={"pa1": ("pata", (116, 125), [(20, 40), (40, 40), (74, 90), (80, 0), (100, 0), (104, 70), (118, 112), (112, 140), (100, 145), (20, 75)], True),
+                "pa2": ("pata", (224, 125), [(320, 40), (300, 40), (266, 90), (260, 0), (234, 0), (234, 70), (220, 112), (226, 140), (240, 145), (320, 75)], True),
+                "pa3": ("pata", (112, 185), [(0, 205), (40, 180), (66, 150), (112, 160), (122, 190), (138, 198), (118, 222), (90, 235), (86, 314), (50, 314), (20, 290), (0, 225)], True),
+                "pa4": ("pata", (228, 185), [(339, 205), (299, 180), (273, 150), (227, 160), (217, 190), (201, 198), (221, 222), (249, 235), (253, 314), (289, 314), (319, 290), (339, 225)], True)}),
+    "zumbo": dict(lamina="c3", n=3, alto=112, mira=-1, centro=(112, 165), linea="#2a1408",
+        ojos=[(58, 114, 13, 18), (122, 112, 17, 21)], boca=(88, 143, 19), huecos=[],
+        partes={"ala": ("eco", (180, 160), [(180, 125), (200, 90), (245, 58), (270, 62), (278, 85), (255, 125), (232, 142), (262, 155), (270, 172), (240, 185), (205, 182), (185, 160), (205, 135)], True)}),
+    "perla": dict(lamina="c4", n=0, alto=108, mira=0, centro=(118, 140), linea="#14303c",
+        ojos=[(77, 90, 13, 14), (159, 90, 13, 14)], boca=(117, 116, 28), huecos=[],
+        partes={"cola": ("cola", (182, 238), [(174, 226), (188, 210), (206, 204), (236, 183), (262, 170), (301, 176), (298, 196), (266, 212), (240, 245), (205, 260), (180, 256)], True)}),
+    "brasa": dict(lamina="c4", n=1, alto=112, mira=1, centro=(190, 165), linea="#4a0c06",
+        ojos=[(203, 104, 18, 21), (277, 103, 8, 19)], boca=(236, 147, 31), huecos=[],
+        partes={"llama": ("llama", (43, 122), [(0, 0), (90, 0), (90, 85), (84, 112), (62, 128), (50, 134), (32, 132), (8, 118), (0, 100)], False)}),
+    "tictac": dict(lamina="c4", n=2, alto=116, mira=0, centro=(137, 145), linea="#1c1426",
+        ojos=[(119, 111, 28, 29)], boca=(119, 168, 20), huecos=[(118, 22), (169, 22)],
+        partes={"llave": ("llave", (141, 55), [(96, 0), (195, 0), (195, 36), (176, 45), (152, 40), (152, 56), (132, 56), (132, 40), (112, 45), (96, 36)], True),
+                "brazoI": ("brazo", (68, 154), [(0, 96), (44, 96), (46, 128), (44, 140), (58, 158), (70, 146), (72, 166), (58, 178), (34, 176), (0, 140)], True),
+                "brazoD": ("brazo", (205, 158), [(228, 104), (273, 104), (273, 142), (256, 160), (240, 178), (222, 180), (204, 170), (204, 150), (222, 156), (236, 144), (232, 134)], True)}),
+    "nox": dict(lamina="c4", n=3, alto=108, mira=0, centro=(137, 150), linea="#24103c",
+        ojos=[(100, 118, 14, 18), (157, 118, 17, 20)], boca=(124, 146, 16), huecos=[],
+        cuerpo=[(82, 0), (102, 0), (108, 40), (120, 76), (146, 78), (162, 40), (182, 0), (195, 0), (194, 34), (168, 70), (158, 86), (180, 98), (190, 125), (193, 146), (183, 160), (192, 178), (187, 194), (200, 198), (203, 216), (192, 232), (178, 230), (180, 255), (196, 283), (178, 283), (163, 260), (148, 258), (120, 260), (108, 283), (92, 282), (104, 250), (108, 232), (92, 230), (78, 198), (90, 182), (86, 166), (88, 152), (78, 134), (82, 108), (94, 92), (118, 80), (96, 56), (84, 30)],
+        fuera=[[(70, -5), (108, -5), (125, 80), (108, 86)], [(195, -5), (160, -5), (140, 80), (160, 86)]],  # antenas: ni ala ni resto
+        partes={"alaI": ("ala", (137, 160), [(0, 0), (137, 0), (137, 283), (0, 283)], True), "alaD": ("ala", (137, 160), [(137, 0), (305, 0), (305, 283), (137, 283)], True)}),
 }
+LAMINAS = {"c3": "C3-personajes-1-4.jpg", "c4": "C4-personajes-5-8.jpg"}
+_figs = {}
 
-def colorea(rgb, m, rampa):
-    """Claridad → rampa (línea, base, luz), respetando la línea oscura de la pintura."""
-    L = rgb @ np.array([0.3, 0.59, 0.11])
-    base = L[(m > 0.5) & (L > 34)]
-    if base.size < 20:
-        return rgb
-    p5, p50, p95 = np.percentile(base, [6, 52, 95])
-    linea, medio, claro = (rgb_(c) for c in rampa)
-    sombra = linea * 0.45 + medio * 0.55
-    xs = [0, 24, max(p5, 30), max(p50, p5 + 4), max(p95, p50 + 8), 255]
-    ys = [linea * 0.45, linea, sombra, medio, claro, claro * 0.4 + 255 * 0.6]
-    return np.dstack([np.interp(L, xs, [c[i] for c in ys]) for i in range(3)])
+def figuras_de(ruta):
+    if ruta not in _figs:
+        rec = prep.recorta_fondo(Image.open(ruta).convert("RGB"))[0]
+        f = prep.figuras(rec, 4)
+        _figs[ruta] = f if len(f) == 4 else prep.columnas(rec, 4)
+    return _figs[ruta]
 
-def rayas(rgb):
-    """Zumbo: el pelo claro pasa a amarillo y el oscuro a castaño, según la claridad de la pintura."""
-    L = rgb @ np.array([0.3, 0.59, 0.11])
-    pts = [(0, "#120602"), (26, "#2a1006"), (48, "#4a230e"), (70, "#7a3c10"), (88, "#e79a1e"), (120, "#ffc832"), (160, "#ffe27a"), (255, "#fff8d0")]
-    return np.dstack([np.interp(L, [p[0] for p in pts], [rgb_(p[1])[i] for p in pts]) for i in range(3)])
-
-def alas_luna(rgb):
-    """Nox: fondo del ala violeta; lunas y estrellas (más claras) en crema."""
-    L = rgb @ np.array([0.3, 0.59, 0.11])
-    pts = [(0, "#0c0624"), (26, "#170c3e"), (46, "#4a37a8"), (66, "#7462dc"), (82, "#8f7ce8"), (100, "#ffe08a"), (150, "#fff3b8"), (255, "#ffffff")]
-    return np.dstack([np.interp(L, [p[0] for p in pts], [rgb_(p[1])[i] for p in pts]) for i in range(3)])
-
-ESPECIAL = {("zumbo", "rayas"): rayas, ("nox", "ala"): alas_luna}
-
-def figura(ident, cfg, fuente, todo):
-    ox, oy = cfg["o"]
-    z = lambda pts: [(x / 2, y / 2) for x, y in pts]
-    x0, y0, x1, y1 = (v // 2 for v in cfg["caja"])
-    caja = (ox + x0, oy + y0, ox + x1, oy + y1)
-    im = todo.crop(caja)
-    ARR = np.asarray(im, float)
-    rgb, alfa = ARR[..., :3], ARR[..., 3] / 255
-    esc = 3  # se amplía antes de colorear: la línea queda limpia
-    grande = lambda a: np.asarray(Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)).resize((im.width * esc, im.height * esc), Image.LANCZOS), float)
-    rgb = grande(rgb)
-    rgb = np.asarray(Image.fromarray(rgb.astype(np.uint8)).filter(ImageFilter.UnsharpMask(2, 60, 2)), float)
-    alfa = grande(alfa * 255) / 255
-    tam = (im.width * esc, im.height * esc)
-    loc = lambda x, y: ((x / 2 - x0) * esc, (y / 2 - y0) * esc)
-    pol = lambda pts: [loc(x, y) for x, y in pts]
-    elip = lambda e: (*loc(e[0], e[1]), e[2] / 2 * esc, e[3] / 2 * esc)
-    color = rgb.copy()
-    if cfg.get("rampas"):
-        zona = np.full(alfa.shape, -1)
-        nombres = []
-        for n, (nom, pts) in enumerate(cfg["zonas"]):
-            zona[mascara(tam, [pol(pts)]) > 0.5] = n
-            nombres.append(nom)
-        base = color.copy()
-        pintado = {}
-        for n, nom in enumerate(nombres):
-            m = ((zona == n) & (alfa > 0.5)).astype(float)
-            if not m.any():
-                continue
-            pintado[n] = ESPECIAL[(ident, nom)](rgb) if (ident, nom) in ESPECIAL else colorea(rgb, m, cfg["rampas"][nom])
-        for n in sorted(pintado):  # cada zona se funde con un borde difuminado
-            zm = Image.fromarray(((zona == n) * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(3 if n else 0))
-            w = (np.asarray(zm, float) / 255)[..., None]
-            color = color * (1 - w) + pintado[n] * w
-    keep = mascara(tam, elipses=[elip(e) for e in cfg.get("intacto", [])])
-    fuego = llama(tam, pol) if cfg.get("llama") else None
-    if fuego:  # la llama es la de la pintura
-        keep = np.maximum(keep, fuego[1])
-    color = color * (1 - keep[..., None]) + rgb * keep[..., None]
-    if fuego:
-        alfa = alfa * (1 - crece(fuego[1], 9) * (1 - fuego[0]))  # fuera el resplandor teñido del verde
-        alfa = np.maximum(alfa, fuego[0])
-        fuego = (contorno(color, fuego[1], "#a8400c", 4), fuego[0])
-        alfa = alfa * (1 - fuego[1])
-    color, alfa = borde_limpio(color, alfa, cfg["rampas"]["cuerpo" if "cuerpo" in cfg["rampas"] else "cabeza"][0] if cfg.get("rampas") else "#24102e")
-    partes, resto = {}, alfa.copy()
-    for nom, pts in cfg["partes"].items():
+def figura(ident, cfg, ruta):
+    im = figuras_de(ruta)[cfg["n"]]
+    esc = 1.35
+    tam = (round(im.width * esc), round(im.height * esc))
+    a = np.asarray(im, float)
+    for hx, hy in cfg["huecos"]:  # fondo blanco encerrado
+        blanco = ((a[..., :3].min(axis=2) > 225) & (a[..., 3] > 0)).astype(np.uint8) * 255
+        m = Image.fromarray(blanco).copy()
+        if m.getpixel((hx, hy)) == 255:
+            ImageDraw.floodfill(m, (hx, hy), 128)
+            hueco = (np.asarray(m) == 128).astype(float)
+            a = a.copy()
+            a[..., 3] *= 1 - crece(hueco, 3)
+    g = np.asarray(Image.fromarray(a.astype(np.uint8), "RGBA").resize(tam, Image.LANCZOS), float)
+    rgb = np.asarray(Image.fromarray(g[..., :3].astype(np.uint8)).filter(ImageFilter.UnsharpMask(1.5, 50, 2)), float)
+    alfa = limpia(np.clip((g[..., 3] / 255 - 0.1) / 0.85, 0, 1), 0.001)
+    pol = lambda pts: [(x * esc, y * esc) for x, y in pts]
+    cx, cy = (v * esc for v in cfg["centro"])
+    partes, anim, resto = {}, [], alfa.copy()
+    dentro = mascara(tam, [pol(cfg["cuerpo"])]) if "cuerpo" in cfg else None
+    for nom, (tipo, piv, pts, detras) in cfg["partes"].items():
         m = mascara(tam, [pol(pts)])
-        partes[nom] = recorta(pieza(color, limpia(alfa * m)), (0, 0))
-        if nom not in cfg.get("queda", ()):
+        if dentro is not None:
+            m = m * (1 - crece(dentro, -2)) * (1 - mascara(tam, [pol(f) for f in cfg.get("fuera", [])]))
+        partes[nom] = recorta(pieza(rgb, limpia(alfa * m, 0.02) if tipo != "llama" else alfa * m), (0, 0))
+        anim.append([nom, tipo, round(piv[0] * esc - cx, 1), round(piv[1] * esc - cy, 1), int(detras)])
+        if tipo == "eco":
+            continue
+        if dentro is None:
             resto = resto * (1 - (crece(m, -3) > 0.5))  # queda una pestaña bajo la pieza para que no se abra hueco
-    if fuego:
-        partes["llama"] = recorta(pieza(*fuego), (0, 0))
-    partes["cuerpo"] = recorta(pieza(color, limpia(resto)), (0, 0))
-    # medidas en píxeles del atlas, relativas al centro
-    cx, cy = loc(*cfg["centro"])
-    datos = {
-        "r": 0, "alto": cfg["alto"], "mira": cfg["mira"],
-        "boca": [round(loc(*cfg["boca"][:2])[0] - cx, 1), round(loc(*cfg["boca"][:2])[1] - cy, 1), cfg["boca"][2] / 2 * esc],
-        "ojos": [], "linea": cfg["rampas"].get("cuerpo", cfg["rampas"].get("cabeza", ("#24102e",)))[0],
-    }
-    for x, y, a, b in cfg["ojos"]:
-        px, py = loc(x, y)
-        ra, rb = a / 2 * esc, b / 2 * esc
-        # color del párpado: el de la piel que rodea al ojo
-        anillo = (mascara(tam, elipses=[(px, py, ra * 1.55, rb * 1.55)]) > 0.5) & ~(mascara(tam, elipses=[(px, py, ra * 1.2, rb * 1.2)]) > 0.5) & (alfa > 0.9)
-        L = color @ np.array([0.3, 0.59, 0.11])
-        anillo &= L > 50
-        piel = np.median(color[anillo], axis=0) if anillo.any() else rgb_(datos["linea"])
-        datos["ojos"].append([round(px - cx, 1), round(py - cy, 1), round(ra, 1), round(rb, 1), "#%02x%02x%02x" % tuple(int(v) for v in piel)])
-    llenas = partes["cuerpo"][0]
-    ys = [p[1][1] for p in partes.values()] + [p[1][1] + p[0].height for p in partes.values()]
+    if dentro is not None:
+        resto = alfa * dentro
+    partes["cuerpo"] = recorta(pieza(rgb, limpia(resto, 0.02)), (0, 0))
+    ojos = []
+    for x, y, rx, ry in cfg["ojos"]:
+        px, py, ra, rb = x * esc, y * esc, rx * esc, ry * esc
+        anillo = (mascara(tam, elipses=[(px, py, ra * 1.6, rb * 1.6)]) > 0.5) & ~(mascara(tam, elipses=[(px, py, ra * 1.25, rb * 1.25)]) > 0.5) & (alfa > 0.9)
+        anillo &= (rgb @ np.array([0.3, 0.59, 0.11])) > 55
+        piel = np.median(rgb[anillo], axis=0) if anillo.any() else rgb_(cfg["linea"])
+        ojos.append([round(px - cx, 1), round(py - cy, 1), round(ra * 1.05, 1), round(rb * 1.05, 1), "#%02x%02x%02x" % tuple(int(v) for v in piel)])
     xs = [p[1][0] for p in partes.values()] + [p[1][0] + p[0].width for p in partes.values()]
-    datos["caja"] = [round(min(xs) - cx, 1), round(min(ys) - cy, 1), round(max(xs) - min(xs), 1), round(max(ys) - min(ys), 1)]
+    ys = [p[1][1] for p in partes.values()] + [p[1][1] + p[0].height for p in partes.values()]
+    bx, by, bz = cfg["boca"]
+    datos = {"r": 0, "alto": cfg["alto"], "mira": cfg["mira"], "linea": cfg["linea"], "ojos": ojos, "anim": anim,
+             "boca": [round(bx * esc - cx, 1), round(by * esc - cy, 1), round(bz * esc, 1)],
+             "caja": [round(min(xs) - cx, 1), round(min(ys) - cy, 1), round(max(xs) - min(xs), 1), round(max(ys) - min(ys), 1)]}
     return partes, (cx, cy), datos, (max(ys) - min(ys)) / cfg["alto"]
 
 # ---------- atlas ----------
@@ -379,7 +311,7 @@ def empaqueta(partes, centro):
 def main(argv=None):
     a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     a.add_argument("ids", nargs="*")
-    a.add_argument("--fuente", action="append", default=[], help="id=archivo (pinturas en color)")
+    a.add_argument("--fuente", action="append", default=[], help="id=archivo (otra lámina)")
     a.add_argument("--hoja", type=Path)
     o = a.parse_args(argv)
     ids = o.ids or ["mordi", *CONFIG]
@@ -388,22 +320,14 @@ def main(argv=None):
     datos = json.loads(datos_ruta.read_text().split("= ", 1)[1].rstrip(";\n")) if datos_ruta.exists() else {}
     lista_ruta = RAIZ / "img" / "lista.json"
     lista = json.loads(lista_ruta.read_text())
-    sil = None
     atlases = []
     for i in ids:
         if i == "mordi":
             partes, centro, d, _ = mordi(Path(propias.get(i, FUENTES / "1-portada.jpg")))
             d["escala"] = round(35 / d["r"], 4)  # unidades del títere por píxel
         else:
-            cfg = dict(CONFIG[i])
-            if i in propias:
-                cfg["rampas"], cfg["zonas"] = None, []
-                todo = prep.recorta_fondo(Image.open(propias[i]).convert("RGB"), None, False)[0]
-            else:
-                if sil is None:
-                    sil = prep.recorta_fondo(Image.open(FUENTES / SIL).convert("RGB"), None, False)[0]
-                todo = sil
-            partes, centro, d, px_por_unidad = figura(i, cfg, None, todo)
+            cfg = CONFIG[i]
+            partes, centro, d, px_por_unidad = figura(i, cfg, Path(propias.get(i, FUENTES / LAMINAS[cfg["lamina"]])))
             d["escala"] = round(1 / px_por_unidad, 4)
         atlas, d["partes"] = empaqueta(partes, centro)
         buf = io.BytesIO()

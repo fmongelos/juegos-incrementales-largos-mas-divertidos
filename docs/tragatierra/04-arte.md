@@ -17,7 +17,8 @@ Galería: `tragatierra/arte-galeria.html` (`?s=id`).
 - `aliado`, `huevo`, `mascota`, `puesto`/`tendero`/`mostrador`, `ruleta`, `icono`.
 
 ## Imágenes
-`imagenes.js` solo carga lo listado, al pedirlo; sin archivo, dibujo por código. `precarga(ids)`, `dibujaImagen(g,id,x,y,w,h,{modo})`, `alCargar`. Preparar: `python3 tragatierra/tools/preparar-imagen.py foto.jpg --ids hueco`. Libres: `historia_3`, `banda_`/`fondo_`/`arte_` de mundos 4-8.
+`imagenes.js` solo carga lo listado, al pedirlo; sin archivo, dibujo por código. `precarga(ids)`, `dibujaImagen(g,id,x,y,w,h,{modo})`, `alCargar` (`pic` se repinta solo). Preparar: `python3 tragatierra/tools/preparar-imagen.py foto.jpg --ids hueco`.
+Historia: tercer corazón `historia_3`; octavo `escena_final`.
 
 - `portada.js`: `pantallaTitulo(g,w,h,t)` → `{logo, boton}`; `logoTragatierra(g,cx,cy,ancho,t)`.
 - `escenas.js`: `pintaEscena(g,id,w,h,t,{arriba:56,abajo:90})` → marco `{P(fx,fy), R([fx,fy,an,al])}`; `ZONAS`, `pintaCerrado(g,marco,puesto,texto)`, `fondoCueva(g,w,h)`, `pintaBanda(g,mundo,x,y,w,h,{bloqueado})`.
@@ -38,14 +39,12 @@ Recorte: 390x844 y 430x932 van entre barra y botón (se pierde ≤1,5 %). 320x56
 ## Coste (sin GPU, CPU x4)
 - Fondo 4-6 ms (hornear), ambiente 6-7 ms, trozo de terreno 20-40 ms.
 - Personaje 0,7-1,3 ms (2 con capas nuevas): capas pintadas una vez al tamaño exacto y estampadas sin girar ni escalar (caché propia de 16 MB). Aliado 0,09 ms. No girar ni escalar el lienzo al llamar: se pierde la ventaja.
-- Título 27 ms, plaza 8 ms. Caché ~28 MB; imágenes 1,6 MB en disco, 24 MB decodificadas.
+- Título 27 ms, plaza 8 ms. Caché ~28 MB; imágenes 2,8 MB en disco (perezosas), tope 40 MB decodificadas.
 
 ## Personajes pintados
 
-`tools/recortar-personajes.py` recorta `img/pj_<id>.webp` y `recortes-datos.js`: Mordi de la portada; el resto, de las siluetas coloreadas por zonas. Con pinturas en color: `--fuente id=archivo` y repasar polígonos.
+`tools/recortar-personajes.py`: Mordi de la portada; los otros siete de C3/C4, con patas, cola, llama, llave y alas sueltas (polígonos en `CONFIG`). `pintados.js` los anima y tiñe los trajes. Coste CPU x4: 0,5–1,2 ms.
 
-`pintados.js` los anima (respiración, parpadeo, boca, alas, llave, llama, anillos) y tiñe los trajes. Se cargan al usarse; sin atlas, dibujo por código. Coste CPU x4: 0,5–1,2 ms (Mordi girando: 1,6 la primera vez).
+`escenas.tarjetaGuardian(g,mundo,x,y,w,h,t,{nombre,caza})`: cartel de llegada. `guardian(...,{estado})`: activo, herido, furioso, vencido, duerme.
 
-`escenas.tarjetaGuardian(g,mundo,x,y,w,h,t,{nombre,caza})`: cartel de llegada.
-
-Láminas nuevas (fondo blanco): `python3 tragatierra/tools/traer.py c3|c4|e1|e2|e3|c1|c2 archivo.jpg --hoja /tmp/h.png`. Revisar en la hoja ojos (verde) y boca (amarillo); corregir con `--puntos`. Las figuras nuevas van enteras, sin alas ni llave sueltas.
+Láminas (fondo blanco): `python3 tools/traer.py c1|c2|c3|c4|e1|e2|e3|miga archivo.jpg --hoja /tmp/h.png`. `HUECOS` y `RESPLANDOR` limpian blancos encerrados y brillos. Accesorios de aliados: `ANCLAS` en `aliados.js`.

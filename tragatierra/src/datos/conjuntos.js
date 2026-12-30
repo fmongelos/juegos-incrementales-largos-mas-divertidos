@@ -90,3 +90,6 @@ ademas('corona', 'Cada estrato nuevo, las obreras traen mineral (hasta 3 por via
 ademas('zangano', 'Cada estrato nuevo trae mineral (hasta 2 por viaje)', { alEstrato(ctx, yo) { pagaMineral(ctx, yo, 2); } });
 ademas('cazador', 'Cada topo cazado deja mineral (hasta 3 por viaje)', { porPaso(ctx, yo) { const n = ctx.V.cuenta.topos || 0; if (n > (yo.topos || 0)) { yo.topos = n; pagaMineral(ctx, yo, 3); } } });
 ademas('madriguero', 'Al llegar al tercer estrato te llevas un cofre de madera', { alEstrato(ctx, yo, e) { if (e >= 2 && !yo.cofre) { yo.cofre = true; ctx.V.cofres.push('madera'); ctx.texto(ctx.J.x, ctx.J.y - 2, '¡Cofre!', '#ffe14d', 26); } } });
+// El novato cambia parte de sus gemas por mineral: gemas un 8 % más baratas y mineral en cada estrato nuevo.
+ademas('madriguero', 'Cada estrato nuevo trae mineral (hasta 3 por viaje) a cambio de un 8 % de las gemas', { alEstrato(ctx, yo) { pagaMineral(ctx, yo, 3); } });
+porId('madriguero').cuatro.mods = (st) => { st.valor *= 0.92; };

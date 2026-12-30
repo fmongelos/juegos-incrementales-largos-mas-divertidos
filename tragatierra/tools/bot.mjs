@@ -5,7 +5,8 @@ import { creaAzar } from '../src/motor/azar.js';
 import { SIGUIENTE } from '../src/datos/mundos/cristal.js';
 
 const VALOR = { gema: 1, gorda: 5, luz: 7, raro: 14, mineral: 9, huevo: 40, raiz: 6, roca: -2, muro: -1,
-  cofre_madera: 25, cofre_hierro: 30, cofre_cristal: 40, cristal_r: 1, cristal_v: 1, cristal_a: 1, cristal_negro: -4, estalactita: -1.5, miel: -0.3, cera: -0.25, sello: 0, colmena: 0 };
+  cofre_madera: 25, cofre_hierro: 30, cofre_cristal: 40, cristal_r: 1, cristal_v: 1, cristal_a: 1, cristal_negro: -4, estalactita: -1.5, miel: -0.3, cera: -0.25, sello: 0, colmena: 0,
+  agua: 0, corriente: 0, corriente_i: 0, burbuja: 6, almeja: 1 };
 const CRISTAL = /^cristal_[rva]$/;
 
 // Tamaño (hasta 30) de la veta de cada cristal cercano; cada veta se recorre una sola vez.
@@ -51,6 +52,12 @@ function bueno(V, ciego) {
       let v = 0;
       for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) v += (ciego && nombre(c + dx, r + dy) === 'raiz' ? 0 : VALOR[nombre(c + dx, r + dy)] || 0) * (dx || dy ? 0.35 : 1);
       const id = nombre(c, r), miel = id === 'miel';
+      if (V.mundo.id === 'mar' && !ciego) {
+        if (id === 'burbuja' && V.aliento < 3) v += 30;
+        // regar: abrir la tierra que separa el agua de una almeja
+        if (id === 'tierra' && nombre(c, r - 1) === 'agua' && [1, 2, 3, 4].some((k) => nombre(c, r + k) === 'almeja' || nombre(c - 2, r + k) === 'almeja' || nombre(c + 2, r + k) === 'almeja')) v += 8;
+        if (V.aliento < 1.5 && id === 'agua') v -= 6;
+      }
       if (!ciego) {
         // maestría: cantar otro color junto a una geoda sellada; rebozarse y abrir colmenas
         if (V.res?.arpegio >= 2 && SIGUIENTE[V.res.ultimo] === id && cerca(nombre, c, r, 'sello')) v += 14;

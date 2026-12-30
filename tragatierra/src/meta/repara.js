@@ -44,7 +44,8 @@ const mision = ficha({
   estrellas: [(v) => (!Array.isArray(v) ? undefined : v.every((x) => typeof x === 'boolean') ? v : v.map(Boolean)), () => [false, false, false]],
   total: [mapa(num), dic],
 }, dic);
-const mundo = ficha({ record: [num, cero] }, dic);
+// sinAvance y heridas faltan en las partidas de antes: sin valor por defecto aquí, cargan limpias (registroMundo los pone)
+const mundo = ficha({ record: [num, cero], sinAvance: [entero(0, 999)], heridas: [entero(0, 3)] }, dic);
 const huevos = (v, ruta, avisos) => {
   if (!Array.isArray(v)) return undefined;
   const l = v.filter((h) => esObj(h) && typeof h.id === 'string');

@@ -6,15 +6,15 @@ import { e } from './formato.js';
 const tiene = (V, id) => V.mutaciones.some((m) => m.def.id === id);
 const aliados = (V) => V.cfg.aliados.length;
 // r(texto, cuenta, meta, como, condición extra): las condiciones de `como` se comprueban solas
-const r = (texto, cuenta, meta, como = {}, mas) => ({
+export const r = (texto, cuenta, meta, como = {}, mas) => ({
   texto, cuenta, meta, como,
   si: (c, V) => (como.hab !== false || !c.habilidades) && (como.aliados === undefined || aliados(V) <= como.aliados)
     && (!como.presion || V.presion >= como.presion) && (como.boca !== 'seguro' || (!c.riesgo && c.seguro >= 2)) && (como.boca !== 'riesgo' || c.riesgo >= 2)
     && (!como.cuida || !c.golpes) && (!como.evo || tiene(V, como.evo)) && (!mas || mas(c, V)),
 });
-const prof = (texto, d, como, mas) => r(texto, 'prof', d, como, mas);
+export const prof = (texto, d, como, mas) => r(texto, 'prof', d, como, mas);
 const evo = { aspiradora: ['olfato', 'eco'], cohete: ['patas', 'cola'], latido: ['estomago', 'sifon'], corte: ['ritmo', 'brasa'], terremoto: ['caparazon', 'temblor'] };
-const con = (id, extra) => ({ evo: id, mut: evo[id], ...extra });
+export const con = (id, extra) => ({ evo: id, mut: evo[id], ...extra });
 const sinRaices = (c) => !c.impulsos, sinGolpes = (c) => !c.golpes;
 
 export const RETOS = {

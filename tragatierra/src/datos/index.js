@@ -9,11 +9,15 @@ import SELLOS from './sellos.js';
 import veterania from './veterania.js';
 import EVENTOS from './eventos.js';
 import sistemas from './sistemas.js';
+import { conProximos } from './proximos.js';
 
-export default { EVENTOS, MUNDOS, MISIONES, PERSONAJES, ALIADOS, MUTACIONES, EVOLUCIONES, ARBOL, RAMAS, SELLOS,
+const base = { EVENTOS, MUNDOS, MISIONES, PERSONAJES, ALIADOS, MUTACIONES, EVOLUCIONES, ARBOL, RAMAS, SELLOS,
   PIEZAS: [],                 // armería (v1.4/1.5): {id, ranura, nombre, mods(st,nivel), ganchos?}
   generaMundo: null,          // (id) -> mundo generado desde semilla (universo sin fin)
   ...sistemas,        // lo que exporta Sistemas (piezas, cofres, mascotas... y FUENTES_BONOS)
   // las fuentes de Sistemas y el oficio de cada mundo
   FUENTES_BONOS: [...(sistemas.FUENTES_BONOS || []), veterania],
 };
+
+// los mundos en preparación solo entran cuando se marcan activos
+export default conProximos(base, (p) => p.mundo.activo);
