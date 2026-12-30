@@ -6,7 +6,7 @@ html.grande{font-size:19px}
 html,body{margin:0;height:100%;overflow:hidden;background:#24103a;color:var(--crema);font:700 1rem/1.25 Rubik,system-ui,sans-serif;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
 #juego,#lienzo,#ui{position:fixed;inset:0;width:100%;height:100%}
 #lienzo{display:block;touch-action:none}
-#juego::after{content:'';position:fixed;inset:0;pointer-events:none;background:radial-gradient(130% 85% at 50% 42%,#0000 55%,#1d092688 100%)}
+#juego::after{content:'';position:fixed;inset:0;pointer-events:none;background:radial-gradient(130% 85% at 50% 42%,#0000 55%,var(--vin,#1d092688) 100%)}
 #ui{pointer-events:none;z-index:2}
 #ui>*{pointer-events:auto}
 canvas.pic{display:block;flex:none;pointer-events:none}
@@ -26,7 +26,7 @@ button.principal .rotulo{display:flex;align-items:center;gap:8px}
 button.verde{border-image-source:var(--gema)}
 button.cuadrado{width:64px;min-height:64px;padding:0;flex:none;border-image-source:var(--piedra)}
 button.irse span{display:flex;flex-direction:column;align-items:center}
-button.irse small{font-size:.66rem}
+button.irse small{font-size:.94rem}
 button.volver canvas{transform:rotate(-90deg)}
 button.llano{border:0;border-image:none;background:#0000;padding:0;min-height:48px}
 @keyframes late{50%{filter:brightness(1.14)}}
@@ -35,11 +35,11 @@ button.llano{border:0;border-image:none;background:#0000;padding:0;min-height:48
 .parte{display:inline-flex;gap:3px;align-items:center}
 .parte.falta{color:#ff9d9d}
 .monedas{display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap}
-.chip{display:inline-flex;align-items:center;gap:4px;background:#14052acc;border:2px solid #ffffff2a;border-radius:99px;padding:3px 10px 3px 5px;font:400 .9rem var(--tit);white-space:nowrap}
+.chip{display:inline-flex;align-items:center;gap:4px;background:#14052acc;border:2px solid #ffffff2a;border-radius:99px;padding:3px 10px 3px 5px;font:400 1rem var(--tit);white-space:nowrap}
 
-.barra{position:relative;height:16px;background:#2a1242;border:2px solid var(--tinta);border-radius:9px;overflow:hidden;min-width:60px}
+.barra{position:relative;height:20px;background:#2a1242;border:2px solid var(--tinta);border-radius:9px;overflow:hidden;min-width:60px}
 .barra i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(#8dffc0,#22b56a 70%)}
-.barra span{position:absolute;inset:0;font:900 .68rem/12px Rubik,system-ui;text-align:center;text-shadow:0 1px 0 var(--tinta),0 0 3px var(--tinta);color:#fff}
+.barra span{position:absolute;inset:0;font:900 .94rem/16px Rubik,system-ui;text-align:center;text-shadow:0 1px 0 var(--tinta),0 0 3px var(--tinta);color:#fff}
 
 /* pantalla */
 .pantalla{position:absolute;inset:0;display:flex;flex-direction:column;background:radial-gradient(120% 60% at 50% 0,#56307a,#2a1242 70%);padding-top:var(--sr)}
@@ -51,7 +51,7 @@ button.llano{border:0;border-image:none;background:#0000;padding:0;min-height:48
 .pantalla footer{flex:none;padding:6px 8px calc(8px + var(--sa));background:linear-gradient(#1d092600,#1d0926 30%);display:flex;flex-direction:column;gap:6px}
 .acciones{display:flex;gap:8px;align-items:stretch}
 .pestanas{display:flex;gap:4px}
-.pestanas button{flex:1;min-width:0;min-height:56px;flex-direction:column;gap:2px;font-size:.66rem;border-width:10px;border-image-source:var(--apag);padding:0}
+.pestanas button{flex:1;min-width:0;min-height:56px;flex-direction:column;gap:2px;font-size:.94rem;border-width:10px;border-image-source:var(--apag);padding:0}
 .pestanas button>*{margin:-4px 0}
 .pestanas button[aria-selected=true]{border-image-source:var(--oro);color:#3a1a04;text-shadow:none;transform:translateY(-3px)}
 .pestanas .punto{position:absolute}
@@ -67,10 +67,10 @@ button.llano{border:0;border-image:none;background:#0000;padding:0;min-height:48
 button.tarjeta{width:100%;text-align:left;justify-content:flex-start;padding:0}
 button.tarjeta>*{margin:-4px 0}
 .tarjeta .datos{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
-.tarjeta strong{font:400 .95rem var(--tit)}
-.tarjeta small{font-size:.8rem;opacity:.95;line-height:1.2}
+.tarjeta strong{font:400 1.06rem var(--tit)}
+.tarjeta small{font-size:.96rem;opacity:.95;line-height:1.2}
 .rejilla{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:6px}
-.casilla{border:3px solid var(--tinta);border-radius:14px;background:#3d2160;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:84px;padding:4px 2px;position:relative;box-shadow:inset 0 2px 0 #fff3;font-size:.68rem;text-align:center}
+.casilla{border:3px solid var(--tinta);border-radius:14px;background:#3d2160;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:84px;padding:4px 2px;position:relative;box-shadow:inset 0 2px 0 #fff3;font-size:.94rem;text-align:center}
 button.casilla{border-width:3px;border-style:solid;border-color:var(--tinta);border-image:none;background:#3d2160;padding:4px 2px}
 button.casilla>*{margin:0}
 button.casilla[aria-pressed=true],.casilla.marcada{border-color:#ffe14d;background:#6a3a90}
@@ -78,9 +78,9 @@ button.casilla[aria-pressed=true],.casilla.marcada{border-color:#ffe14d;backgrou
 .casilla.vacia{opacity:.75;border-style:dashed}
 .seccion{display:flex;align-items:center;gap:8px;margin-top:4px}
 .seccion h2{font-size:.95rem;flex:1}
-.nota{font-size:.82rem;text-align:center;opacity:.85}
+.nota{font-size:.96rem;text-align:center;opacity:.85}
 .fila{display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap}
-.candado{display:flex;gap:8px;align-items:center;font-size:.8rem}
+.candado{display:flex;gap:8px;align-items:center;font-size:.96rem}
 .candado>div{display:flex;flex-direction:column;gap:3px;flex:1;min-width:90px}
 .colmillos{color:#ffe14d;letter-spacing:1px}
 
@@ -103,19 +103,19 @@ button.casilla[aria-pressed=true],.casilla.marcada{border-color:#ffe14d;backgrou
 .energia i{position:absolute;left:3px;right:3px;top:3px;bottom:3px;border-radius:9px;background:linear-gradient(#a8ffd0 0 30%,#2fd488 40%);transform-origin:left}
 .energia.poca i{background:linear-gradient(#ffd08a 0 30%,#ff4f4f 40%);animation:parpadea .35s steps(2) infinite}
 .energia.furia i{background:linear-gradient(#fff 0 25%,#ffe14d 40%)}
-.energia b{position:absolute;inset:0;text-align:center;font:400 .85rem/22px var(--tit);text-shadow:0 2px 0 var(--tinta),0 0 4px var(--tinta)}
+.energia b{position:absolute;inset:0;text-align:center;font:400 .95rem/22px var(--tit);text-shadow:0 2px 0 var(--tinta),0 0 4px var(--tinta)}
 .energia canvas{position:absolute;left:-16px;top:-8px}
 @keyframes parpadea{50%{opacity:.45}}
 .tragar{display:flex;align-items:center;gap:5px;width:70%}
 .tragar .barra{flex:1;height:11px}
 .tragar .barra i{background:linear-gradient(#ffb0e0,#ff4fa8)}
 .hud .fijadas{left:8px;top:calc(122px + var(--sr));display:flex;flex-direction:column;gap:5px}
-.fija{display:flex;align-items:center;gap:4px;background:#14052ab0;border-radius:99px;padding:2px 8px 2px 3px;font:400 .72rem var(--tit)}
+.fija{display:flex;align-items:center;gap:4px;background:#14052ab0;border-radius:99px;padding:2px 8px 2px 3px;font:400 .94rem var(--tit)}
 .fija.hecha{background:#1d8a4ccc}
 .cinta{right:8px;top:calc(118px + var(--sr));width:12px;height:min(46vh,calc(100% - 300px));border:2px solid var(--tinta);border-radius:8px;display:flex;flex-direction:column;box-shadow:0 0 0 1px #fff5}
 .cinta>i{display:block}
 .cinta .yo{position:absolute;right:-3px;top:0;height:0}
-.cinta .yo span{position:absolute;right:16px;top:-12px;background:#ffd86a;color:#3a1a04;border:2px solid var(--tinta);border-radius:8px;padding:1px 6px;font:400 .75rem var(--tit);white-space:nowrap}
+.cinta .yo span{position:absolute;right:16px;top:-12px;background:#ffd86a;color:#3a1a04;border:2px solid var(--tinta);border-radius:8px;padding:1px 6px;font:400 .94rem var(--tit);white-space:nowrap}
 .cinta .record{position:absolute;left:-6px;right:-6px;height:3px;background:#fff}
 .cinta>canvas{position:absolute;left:-9px;bottom:-30px}
 .hud .aviso-hud{left:0;right:0;top:calc(122px + var(--sr));text-align:center;font:400 1.1rem var(--tit);color:#ffb26a;text-shadow:0 3px 0 var(--tinta)}
@@ -125,7 +125,7 @@ button.casilla[aria-pressed=true],.casilla.marcada{border-color:#ffe14d;backgrou
 .habilidad>*{margin:0}
 .habilidad i{position:absolute;left:0;right:0;bottom:0;background:#c2571a}
 .habilidad canvas{position:absolute;left:7px;top:0}
-.habilidad span{position:absolute;left:0;right:0;bottom:7px;font:400 .62rem var(--tit)}
+.habilidad span{position:absolute;left:0;right:0;bottom:5px;font:900 .94rem/1 Rubik,system-ui;letter-spacing:-.3px}
 .habilidad.lista{background:#e6368c;animation:salta .8s infinite}
 .habilidad.lista i{height:0!important}
 @keyframes salta{50%{transform:scale(1.1);box-shadow:0 0 0 8px #ffe14d88,0 5px 0 3px var(--tinta)}}
@@ -147,8 +147,8 @@ html.quieto *,html.quieto *::after{animation:none!important;transition:none!impo
 .salas{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 button.sala{position:relative;display:block;border-radius:16px;overflow:hidden;width:100%;text-shadow:none}
 button.sala>canvas{margin:0;width:100%!important;border-radius:14px}
-.cartel{position:absolute;left:50%;bottom:3px;transform:translateX(-50%);background:#14052ad8;border:2px solid #ffe14d;border-radius:99px;padding:1px 10px;font:400 .78rem var(--tit);white-space:nowrap;margin:0!important}
-.globo{position:absolute;right:4px;top:4px;min-width:26px;height:26px;border-radius:13px;background:#ff2f6d;border:2px solid #fff;font:400 .8rem/22px var(--tit);text-align:center;margin:0!important;animation:late 1.2s infinite;padding:0 5px}
+.cartel{position:absolute;left:50%;bottom:3px;transform:translateX(-50%);background:#14052ad8;border:2px solid #ffe14d;border-radius:99px;padding:1px 10px;font:400 .94rem var(--tit);white-space:nowrap;margin:0!important}
+.globo{position:absolute;right:4px;top:4px;min-width:26px;height:26px;border-radius:13px;background:#ff2f6d;border:2px solid #fff;font:400 .94rem/22px var(--tit);text-align:center;margin:0!important;animation:late 1.2s infinite;padding:0 5px}
 .columna{display:flex;flex-direction:column;align-items:center}
 /* árbol */
 .filanodos{display:flex;justify-content:center;gap:6px}
@@ -157,8 +157,8 @@ button.sala>canvas{margin:0;width:100%!important;border-radius:14px}
 button.casilla.comprable{border-color:#14603a;background:#2f7a55}
 button.casilla.bloqueado{background:#2e2040;color:#c9b8d8}
 button.casilla.max{background:#7a5a14}
-.casilla small.falta{font-size:.6rem;display:flex;gap:2px;align-items:center}
-.casilla .precio{font-size:.7rem;gap:4px}
+.casilla small.falta{font-size:.94rem;display:flex;gap:2px;align-items:center}
+.casilla .precio{font-size:1rem;gap:4px;font-family:var(--tit)}
 .ramal{align-self:center;width:8px;height:14px;background:#c98a4a;border:2px solid var(--tinta);margin:-8px 0}
 .puntos{display:flex;gap:3px;justify-content:center}
 .puntos i{width:8px;height:8px;border-radius:4px;background:#14052a;border:1px solid #ffffff66}
@@ -177,13 +177,13 @@ button.casilla.max{background:#7a5a14}
 .fila-t>button{flex:1}
 .fila-t>button.crece{flex:2}
 .dos{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-self:stretch}
-.dos button.casilla{padding:8px 4px;font-size:.78rem}
+.dos button.casilla{padding:8px 4px;font-size:.96rem}
 .estrellas i{font-style:normal;color:#14052a;text-shadow:0 0 1px #fff;font-size:1.1rem}
 .estrellas i.si{color:#ffe14d}
 .estrellota{font-size:2.2rem;color:#8a5a3a;line-height:1}
 .estrellota.si{color:#ffe14d;text-shadow:0 2px 0 var(--tinta)}
 .fila.izq{justify-content:flex-start}
-.colmillos{font-size:.7rem}
+.colmillos{font-size:.94rem}
 .hueco-mision{min-height:52px;flex-direction:row}
 /* mutación */
 .velo.mutacion{justify-content:center;gap:10px;padding:14px 12px calc(14px + var(--sa));background:#12031cb8}
@@ -195,25 +195,25 @@ button.carta{min-height:104px}
 .puestos{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 .puesto{display:flex;flex-direction:column;gap:3px}
 .puesto .cartel{bottom:2px}
-.puesto .globo{font-size:.68rem}
+.puesto .globo{font-size:.94rem}
 /* armería, cofres y ruleta */
 .maniqui{display:flex;justify-content:space-between;align-items:center}
 .maniqui .col{display:flex;flex-direction:column;gap:8px;width:80px}
 .cuatro{display:flex;justify-content:space-around}
-.rareza{font:900 .74rem Rubik,system-ui;text-shadow:0 1px 0 var(--tinta),0 0 3px var(--tinta)}
-.sello.cuenta{background:#ff2f6d;border-radius:9px;padding:1px 6px;font:400 .72rem var(--tit)}
+.rareza{font:900 .96rem Rubik,system-ui;text-shadow:0 1px 0 var(--tinta),0 0 3px var(--tinta)}
+.sello.cuenta{background:#ff2f6d;border-radius:9px;padding:1px 6px;font:400 .94rem var(--tit)}
 .dosbot{align-self:stretch}
 .dosbot>button{flex:1}
 .donde{opacity:.8}
 .botin{display:flex;flex-direction:column;gap:8px}
 .odds{display:flex;gap:4px;flex-wrap:wrap;justify-content:center}
-.odds span{border:3px solid;border-radius:99px;padding:2px 9px;background:#14052a;font-size:.76rem}
-button.peq{font-size:.76rem;min-height:48px}
+.odds span{border:3px solid;border-radius:99px;padding:2px 9px;background:#14052a;font-size:.96rem}
+button.peq{font-size:.96rem;min-height:48px}
 .leyenda{display:flex;flex-direction:column;gap:3px}
-.leyenda>div{display:grid;grid-template-columns:14px 24px 1fr auto 76px;gap:6px;align-items:center;background:#14052a99;border-radius:10px;padding:3px 8px;font-size:.78rem}
+.leyenda>div{display:grid;grid-template-columns:14px 24px 1fr auto;gap:6px;align-items:center;background:#14052a99;border-radius:10px;padding:4px 8px;font-size:.96rem}
 .leyenda i{width:14px;height:14px;border-radius:4px;border:2px solid var(--tinta)}
-.leyenda b{font:400 .85rem var(--tit)}
-.leyenda small{text-align:right;opacity:.75}
+.leyenda b{font:400 1.2rem var(--tit)}
+.leyenda small{grid-column:3/5;font-size:.94rem;opacity:.8}
 .totales{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
 .totales>div{display:flex;flex-direction:column;align-items:center;background:#14052a99;border:3px solid var(--tinta);border-radius:14px;padding:6px 2px}
 .totales b{font:400 1.25rem var(--tit);color:#ffe14d}
@@ -227,3 +227,43 @@ button.peq{font-size:.76rem;min-height:48px}
 .centrada .cuerpo{flex:0 0 auto;min-height:0}
 .centrada .escena{margin-top:auto}
 .centrada .pie,.centrada footer{margin-top:auto}
+/* legibilidad a un brazo: en listas, dos líneas por cosa como mucho */
+.cuerpo .tarjeta:not(.columna-t) .datos>small{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.una{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.filanodos{flex-wrap:wrap}
+.filanodos .nodo{flex:0 1 31%;max-width:none}
+.nodo>span:not(.puntos){display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.nodo small.falta{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;text-align:center}
+.nodo small.falta canvas{display:inline-block;vertical-align:middle;margin-right:2px}
+.pestanas button .cuantas{position:absolute;top:-6px;right:-2px;min-width:20px;border-radius:10px;background:#ff2f6d;color:#fff;font:400 .94rem/20px var(--tit);text-shadow:none;margin:0}
+.pestanas button{position:relative}
+button.carta strong{font-size:1.25rem}
+button.carta small{font-size:1.06rem}
+.hojacuerpo,.hojacuerpo .tarjeta small{font-size:1.06rem}
+.conjunto{gap:4px}
+.conjunto button.linea{border:0;border-image:none;background:#14052a66;border-radius:10px;min-height:48px;justify-content:flex-start;padding:0 8px;width:100%;font-size:1.06rem}
+.conjunto button.linea>*{margin:0}
+.estrellas{white-space:nowrap}
+.planeta .candado .barra{height:10px}
+.planeta .candado .barra span{display:none}
+.energia i{will-change:transform}
+.hud>*{contain:layout style}
+/* madriguera pintada y portada */
+.madriguera .cuerpo{padding:0;overflow:hidden}
+.casa{position:relative;width:100%}
+.casa>canvas{position:absolute;left:0;top:0}
+button.sitio{position:absolute;display:block;text-shadow:none}
+button.sitio>*{margin:0}
+button.sitio>canvas{margin:0}
+button.sitio .cartel{bottom:2px}
+.portada{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:space-between;background:#14052a;pointer-events:auto}
+.portada>canvas{position:absolute;top:0;left:50%;transform:translateX(-50%)}
+.portada h1{position:relative;margin-top:calc(7vh + var(--sr));font-size:min(11vw,3rem);color:#ffe14d;text-shadow:0 5px 0 var(--tinta),0 0 18px var(--tinta)}
+.portada button{position:relative;flex:0 0 auto;width:min(86%,400px);margin-bottom:calc(16px + var(--sa))}
+button.tarjeta.planeta.pintada{border-image:none;border:3px solid var(--tinta);border-radius:16px;min-height:96px;padding:6px 8px;color:var(--crema);text-shadow:0 2px 0 var(--tinta),0 0 6px var(--tinta);background:linear-gradient(90deg,#14052ad0,#14052a40),var(--banda) center/cover}
+button.tarjeta.planeta.pintada.oro{border-color:#ffe14d;border-width:4px}
+button.tarjeta.planeta.pintada.apag{filter:saturate(.35) brightness(.75)}
+@media (max-width:360px){.pantalla h1{font-size:1rem}.pantalla header{flex-wrap:nowrap;padding:6px}.monedas{gap:3px}.monedas .chip{padding:2px 6px 2px 3px;font-size:.94rem}}
+button.irse small{font-size:15px;letter-spacing:-.4px}
+.planetas{flex-wrap:nowrap}
+.planetas button{flex:1;min-width:0}

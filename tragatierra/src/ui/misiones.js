@@ -44,8 +44,7 @@ export function monta(raiz, app) {
   const tarjeta = (m, fijada) => {
     const a = avance(m);
     return boton([ic(iconoMision(m), 44, TIPO[m.tipo]),
-      el('div', { class: 'datos' }, el('strong', {}, m.nombre), el('div', { class: 'fila izq' }, estrellas(m), colmillos(m.dificultad || 1)), el('small', {}, a.i < 0 ? a.texto : a.s.texto), a.s?.total ? barra(a.v, a.texto) : null),
-      p.fijadas.includes(m.id) ? ic('est_hecho', 28, 'Fijada') : null,
+      el('div', { class: 'datos' }, el('div', { class: 'fila-t' }, el('strong', { class: 'datos una' }, m.nombre), estrellas(m)), a.s?.total ? barra(a.v, `${a.s.texto.split(' en ')[0]} · ${a.texto}`) : el('small', { class: 'una' }, a.i < 0 ? a.texto : a.s.texto)),
     ], () => detalle(m), 'tarjeta ' + (fijada ? 'oro' : m.tipo === 'historia' ? 'madera' : ''));
   };
 

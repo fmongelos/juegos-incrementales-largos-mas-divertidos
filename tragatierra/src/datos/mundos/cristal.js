@@ -112,7 +112,7 @@ function veta(gen, c, r, n, color) {
 }
 
 export default {
-  id: 'cristal', nombre: 'Grutas de Cristal', profundo: 520, bifurca: true, premioCorazon: 9000, requiere: { corazon: 'huerto' },
+  id: 'cristal', nombre: 'Grutas de Cristal', despierta: 41, profundo: 520, bifurca: true, premioCorazon: 9000, requiere: { corazon: 'huerto' },
   lema: 'Del mismo color, se parten juntos', musica: 'cristal',
   mineral: { id: 'prisma', nombre: 'Prisma', color: '#c9a2ff' },
   hallazgos: ['diapasón', 'lupa empañada', 'copo de cuarzo'],

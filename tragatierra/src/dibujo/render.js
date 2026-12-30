@@ -5,6 +5,7 @@ import { creaParticulas } from './particulas.js';
 import { creaCamara } from './camara.js';
 import { COLS } from '../motor/mundo.js';
 import * as M from '../arte/materiales.js';
+import { alCargar } from '../arte/imagenes.js';
 import * as W from '../arte/mundos.js';
 import { personaje } from '../arte/personajes.js';
 import { aliado, huevo } from '../arte/aliados.js';
@@ -17,7 +18,7 @@ const SUELO = new Set(['vacio', 'tierra', 'dura']);
 
 export function creaRender(cv) {
   const g = cv.getContext('2d', { alpha: false });
-  const terreno = creaTerreno(), fx = creaParticulas(), camara = creaCamara();
+  const terreno = creaTerreno((q, c, r, x, y) => fija(q, c, r, x, y)), fx = creaParticulas(), camara = creaCamara();
   const vista = { W: 0, H: 0, C: 24, CP: 36, ox: 0, dpr: 1, tope: 1.5 };
   let V = null, t = 0, fondo = null, cielo = null, gemas = null, raices = new Map(), golpe = 0, mascotaId = null, equipo = null;
   const cola = [{ x: 0, y: 0 }, { x: 0, y: 0 }, { x: 0, y: 0 }], pet = { x: 7, y: 0 };
@@ -35,18 +36,20 @@ export function creaRender(cv) {
   }
 
   // El fondo entero se hornea en una sola imagen: un solo blit opaco por fotograma.
+  let colorFondo = '#000';
   function horneaFondo() {
     const id = arteDe(), A = W.MUNDOS[id], { W: w, H, dpr } = vista;
     fondo = M.lienzo(w * dpr, (H + FH) * dpr);
     const q = fondo.getContext('2d', { alpha: false });
     q.scale(dpr, dpr);
-    q.fillStyle = M.mezcla(A.hondo[0], A.hondo[1], 0.55); q.fillRect(0, 0, w, H + FH);
+    q.fillStyle = colorFondo = M.mezcla(A.hondo[0], A.hondo[1], 0.55); q.fillRect(0, 0, w, H + FH);
     const orig = q.drawImage.bind(q); let n = 0;
     q.drawImage = (...a) => { if (n++) orig(...a); };          // sin el degradado, que no casa al repetir
     W.pintaFondo(q, id, { w, h: H + FH, camY: 0, t: 0 });
     delete q.drawImage;
     const p = V.mundo.paleta;
     cielo = null;
+    document.documentElement.style.setProperty('--vin', A.hondo[1] + '99');
     if (p?.cielo) {
       cielo = M.lienzo(w * dpr, 300 * dpr);
       const k = cielo.getContext('2d'), C = vista.C, ox = vista.ox, s = 300;
@@ -68,9 +71,10 @@ export function creaRender(cv) {
       return { gema: hz(e.gema, false), gorda: hz(e.g2, true) };
     }) };
   }
-  function preparaTodo() { raices = new Map(); horneaFondo(); horneaGemas(); terreno.prepara(V, vista); }
+  function preparaTodo() { raices = new Map(); horneaFondo(); horneaGemas(); terreno.prepara(V, vista, { fondo, cielo, alto: FH }); }
 
   let estela = null, reloj = 0; const rastro = [];
+  alCargar((id) => { if (V && !id.startsWith('silueta')) preparaTodo(); });
   function carga(viaje, extra = {}) {
     V = viaje; estela = extra.estela || null; rastro.length = 0; mascotaId = extra.mascota || null; equipo = extra.equipo && Object.keys(extra.equipo).length ? extra.equipo : null;
     M.configura({ escala: vista.dpr });
@@ -88,7 +92,7 @@ export function creaRender(cv) {
     if (mascotaId) { pet.x += (V.J.x - 2.2 - pet.x) * dt * 2.5; pet.y += (V.J.y - 2 - pet.y) * dt * 2.5; }
   }
 
-  function raiz(c, r, X, Y) {
+  function raiz(q0, c, r, x, y) {
     const C = vista.C, gr = V.g, k = gr.ver(c, r);
     let m = 0, b = 0;
     for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (dx || dy) { if (gr.ver(c + dx, r + dy) === k) m |= 1 << b; b++; }
@@ -99,21 +103,30 @@ export function creaRender(cv) {
       W.pintaRaiz(q, C / 2, C / 2, C, (dx, dy) => !!(m & (1 << ((dy + 1) * 3 + (dx + 1) - (dy > 0 || (dy === 0 && dx > 0) ? 1 : 0)))));
       raices.set(clave, s);
     }
-    g.drawImage(s, X(c) - C / 2, Y(r) - C / 2, C * 2, C * 2);
+    q0.drawImage(s, x - C, y - C, C * 2, C * 2);
   }
 
-  // todo lo que no es tierra: se estampa fotograma a fotograma
+  // Lo quieto se hornea dentro del terreno; lo que se mueve se estampa cada fotograma.
+  const VIVAS = new Set(['luz', 'huevo', 'gas', 'burbuja', 'llave', 'geiser', 'lava', 'corriente', 'agua']);
+  function fija(q, c, r, x, y) {
+    const d = V.reg.tipos[V.g.ver(c, r)], C = vista.C, n = c * 31 + r;
+    if (SUELO.has(d.id) || d.cofre || VIVAS.has(d.id)) return;
+    if (d.id === 'gema' || d.id === 'gorda') { const gorda = d.id === 'gorda'; W.dibujaGema(q, x, y, C * (gorda ? 0.48 : 0.36), W.MUNDOS[arteDe()].gema[n % 5 === 0 ? 1 : 0], gorda); return; }
+    if (d.id === 'raiz') return raiz(q, c, r, x, y);
+    if (W.CELDAS.includes(d.id)) W.pintaCelda(q, arteDe(), d.id, x, y, C, d.id === 'mineral' ? (((1 - n * 0.53) % 1.6) + 1.6) % 1.6 : 0, n);
+    else if (d.pinta) d.pinta(q, x - C / 2, y - C / 2, C, () => false, V.mundo.estratos[V.g.estratoDe(r)]);
+  }
   function cosas(X, Y, r0, r1) {
     const C = vista.C, gr = V.g, tipos = V.reg.tipos, id = arteDe();
+    g.fillStyle = '#fff';
     for (let r = Math.max(2, r0); r <= r1; r++) for (let c = 0; c < COLS; c++) {
       const d = tipos[gr.ver(c, r)];
       if (SUELO.has(d.id)) continue;
       const n = c * 31 + r;
       if (d.cofre) { opcCelda.tipo = d.cofre; cofre(g, X(c + 0.5), Y(r + 0.45), C * 1.35, t + n, opcCelda); continue; }
-      if (d.id === 'raiz') { raiz(c, r, X, Y); continue; }
       if (d.id === 'huevo') { huevo(g, X(c + 0.5), Y(r + 0.4), C * 1.5, t, { mundo: id, estado: 'tiembla' }); continue; }
-      if (W.CELDAS.includes(d.id)) W.pintaCelda(g, id, d.id, X(c + 0.5), Y(r + 0.5), C, t, n);
-      else if (d.pinta) d.pinta(g, X(c), Y(r), C, () => false, V.mundo.estratos[gr.estratoDe(r)]);
+      if (VIVAS.has(d.id)) { if (W.CELDAS.includes(d.id)) W.pintaCelda(g, id, d.id, X(c + 0.5), Y(r + 0.5), C, t, n); else d.pinta?.(g, X(c), Y(r), C, () => false, V.mundo.estratos[gr.estratoDe(r)]); continue; }
+      if ((d.id === 'gema' || d.id === 'gorda') && (t * 0.9 + n * 0.37) % 2 < 0.25) { const x = X(c + 0.72), y = Y(r + 0.26); g.fillRect(x - C * 0.2, y - 1, C * 0.4, 2); g.fillRect(x - 1, y - C * 0.2, 2, C * 0.4); }
     }
   }
 
@@ -150,15 +163,15 @@ export function creaRender(cv) {
     const { W: ancho, H, C, CP, dpr, ox } = vista, J = V.J, camY = camara.y;
     const juego = V.fase === 'juego', impulso = V.ctx.impulsado();
     g.setTransform(1, 0, 0, 1, 0, 0);
-    const sy0 = Math.round((((camY * C * 0.35) % FH) + FH) % FH * dpr);
-    g.drawImage(fondo, 0, sy0, cv.width, cv.height, 0, 0, cv.width, cv.height);
+    // el terreno ya trae el fondo; solo se rellena lo que los trozos no cubren
+    if (camY < 0 || ox > 0 || fx.sacude) { g.fillStyle = colorFondo; g.fillRect(0, 0, cv.width, cv.height); }
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     const mueve = fx.reducido ? 0 : fx.sacude * 0.5;
     const sx = mueve ? (Math.random() - 0.5) * mueve * 2 : 0, sy = mueve ? (Math.random() - 0.5) * mueve * 2 : 0;
     g.save();
     g.translate(ox + sx, sy);
     const yc = Math.round(camY * CP) / dpr, X = (x) => x * C, Y = (y) => y * C - yc;
-    if (camY < 2.2 && cielo) g.drawImage(cielo, -ox, 2 * C - yc - 300, ancho, 300);
+    if (camY < 0 && cielo) g.drawImage(cielo, -ox, 2 * C - yc - 300, ancho, 300);
     terreno.dibuja(g, camY, yc, H);
     const r0 = Math.max(0, Math.floor(camY) - 1), r1 = Math.ceil(camY + H / C) + 1;
     const gr = V.g, ID = V.reg.ids, id = arteDe();
@@ -200,6 +213,8 @@ export function creaRender(cv) {
     if (juego && J.carga > 5 && J.furia <= 0) { g.lineCap = 'round'; g.lineWidth = 6; g.strokeStyle = '#1d092699'; g.beginPath(); g.arc(X(J.x), Y(J.y), RC * 2.1, 0, TAU); g.stroke(); g.lineWidth = 4; g.strokeStyle = '#fff27a'; g.beginPath(); g.arc(X(J.x), Y(J.y), RC * 2.1, -Math.PI / 2, -Math.PI / 2 + (TAU * J.carga) / J.meta); g.stroke(); }
     fx.dibuja(g, C, yc, COLS);
     g.restore();
+    // la viñeta de cada mundo va en CSS (gratis); solo el mundo a oscuras necesita luz en el lienzo
+    if (W.MUNDOS[id].oscuro) W.ambiente(g, id, { w: ancho, h: H, jx: ox + X(J.x), jy: Y(J.y), t });
     if (ox > 1) { g.fillStyle = '#0009'; g.fillRect(0, 0, ox, H); g.fillRect(ancho - ox, 0, ox, H); }
     if (J.furia > 0) { g.strokeStyle = (t * 10 | 0) % 2 ? '#fff27a' : '#ff4fa8'; g.lineWidth = 8; g.strokeRect(4, 4, ancho - 8, H - 8); }
     if (golpe > 0) { g.strokeStyle = `rgba(255,30,70,${golpe * 0.7})`; g.lineWidth = 26; g.strokeRect(0, 0, ancho, H); }

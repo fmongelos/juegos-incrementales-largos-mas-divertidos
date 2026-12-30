@@ -94,7 +94,7 @@ const nabo = {
 };
 
 export default {
-  id: 'huerto', nombre: 'El Huerto', profundo: 480, bifurca: true, premioCorazon: 2000,
+  id: 'huerto', nombre: 'El Huerto', despierta: 66, profundo: 480, bifurca: true, premioCorazon: 2000,
   lema: 'Las raíces elásticas te lanzan', musica: 'huerto', paleta: { cielo: ['#2b1d6e', '#e8679b', '#ffc56b'], colinas: ['#6b3b8f', '#3f8f52'], cesped: ['#6fdc3c', '#4bb52a'] },
   mineral: { id: 'ambar', nombre: 'Ámbar', color: '#ffb02e' },
   hallazgos: ['regadera', 'llave vieja', 'dedal'],
@@ -104,9 +104,9 @@ export default {
   ],
   estratos: [
     { d: 0, n: 'El Huerto', tierra: ['#c47a3e', '#b36b37', '#a86034'], dura: '#7c5a50', hondo: '#4a2720', gema: '#5dff8a', g2: '#ffe14d', val: 1, hp: 1, gasto: 1, rocas: 2, raices: 1.4, topos: 0.2, mineral: 0.8 },
-    { d: 80, n: 'Raizal', tierra: ['#a8663a', '#94562f', '#874c2b'], dura: '#5c5a30', hondo: '#33291a', gema: '#d6ff4a', g2: '#fff1a8', val: 1.1, hp: 1.7, gasto: 1.6, rocas: 2.5, raices: 3.4, topos: 0.4, mineral: 1.1 },
-    { d: 180, n: 'Pedregal', tierra: ['#d8693f', '#c65935', '#b84d33'], dura: '#8d3440', hondo: '#521a20', gema: '#ffd23a', g2: '#59f3ff', val: 1.25, hp: 2.6, gasto: 2.2, rocas: 6.5, raices: 2, topos: 0.55, mineral: 1.3 },
-    { d: 300, n: 'La Despensa', tierra: ['#8a4a86', '#763c78', '#68356e'], dura: '#3d2350', hondo: '#2a1036', gema: '#ff8df0', g2: '#7dfff0', val: 1.4, hp: 3.6, gasto: 2.8, rocas: 4.5, raices: 2.6, topos: 0.75, mineral: 1.6, vetas: 3.5 },
+    { d: 80, n: 'Raizal', tierra: ['#a8663a', '#94562f', '#874c2b'], dura: '#5c5a30', hondo: '#33291a', gema: '#d6ff4a', g2: '#fff1a8', val: 1.1, hp: 2, gasto: 1.9, rocas: 2.5, raices: 3.4, topos: 0.4, mineral: 1.1 },
+    { d: 180, n: 'Pedregal', tierra: ['#d8693f', '#c65935', '#b84d33'], dura: '#8d3440', hondo: '#521a20', gema: '#ffd23a', g2: '#59f3ff', val: 1.25, hp: 3.2, gasto: 3, rocas: 6.5, raices: 2, topos: 0.55, mineral: 1.3 },
+    { d: 300, n: 'La Despensa', tierra: ['#8a4a86', '#763c78', '#68356e'], dura: '#3d2350', hondo: '#2a1036', gema: '#ff8df0', g2: '#7dfff0', val: 1.4, hp: 4.6, gasto: 4.2, rocas: 4.5, raices: 2.6, topos: 0.75, mineral: 1.6, vetas: 3.5 },
   ],
   celdas: {
     raiz: {
@@ -116,7 +116,8 @@ export default {
         tensa(ctx, c, r);
         ctx.V.cadena = ctx.V.t - (ctx.V.ultimaRaiz ?? -9) < 1.8 ? ctx.V.cadena + 1 : 1; ctx.V.ultimaRaiz = ctx.V.t;
         ctx.cuenta('impulsos'); ctx.maximo('cadena', ctx.V.cadena);
-        if (ctx.V.cuenta.impulsos <= 14) ctx.energia(0.6);      // tensar raíces alarga el viaje: merece desviarse
+        if (ctx.V.cuenta.impulsos <= 20) ctx.energia(1);        // tensar raíces alarga el viaje: merece desviarse
+        if (ctx.V.cadena >= 2) ctx.gana(4 * Math.min(5, ctx.V.cadena), c, r, '#d6ff4a');   // y encadenarlas paga
         ctx.impulsa({ seg: 0.7, vel: 2.2, rad: 0.35, fuerza: 8 });
         ctx.sonido('raiz'); ctx.sacude(4); ctx.chispas(ctx.J.x, ctx.J.y, '#d6ff4a', 10, 9);
         return true;

@@ -3,7 +3,7 @@ import { el, boton, ic } from './componentes.js';
 import { ICONOS } from '../arte/iconos.js';
 import { cambiaOpciones } from '../meta/mascotas.js';
 
-const ALIAS = { boca: 'mandibula', iman: 'iman', boom: 'explosivo' };
+const ALIAS = { cola: 'patas', brasa: 'lava', gula: 'estomago', cuernos: 'taladro', linterna: 'brujula', piel: 'petreo', manadita: 'nido', sifon: 'rebote', muelle: 'muelle', temblor: 'trituradora', guia: 'olfato', antimiel: 'cera', aspiradora: 'iman', cohete: 'estrellafugaz', latido: 'vampiro', corte: 'doble_boca', terremoto: 'gigante' };
 export const iconoMutacion = (m) => [m.icono, ALIAS[m.id], m.id].find((x) => ICONOS[x]) || 'mandibula';
 
 export function monta(raiz, app, V) {

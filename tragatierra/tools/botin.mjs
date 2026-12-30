@@ -6,7 +6,9 @@ import * as B from '../src/meta/botin.js';
 import * as R from '../src/meta/ruleta.js';
 import DATOS from '../src/datos/index.js';
 import { creaAzar } from '../src/motor/azar.js';
-import { PIEZAS } from '../src/datos/sistemas.js';
+import { PIEZAS, CONJUNTOS, HUECOS } from '../src/datos/sistemas.js';
+import { creaViaje, PASO } from '../src/motor/viaje.js';
+import { creaBot } from './bot.mjs';
 import { SECTORES } from '../src/datos/ruleta.js';
 import { TIPOS_COFRE } from '../src/datos/cofres.js';
 
@@ -49,12 +51,14 @@ export function simula({ viajes = 200, semilla = 1, fabrica = FABRICA } = {}) {
     if (p.chatarra >= R.precioFicha(p) * 3) { if (R.comprarFicha(p).ok) m.fichas++; }
     while (p.fichas > 0) R.girar(p);
     const ahora = Object.keys(p.piezas).length;
-    m.sec = ahora > halladas ? 0 : m.sec + 1; halladas = ahora;
-    if (ahora < PIEZAS.length) m.sequia = Math.max(m.sequia, m.sec);
+    m.sec = ahora > halladas || !B.objetivo(p) ? 0 : m.sec + 1; halladas = ahora;
+    // la sequía solo cuenta mientras quede algo que un cofre pueda dar
+    if (B.objetivo(p)) m.sequia = Math.max(m.sequia, m.sec);
     const comp = B.conjuntos(p).filter((c) => c.completo).length;
     if (comp && !m.primero) m.primero = v;
     if ([35, 80, 150].includes(v)) m.hitos[v] = comp;
     if (ahora >= 24 && !m.mitad) m.mitad = v;
+    if (ahora >= 47 && !m.n47) m.n47 = v;
     if (ahora === PIEZAS.length && !m.todo) m.todo = v;
   }
   m.halladas = halladas; m.chatarra = p.chatarra; m.cofres = p.totales.abiertos || 0;
@@ -81,14 +85,46 @@ export function cofreMuestra(tipo, n = 20000) {
   return { medido: Object.fromEntries(Object.entries(c).map(([k, v]) => [k, +(100 * v / t).toFixed(1)])), anunciado: B.probabilidades(p, tipo).real };
 }
 
+// ---------- equipo puesto en el motor real: gemas por viaje frente a ir sin nada, misma semilla ----------
+// El bot «bueno» de bot.mjs más un doble toque cada 4,5 s, para que Raíz y Montículo se usen.
+export function viajaEquipado(cfg) {
+  const V = creaViaje(cfg), bot = creaBot('bueno', cfg.semilla);
+  for (let k = 0; V.fase !== 'fin' && k < 36000; k++) {
+    if (V.fase === 'mutacion') { V.elige(0); continue; }
+    if (k > 60 && k % 270 < 8 && V.fase === 'juego') V.suelta(); else bot(V);
+    V.paso(PASO);
+  }
+  return V.resumen();
+}
+export function mideEquipo(conjunto, { mundo = 'huerto', semillas = 40, puestas = 4, nivel = 1 } = {}) {
+  const suma = (id) => {
+    let g = 0;
+    for (let s = 1; s <= semillas; s++) {
+      const p = P.nuevoPerfil(); p.huevos = []; p.aliados = { miga: { nivel: 3, formas: {} } }; p.equipo = ['miga'];
+      p.mundos = { huerto: { record: 200, corazon: true, viajes: 1 }, cristal: { record: 80, corazon: true, viajes: 1 }, panal: { record: 80, corazon: false, viajes: 1 } };
+      if (id) for (const h of HUECOS.slice(0, puestas)) { p.piezas[`${id}-${h}`] = { nivel, copias: 1 }; p.puesto[h] = `${id}-${h}`; }
+      g += viajaEquipado(P.configViaje(p, DATOS, { semilla: s, mundo })).gemas;
+    }
+    return g;
+  };
+  const clave = `${mundo}|${semillas}`;
+  return 100 * suma(conjunto) / (BASES[clave] ??= suma(null)) - 100;
+}
+const BASES = {};
+
 if (import.meta.url === `file://${process.argv[1]}`) {
+  if (process.argv.includes('--equipo')) {           // ~40 s con 40 semillas
+    const n = arg('semillas', 40);
+    for (const c of CONJUNTOS) console.log(c.id.padEnd(12), ['huerto', 'cristal', 'panal'].map((m) => `${m} ${mideEquipo(c.id, { mundo: m, semillas: n, puestas: arg('puestas', 4), nivel: arg('nivel', 1) }).toFixed(0)} %`).join('  '));
+    process.exit(0);
+  }
   const J = arg('jugadores', 200), V = arg('viajes', 200), S = arg('semilla', 7);
   const l = Array.from({ length: J }, (_, i) => simula({ viajes: V, semilla: S + i }).m);
   const med = (f) => { const a = l.map(f).map((x) => x ?? Infinity).sort((x, y) => x - y); return [a[J >> 1], a[Math.floor(J * 0.1)], a[Math.floor(J * 0.9)]]; };
   const tot = (k) => l.reduce((s, m) => s + m[k], 0);
   console.log(`${J} jugadores, ${V} viajes, fabricar=${FABRICA}   [mediana, P10, P90]`);
   console.log('repetidas 1.ª mitad %', (100 * tot('repMitad') / tot('sacadasMitad')).toFixed(1), ' toda la partida %', (100 * tot('rep') / tot('sacadas')).toFixed(1));
-  for (const [t, f] of [['primer conjunto (viaje)', (m) => m.primero], ['media colección (viaje)', (m) => m.mitad], ['48 piezas (viaje)', (m) => m.todo], ['conjuntos al 35', (m) => m.hitos[35]], ['al 80', (m) => m.hitos[80]], ['al 150', (m) => m.hitos[150]], ['máx. viajes sin pieza nueva', (m) => m.sequia], ['piezas halladas', (m) => m.halladas], ['fabricadas', (m) => m.fabricadas], ['cofres abiertos', (m) => m.cofres], ['fichas con chatarra', (m) => m.fichas]]) console.log(t.padEnd(30), med(f).join(' '));
+  for (const [t, f] of [['primer conjunto (viaje)', (m) => m.primero], ['media colección (viaje)', (m) => m.mitad], ["47 piezas (viaje)", (m) => m.n47], ['conjuntos al 35', (m) => m.hitos[35]], ['al 80', (m) => m.hitos[80]], ['al 150', (m) => m.hitos[150]], ['máx. viajes sin pieza nueva', (m) => m.sequia], ['piezas halladas', (m) => m.halladas], ['fabricadas', (m) => m.fabricadas], ['cofres abiertos', (m) => m.cofres], ['fichas con chatarra', (m) => m.fichas]]) console.log(t.padEnd(30), med(f).join(' '));
   console.log('ruleta', JSON.stringify(ruletaMuestra()), 'anunciado', R.tabla(P.nuevoPerfil()).map((s) => s.sector + ' ' + s.real).join(' '));
   for (const t of TIPOS_COFRE) console.log(t, JSON.stringify(cofreMuestra(t)));
 }

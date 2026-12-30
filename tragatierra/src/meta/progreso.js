@@ -2,7 +2,7 @@
 import { statsBase, PASO } from '../motor/viaje.js';
 import { aplicaBonos, sumaBonos } from '../motor/bonos.js';
 import { PIEZAS, CONJUNTOS, MASCOTAS, SALAS, PERMANENTE, FUENTES_BONOS } from '../datos/sistemas.js';
-import { CORAZON_CADA, FICHA } from '../datos/cofres.js';
+import { CORAZON_CADA, FICHA, HIERRO_ASEGURADO } from '../datos/cofres.js';
 
 export const VERSION = 2;
 export const NIVEL_MAX = 10;
@@ -11,7 +11,7 @@ const ESCALA = { personaje: { gemas: 700, g: 1.7, ambar: 6, desde: 3 }, aliado: 
 export const nuevoPerfil = () => ({
   v: VERSION, viajes: 0, ganado: 0, gemas: 0, minerales: {}, fichas: 0, chatarra: 0, arbol: {},   // monedas: gemas, mineral de cada mundo, fichas y chatarra
   piezas: {}, puesto: {}, mascotas: {}, cofres: {}, constelacion: {}, planeta: 0,   // colección {id:{nivel,copias,marcada?}}, ranuras, planeta más lejano
-  semilla: 0, tiradas: 0, botin: { garantia: [0, 0, 0, 0, 0], sinNueva: 0, porDefecto: 'preguntar' },
+  semilla: 0, tiradas: 0, botin: { garantia: [0, 0, 0, 0, 0], sinNueva: 0, porDefecto: 'preguntar', objetivo: null },
   ruleta: { giros: 0, sinEspecial: 0, compradas: 0, viajes: 0, ganados: [], mutacion: null, mineral: 0 },
   mascota: null, aspectos: { tenidos: [], puestos: {} }, bazar: { ronda: 0, comprado: [] }, museo: [], totales: {},
   personajes: { mordi: { nivel: 1, talentos: [] } }, personaje: 'mordi',
@@ -90,7 +90,7 @@ export function configViaje(p, datos, opciones = {}) {
     })).filter((a) => a.def),
     mejoras: datos.ARBOL.filter((n) => p.arbol[n.id]).map((n) => ({ def: n, nivel: p.arbol[n.id] })),
     piezas: extrasViaje(p, datos),
-    mascota: p.mascota, record: p.mundos[mundo.id]?.record || 0, presion: p.mundos[mundo.id]?.corazon ? opciones.presion ?? p.ajustes.presion ?? 0 : 0,
+    mascota: p.mascota, record: p.mundos[mundo.id]?.record || 0, recordPrevio: p.mundos[mundo.id]?.record || 0, presion: p.mundos[mundo.id]?.corazon ? opciones.presion ?? p.ajustes.presion ?? 0 : 0,
     bonos: bonosDe(p, datos),
     mutaciones: datos.MUTACIONES.filter((m) => m.id !== p.ruleta.mutacion), evoluciones: datos.EVOLUCIONES,
     misiones: datos.MISIONES.filter((m) => m.mundo === mundo.id).map((m) => {
@@ -169,6 +169,9 @@ function despuesDelViaje(p, datos, r, rm, informe, { primerGuardian, yaDespierto
   for (const t of r.cofres || []) cofre(t === 'corazon' && yaDespierto ? 'cristal' : t);
   if (primerGuardian) { rm.guardian = true; p.fichas += 3; if (!(r.cofres || []).includes('corazon')) cofre('corazon'); }
   if (p.viajes % CORAZON_CADA === 0) cofre('corazon');
+  // el primer cofre bueno no depende de la suerte: llega antes de la media hora
+  if (informe.cofres.some((t) => t !== 'madera')) p.totales.buenos = (p.totales.buenos || 0) + 1;
+  if (p.viajes >= HIERRO_ASEGURADO && !p.totales.buenos) { cofre('hierro'); p.totales.buenos = 1; }
   p.fichas += secretos;                                       // cada secreto nuevo, una ficha
   p.botin.sinNueva++;
   if (p.mundos.panal?.guardian && !p.piezas['corona-amuleto']) { ganaPieza(p, 'corona-amuleto'); informe.nuevos.push({ tipo: 'pieza', id: 'corona-amuleto' }); }

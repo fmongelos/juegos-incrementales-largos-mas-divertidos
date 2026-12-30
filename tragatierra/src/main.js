@@ -8,6 +8,7 @@ import { creaSonido } from './sonido/sonido.js';
 import { creaHud } from './ui/hud.js';
 import { el, boton, ic, pic, reduce, vistePiel } from './ui/componentes.js';
 import * as madriguera from './ui/madriguera.js';
+import * as titulo from './ui/titulo.js';
 import * as mapa from './ui/mapa.js';
 import * as previo from './ui/previo.js';
 import * as mejoras from './ui/mejoras.js';
@@ -66,7 +67,7 @@ function persiste(forzar = false) {
 function adopta(otro) {
   if (!otro) return;
   perfil = otro; aplicaAjustes(); guardado.guarda(perfil);
-  if (pantalla !== 'juego') abrir('madriguera');
+  if (pantalla !== 'juego' && pantalla !== 'titulo') abrir('madriguera');
 }
 
 const app = {
@@ -185,7 +186,7 @@ function cuadro(ms) {
   if (V.fase !== 'juego') { sumaDt = marcos = 0; return; }
   if ((chequeo += dt) > 4) { chequeo = 0; perfil.enCurso = V.resumen(); guardado.guarda(perfil); }
   sumaDt += dt;
-  if (++marcos >= 90) { if (sumaDt / marcos > 0.022 && render.vista.dpr > 1) { render.vista.tope = Math.max(1, render.vista.dpr - 0.25); render.medir(); } sumaDt = marcos = 0; }
+  if (++marcos >= 45) { if (sumaDt / marcos > 0.022 && render.vista.dpr > 1) { render.vista.tope = 1; render.medir(); } sumaDt = marcos = 0; }
 }
 
 function alOcultar() {
@@ -210,7 +211,9 @@ document.fonts?.load(`30px 'Dela Gothic One'`).then(() => render.particulas.olvi
 vistePiel(); aplicaAjustes();
 
 const horas = (Date.now() - (perfil.ajustes.visto || Date.now())) / 36e5;
-if (perfil.viajes === 0) viajar(); else abrir(horas > 20 ? 'diario' : 'madriguera');
+const entra = () => abrir(horas > 20 ? 'diario' : 'madriguera');
+if (perfil.viajes === 0) viajar(); else portada();
+function portada() { pantalla = 'titulo'; cv.style.visibility = 'hidden'; bSon.hidden = bCasa.hidden = true; hud.muestra(false); titulo.monta(capa, app, entra); }
 perfil.ajustes.visto = Date.now();
 raf = requestAnimationFrame(cuadro);
 guardado.arranca(perfil).then(adopta);

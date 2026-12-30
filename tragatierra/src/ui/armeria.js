@@ -37,6 +37,17 @@ export function monta(raiz, app, extra) {
     ], boton('FABRICAR', () => { if (hecho(B.fabricar(p, q.id), 'premio')) raiz.querySelector('.velo')?.remove(); }, 'principal' + (c.puede ? '' : ' apagado')));
   };
 
+  const cuatro = (c, lista) => el('div', { class: 'cuatro', onclick: (e) => e.stopPropagation() }, c.piezas.map((id) => { const q = lista.find((x) => x.id === id); return boton(icoPieza(q, 58, { bloqueada: !q.hallada }), () => (q.hallada ? detalle(id) : fabrica(q)), 'llano'); }));
+  function conjunto(cid) {
+    const c = B.conjuntos(p).find((x) => x.id === cid);
+    const dato = (icono, titulo, texto, clase = '') => el('div', { class: 'tarjeta ' + clase }, ic(icono, 36), el('div', { class: 'datos' }, el('strong', {}, titulo), el('small', {}, texto)));
+    hoja(raiz, [el('h2', {}, c.nombre), rareza(c.rareza), cuatro(c, B.piezas(p)), el('b', {}, `${c.tengo} de 4`),
+      dato(c.completo ? 'est_hecho' : 'estrellaPremio', 'Para siempre', `${c.bono}${c.bonoActual && !c.completo ? ` (ya tienes ${c.bonoActual.replace(/^.*?\+/, '+')})` : ''}`, 'oro'),
+      dato('caparazon', 'Con 2 puestas', c.efecto2, c.activo >= 2 ? 'gema' : ''),
+      dato('rayo', 'Con 4 puestas', c.efecto4, c.activo >= 4 ? 'gema' : ''),
+      c.completo ? null : dato('mision_cofre', 'Dónde sale', c.donde)]);
+  }
+
   let cuerpo;
   const mias = todas.filter((q) => q.hallada);
   if (pestana === 'equipo') {
@@ -55,11 +66,10 @@ export function monta(raiz, app, extra) {
   } else if (pestana === 'album') {
     const l = B.conjuntos(p).sort((a, b) => b.tengo - a.tengo || b.disponible - a.disponible);
     cuerpo = [el('p', { class: 'nota' }, 'Completar un conjunto te mejora para siempre, lo lleves o no.'),
-      ...l.map((c) => el('div', { class: 'tarjeta columna-t ' + (c.completo ? 'oro' : c.tengo ? 'madera' : 'apag') },
-        el('div', { class: 'fila-t' }, el('div', { class: 'datos' }, el('strong', {}, c.nombre), rareza(c.rareza)), el('strong', {}, `${c.tengo}/4`)),
-        el('div', { class: 'cuatro' }, c.piezas.map((id) => { const q = todas.find((x) => x.id === id); return boton(icoPieza(q, 58, { bloqueada: !q.hallada }), () => (q.hallada ? detalle(id) : fabrica(q)), 'llano'); })),
-        barra(c.tengo / 4), el('small', {}, `Para siempre: ${c.bono}${c.bonoActual && !c.completo ? ` (ya tienes ${c.bonoActual.replace(/^.*?\+/, '+')})` : ''}`),
-        el('small', {}, `Puestas 2: ${c.efecto2}`), el('small', {}, `Puestas 4: ${c.efecto4}`), c.completo ? null : el('small', { class: 'donde' }, 'Sale en: ' + c.donde)))];
+      ...l.map((c) => el('div', { class: 'tarjeta columna-t conjunto ' + (c.completo ? 'oro' : c.tengo ? 'madera' : 'apag'), onclick: () => conjunto(c.id) },
+        el('div', { class: 'fila-t' }, el('strong', { class: 'datos una' }, c.nombre), el('strong', {}, `${c.tengo}/4`)),
+        cuatro(c, todas), barra(c.tengo / 4),
+        boton([ic(c.completo ? 'est_hecho' : 'est_subir', 28), el('span', { class: 'una' }, c.bono), el('span', {}, '›')], () => conjunto(c.id), 'linea')))];
   } else {
     const faltan = todas.filter((q) => !q.hallada);
     cuerpo = [el('p', { class: 'nota' }, 'Fabrica justo la que te falta. Nada depende solo de la suerte.'),

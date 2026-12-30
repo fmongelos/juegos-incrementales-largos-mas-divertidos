@@ -22,7 +22,7 @@ const MIGRACIONES = {
 const entero = (x) => Number.isInteger(x) && x >= 0 && x <= 1e9;
 function validoSistemas(p) {
   const r = p.ruleta, b = p.botin;
-  return entero(p.semilla) && entero(p.tiradas) && esObj(b) && Array.isArray(b.garantia) && b.garantia.length === 5 && b.garantia.every(entero) && entero(b.sinNueva) && typeof b.porDefecto === 'string'
+  return entero(p.semilla) && entero(p.tiradas) && esObj(b) && Array.isArray(b.garantia) && b.garantia.length === 5 && b.garantia.every(entero) && entero(b.sinNueva) && (b.objetivo === null || typeof b.objetivo === 'string') && typeof b.porDefecto === 'string'
     && mapa(p.piezas, (q) => entero(q.nivel) && q.nivel >= 1 && q.nivel <= 4 && entero(q.copias) && q.copias >= 1) && mapa(p.cofres, entero)
     && esObj(r) && ['giros', 'sinEspecial', 'compradas', 'viajes'].every((k) => entero(r[k])) && textos(r.ganados) && (r.mutacion === null || typeof r.mutacion === 'string') && (r.mineral === 0 || entero(r.mineral))
     && mapa(p.mascotas, (m) => esObj(m) && entero(m.caricias)) && (p.mascota === null || typeof p.mascota === 'string')

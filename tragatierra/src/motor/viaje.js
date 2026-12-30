@@ -10,7 +10,8 @@ import { aplicaBonos } from './bonos.js';
 export const PASO = 1 / 60;
 export const TECHO_VALOR = 8;       // tope de las mejoras permanentes sobre lo que paga una celda
 export const TECHO_ALIADOS = 0.35;  // parte máxima de lo comido que aportan los aliados
-const PAGA_SALTADO = 0.25, PAGA_QUIETO = 0.3;
+const PAGA_SALTADO = 0.25, PAGA_QUIETO = 0.15;
+export const JORNAL = { base: 3, hondo: 3, tope: 4 };   // mineral por viaje: fijo + por profundidad + lo desenterrado (con tope)
 export const PAGA_METRO = 5;       // gemas por metro jugado (x valor del estrato): que llegar hondo pague aunque comas regular
 
 export const statsBase = () => ({
@@ -77,6 +78,8 @@ export function creaViaje(cfg) {
   V.impulsos = [impulso('mundo'), impulso('habilidad')];
   V.dano = (s, f) => dano(s, f); V.gana = (b, c, r, col) => gana(b, c, r, col); V.rompe = (c, r, q) => rompe(c, r, q);
   const fis = V.fis = creaFisica(V);
+
+  V.despertar = { pide: mundo.despierta || 0, llevas: (cfg.mejoras || []).reduce((s, m) => s + ((m.def.mundo || 'huerto') === mundo.id ? m.nivel : 0), 0) };
 
   // ---------- ganchos ----------
   const G = { alIniciar: [], porPaso: [], alRomper: [], alGema: [], alGolpe: [], alEstrato: [], alImpulso: [], alMoverse: [], alCofre: [] };
@@ -260,7 +263,7 @@ export function creaViaje(cfg) {
       if (V.ents.length >= 40) return null;
       const def = tipo === 'guardian' ? mundo.guardian : mundo.enemigos.find((e) => e.id === tipo);
       const e = { tipo, def, x, y, vx: 0, vy: 0, r: def.r || 0.6, t: 0, vivo: true, ...props };
-      def.alCrear?.(ctx, e); if (tipo === 'guardian') e.vida = e.vidaMax = (def.vida || 3) + (P >> 1);
+      def.alCrear?.(ctx, e); if (tipo === 'guardian') e.vida = e.vidaMax = Math.max(1, (def.vida || 3) + (P >> 1) - (st.piedad || 0));
       V.ents.push(e); bus.emite('entidad', e);
       return e;
     },
@@ -387,14 +390,18 @@ export function creaViaje(cfg) {
     if (V.fase === 'listo') return null;
     const prof = V.gano ? g.fondo : Math.min(g.fondo, Math.round(J.max));
     const saltado = Math.min(inicio, prof);
+    // Jornal de mineral: es lo que marca el ritmo de compras y depende poco de la destreza (y nada si no se juega).
+    const activo = V.dur ? Math.max(0, V.tActivo / V.dur - 0.15) / 0.85 : 0;      // dejar el dedo quieto no cobra
     // cada metro paga según su estrato, y solo en la parte del viaje en la que hubo dedo en juego
     let metros = 0;
     for (let y = 0; y < prof; y += 5) metros += Math.min(5, prof - y) * (mundo.estratos[g.estratoDe(y)].val || 1) * (y < saltado ? PAGA_SALTADO : 1);
-    const bonoProf = prof > 3 ? Math.round(metros * PAGA_METRO * st.valor * st.bono * (V.dur ? V.tActivo / V.dur : 0)) + 10 : 0;
+    const bonoProf = prof > 3 ? Math.round(metros * PAGA_METRO * st.valor * st.bono * activo) + 10 : 0;
+    const jornal = prof > 15 ? Math.round(activo * Math.min(1, V.dur / 30) * (JORNAL.base + JORNAL.hondo * prof / g.fondo) * (1 + 0.15 * P)) : 0;
+    const mineralTotal = Math.min(JORNAL.tope, V.mineral) + jornal;
     const premioSellos = (cfg.sellos || []).reduce((s, x) => s + (x.premio || 0), 0);
     return {
       mundo: mundo.id, presion: P, prof, gemas: Math.round((V.gan + bonoProf) * (1 + premioSellos) * (1 + 0.2 * P)), comido: V.comido, comidoAliado: V.comidoAliado, bonoProf,
-      mineral: V.mineral, dur: V.dur, gano: V.gano, guardianCaido: V.guardianCaido, hallazgos: V.hallazgos.slice(), huevos: V.huevos.slice(), cofres: V.cofres.slice(),
+      mineral: mineralTotal, jornal, desenterrado: V.mineral, dur: V.dur, gano: V.gano, guardianCaido: V.guardianCaido, hallazgos: V.hallazgos.slice(), huevos: V.huevos.slice(), cofres: V.cofres.slice(),
       cuenta: { ...V.cuenta, prof }, estrellas: V.estrellas.map((s) => s.slice()), valorPermanente: st.valorPermanente, semilla: cfg.semilla,
     };
   };
@@ -473,7 +480,10 @@ export function creaViaje(cfg) {
       corre('alEstrato', e);
     }
     const gd = mundo.guardian;
-    if (gd && !V.guardianCaido && !V.guardian && J.y > g.fondo - gd.filas - 2) {
+    const falta = V.despertar.pide - V.despertar.llevas;     // el guardián duerme hasta que hayas mejorado lo bastante en su mundo
+    if (gd && !V.guardianCaido && !V.guardian && falta > 0 && J.y > g.fondo - gd.filas - 2) {
+      if (!V.dormido) { V.dormido = true; texto(COLS / 2, J.y + 3, 'Duerme: te faltan ' + falta + ' mejoras de este mundo', '#ffd0ea', 19); bus.emite('guardian_duerme', falta); }
+    } else if (gd && !V.guardianCaido && !V.guardian && J.y > g.fondo - gd.filas - 2) {
       V.guardian = ctx.crea('guardian', COLS / 2, g.fondo - gd.filas / 2 - 4);
       ctx.energia(gd.energia || 10); bus.emite('guardian_llega'); texto(COLS / 2, J.y + 3, gd.nombre, '#ff9ab8', 34);
     }

@@ -7,7 +7,7 @@ const require = createRequire(import.meta.url);
 let playwright; try { playwright = require('playwright'); } catch { playwright = require('/opt/node22/lib/node_modules/playwright'); }
 
 const RAIZ = new URL('..', import.meta.url).pathname, SAL = process.argv[2] || '/tmp/tt-capturas';
-const TIPOS = { html: 'text/html', js: 'text/javascript', css: 'text/css' };
+const TIPOS = { html: 'text/html', js: 'text/javascript', css: 'text/css', json: 'application/json', webp: 'image/webp', png: 'image/png' };
 const srv = http.createServer(async (q, r) => {
   const ruta = decodeURIComponent(q.url.split(/[?#]/)[0]).replace(/\.\./g, '');
   try { const b = await readFile(RAIZ + (ruta === '/' ? 'index.html' : ruta.slice(1))); r.writeHead(200, { 'content-type': TIPOS[ruta.split('.').pop()] || 'text/html' }); r.end(b); }

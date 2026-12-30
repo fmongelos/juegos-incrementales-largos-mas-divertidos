@@ -22,7 +22,7 @@ export function creaHud(raiz, app) {
   hab.onpointerdown = (e) => { e.preventDefault(); app.habilidad(); };
   const raizHud = el('div', { class: 'hud', hidden: true }, el('div', { class: 'arriba' }, energia, bolsa, filaT), fijadas, cinta, aviso, tutorial, hab);
   raiz.append(raizHud);
-  let prev = {}, nGemas, nMineral;
+  let prev = {}, nGemas, nMineral, ultimo = 0;
   const pon = (k, v, fn) => { if (prev[k] !== v) { prev[k] = v; fn(v); } };
 
   function monta(V) {
@@ -31,7 +31,7 @@ export function creaHud(raiz, app) {
     bolsa.replaceChildren(nGemas, nMineral);
     const fondo = V.g.fondo, est = V.mundo.estratos;
     tramos.replaceChildren(...est.map((e, i) => el('i', { style: `flex:${(est[i + 1]?.d ?? fondo) - e.d};background:${e.tierra[0]};border-bottom:2px solid var(--tinta)` })));
-    fin.replaceChildren(pic(30, 30, (g, w, h, t) => corazon(g, w / 2, h / 2, w, t, { mundo: V.mundo.id, despierto: true }), { vivo: true }));
+    fin.replaceChildren(pic(30, 30, (g, w, h, t) => corazon(g, w / 2, h / 2, w, t, { mundo: V.mundo.id, despierto: true })));
     const r = app.perfil.mundos[V.mundo.id]?.record || 0;
     record.hidden = !r || r >= fondo; record.style.top = (r / fondo) * 100 + '%';
     const p = V.cfg.personaje;
@@ -54,6 +54,9 @@ export function creaHud(raiz, app) {
   return {
     muestra(si, V) { raizHud.hidden = !si; if (si && V) { monta(V); this.actualiza(V); } },
     actualiza(V) {
+      const ahora = performance.now();
+      if (ahora - ultimo < 50 && V.fase === 'juego') return;   // el DOM a 20 Hz basta
+      ultimo = ahora;
       const J = V.J, fondo = V.g.fondo, poca = J.e < 6 && V.fase === 'juego';
       pon('e', Math.round(Math.max(0, Math.min(1, J.e / J.emax)) * 200), (v) => { relleno.style.transform = `scaleX(${v / 200})`; });
       pon('s', Math.max(0, Math.ceil(J.e)), (v) => { textoE.textContent = v + ' s'; });

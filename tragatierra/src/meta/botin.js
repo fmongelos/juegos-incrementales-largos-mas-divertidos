@@ -39,13 +39,35 @@ export function probabilidades(p, cofre) {
 }
 
 const faltan = (p, l) => l.filter((q) => !p.piezas[q.id]);
+// Piezas que faltan y pueden salir hoy de algún cofre.
+const alAlcance = (p) => faltan(p, PIEZAS.filter((q) => sale(p, q, 'corazon')));
+const enRectaFinal = (p, n = C.FINAL.faltan) => { const l = alAlcance(p).length; return l > 0 && l <= n; };
+const sequiaDe = (p, bajo) => (enRectaFinal(p) ? Math.min(C.FINAL.sequia, C.SEQUIA[bajo]) : C.SEQUIA[bajo]);
+// La pieza buscada: la que hayas fijado o, si no, la que más cerca está de cerrar un conjunto (y la más común).
+function buscada(p) {
+  const l = alAlcance(p);
+  return l.find((q) => q.id === p.botin.objetivo) || l.sort((a, b) => halladasDe(p, b.conjunto) - halladasDe(p, a.conjunto) || R.indexOf(a.rareza) - R.indexOf(b.rareza))[0] || null;
+}
 function rarezaQueFalta(p) { for (let i = 0; i < 5; i++) if (PIEZAS.some((q) => q.rareza === R[i] && q.fuente !== 'mision' && q.fuente !== 'jefe' && mundoVisto(p, q.mundo) && !p.piezas[q.id])) return i; return -1; }
 
 export function garantias(p) {
   const l = R.map((r, i) => ({ rareza: r, cada: C.GARANTIA[i], faltan: Math.max(1, C.GARANTIA[i] - p.botin.garantia[i]), posible: PIEZAS.some((q) => q.rareza === r && mundoVisto(p, q.mundo)) })).slice(1);
   const i = rarezaQueFalta(p);
-  return { rarezas: l, sequia: i < 0 ? null : { cada: C.SEQUIA[i], faltan: Math.max(0, C.SEQUIA[i] - p.botin.sinNueva) } };
+  return { rarezas: l, sequia: i < 0 ? null : { cada: sequiaDe(p, i), faltan: Math.max(0, sequiaDe(p, i) - p.botin.sinNueva) }, objetivo: objetivo(p), rectaFinal: enRectaFinal(p) };
 }
+
+// Para enseñar en el cofre y en el álbum: qué se busca ahora. `seguroEn`: viajes hasta que un cofre la trae seguro (solo en la recta final).
+export function objetivo(p) {
+  const q = buscada(p);
+  if (!q) return null;
+  return { id: q.id, nombre: q.nombre, conjunto: q.conjunto, hueco: q.hueco, rareza: q.rareza, fijada: q.id === p.botin.objetivo,
+    seguroEn: enRectaFinal(p) ? Math.max(0, sequiaDe(p, Math.max(0, rarezaQueFalta(p))) - p.botin.sinNueva) : null };
+}
+export const fijarObjetivo = accion((p, id) => {
+  if (id !== null && !alAlcance(p).some((q) => q.id === id)) return no('Esa pieza no puede salir ahora de un cofre');
+  p.botin.objetivo = p.botin.objetivo === id ? null : id;
+  return si({ id: p.botin.objetivo });
+});
 
 // Sortea una pieza del cofre. Devuelve null si no hay ninguna posible.
 function sortea(p, tipo, azar) {
@@ -61,12 +83,15 @@ function sortea(p, tipo, azar) {
   const elige = (l) => l[azar.ent(l.length)];
   let q = null;
   const bajo = rarezaQueFalta(p);
-  if (bajo >= 0 && p.botin.sinNueva >= C.SEQUIA[bajo]) {       // contra la sequía: la próxima es nueva
+  const final = enRectaFinal(p);
+  if (bajo >= 0 && p.botin.sinNueva >= sequiaDe(p, bajo)) {    // contra la sequía: la próxima es nueva
+    const b = final && buscada(p);                              // y en la recta final, la buscada
+    if (b && sale(p, b, tipo)) { q = b; i = R.indexOf(b.rareza); forzada = true; }
     for (let j = i; j < 5 && !q; j++) if (faltan(p, f[j]).length) { q = elige(faltan(p, f[j])); i = j; forzada = true; }
     for (let j = i - 1; j >= 0 && !q; j--) if (faltan(p, f[j]).length) { q = elige(faltan(p, f[j])); i = j; forzada = true; }
   }
   if (!q) {
-    const fa = faltan(p, f[i]), pref = C.PREFERENCIA[fa.length * 2 > f[i].length ? 0 : 1];
+    const fa = faltan(p, f[i]), pref = final ? C.FINAL.preferencia : C.PREFERENCIA[fa.length * 2 > f[i].length ? 0 : 1];
     const nuevo = [...MUNDOS_PIEZA].reverse().find((m) => f[i].some((x) => x.mundo === m));
     const l = azar() < C.MUNDO_NUEVO ? f[i].filter((x) => x.mundo === nuevo) : f[i];
     const lf = faltan(p, l);
@@ -197,10 +222,11 @@ export function costeFabricar(p, id) {
   const q = pieza(id);
   if (!q) return { chatarra: 0, puede: false, motivo: 'No existe' };
   const i = R.indexOf(q.rareza), cuarta = halladasDe(p, q.conjunto) === 3 && !p.piezas[id];
-  const chatarra = Math.round(C.FABRICAR[i] * (cuarta ? 1 - C.DESCUENTO_CUARTA : 1));
+  const ultimas = !p.piezas[id] && enRectaFinal(p, C.FINAL.fabricar) && sale(p, q, 'corazon');
+  const chatarra = Math.round(C.FABRICAR[i] * (1 - (ultimas ? C.FINAL.descuento : cuarta ? C.DESCUENTO_CUARTA : 0)));
   const cerrada = !mundoVisto(p, q.mundo) ? `Antes: abre ${NOMBRE_MUNDO[q.mundo]}` : (q.fuente === 'guardian' || q.fuente === 'jefe') && !p.mundos[q.mundo]?.guardian ? 'Antes: vence al guardián de ' + NOMBRE_MUNDO[q.mundo] : q.fuente === 'mision' && p.viajes < 60 ? 'Llega con los encargos (se puede fabricar desde el viaje 60)' : '';
   const motivo = p.piezas[id] ? 'Ya la tienes' : cerrada || (p.chatarra < chatarra ? `Faltan ${chatarra - p.chatarra} de chatarra` : '');
-  return { chatarra, cuarta, puede: !motivo, motivo };
+  return { chatarra, cuarta, ultimas, puede: !motivo, motivo };
 }
 export const fabricar = accion((p, id) => {
   const c = costeFabricar(p, id);

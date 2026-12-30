@@ -14,6 +14,8 @@ export const BONOS = {
   giro: (st, v) => { st.giro *= 1 + v; },
   secretos: (st, v) => { st.raro += v; },
   cofre: (st, v) => { st.cofre += v; },
+  // oficio: la práctica en un mundo (ver datos/veterania.js); quien se atasca acaba pudiendo
+  oficio: (st, v) => { st.energia = Math.round(st.energia * (1 + v)); st.fuerza *= 1 + v; st.golpe *= 1 - v / 3; if (v >= 0.45) st.piedad = v >= 0.8 ? 2 : 1; },
   mutacion: (st, v) => { st.mutaMeta = Math.round(st.mutaMeta * (1 - v)); },
   valor: (st, v) => { st.valor *= 1 + v; },     // cuenta para el tope de ingresos
 };

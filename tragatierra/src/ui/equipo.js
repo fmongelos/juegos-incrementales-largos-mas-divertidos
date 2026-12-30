@@ -80,14 +80,14 @@ export function monta(raiz, app, extra) {
     if (!r) {
       let como = 'Huevo escondido en un viaje';
       for (const m of datos.MISIONES) { const s = m.estrellas.find((e) => e.premio?.huevo === def.id); if (s) como = `«${m.nombre}»: ${s.texto}`; }
-      cuerpo.push(el('div', { class: 'tarjeta apag' }, pic(56, 56, (g) => { g.globalAlpha = 0.25; aliado(g, 28, 30, 46, 1, { id: def.id, sombra: false }); }), el('div', { class: 'datos' }, el('strong', {}, '???'), el('small', {}, def.funcion), candado(como))));
+      cuerpo.push(el('div', { class: 'tarjeta apag' }, pic(56, 56, (g) => { g.globalAlpha = 0.25; aliado(g, 28, 30, 46, 1, { id: def.id, sombra: false }); }), el('div', { class: 'datos' }, el('strong', {}, def.funcion), candado(como))));
       continue;
     }
     const pend = P.formasPendientes(p, datos, def.id)[0], lleva = p.equipo.slice(0, huecos).includes(def.id);
     cuerpo.push(el('div', { class: 'tarjeta columna-t ' + (lleva ? 'madera' : '') },
       el('div', { class: 'fila-t' },
         pic(72, 72, (g, w, h, t) => aliado(g, 36, 38, 58, t, { id: def.id, ang: Math.PI / 2, nivel: r.nivel, formas: r.formas, estado: (t % 4) > 3 ? 'feliz' : 'reposo' }), { vivo: true }),
-        el('div', { class: 'datos' }, el('strong', {}, `${def.nombre} · nv ${r.nivel}`), el('small', {}, def.funcion), barra(r.nivel / 10, r.nivel < 5 ? 'forma al 5' : r.nivel < 10 ? 'forma al 10' : 'máximo'))),
+        el('div', { class: 'datos' }, el('strong', {}, `${def.nombre} · nv ${r.nivel}`), barra(r.nivel / 10, r.nivel < 5 ? 'forma al 5' : r.nivel < 10 ? 'forma al 10' : 'máximo'))),
       el('div', { class: 'fila-t' },
         boton(lleva ? 'Deja' : 'Lleva', () => { app.cambia((q) => P.equipar(q, datos, def.id)); app.suena('clic'); rehaz(); }, lleva ? '' : 'verde'),
         pend ? boton([ic('est_nuevo', 24), 'Elige forma'], () => formas(def, pend), 'verde crece') : nivel('aliado', def.id))));

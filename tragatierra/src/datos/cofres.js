@@ -18,6 +18,9 @@ export const CORAZON_CADA = 25;                       // viajes entre cofres de 
 export const RECICLAR = [5, 12, 35, 100, 300];
 export const FABRICAR = [40, 100, 280, 900, 3200];
 export const DESCUENTO_CUARTA = 0.25;
+// Recta final de una tanda (quedan pocas piezas a tu alcance): más preferencia, sequía más corta, pieza buscada y fabricar barato.
+export const FINAL = { faltan: 12, preferencia: 0.75, sequia: 10, fabricar: 8, descuento: 0.5 };
+export const HIERRO_ASEGURADO = 8;                    // viaje en que llega el primer cofre de hierro si no ha salido ninguno bueno
 export const SUBIR = [[20, 40, 80], [48, 96, 192], [140, 280, 560], [400, 800, 1600], [1200, 2400, 4800]]; // chatarra a nivel 2, 3 y templado (4)
 export const COPIAS = [1, 1, 2];                      // o bien copias: a nivel 2, 3 y templado
 export const NIVEL_PIEZA = 4;

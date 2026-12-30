@@ -1,12 +1,12 @@
 // Juega todo el bucle (viaje -> pago -> compras) con el motor real e imprime el ritmo.
-//   node tools/economia.mjs [bueno|torpe] [semilla] [-v]   (juega los tres mundos; puede tardar minutos)
+//   node tools/economia.mjs [bueno|normal|torpe] [semilla] [-v]   (juega los tres mundos; puede tardar minutos)
 import datos from '../src/datos/index.js';
 import * as P from '../src/meta/progreso.js';
 import * as B from '../src/meta/botin.js';
 import { statsBase, TECHO_VALOR } from '../src/motor/viaje.js';
 import { juega } from './bot.mjs';
 
-const tipo = process.argv[2] || 'bueno', base = +process.argv[3] || 1, verbo = process.argv.includes('-v');
+const tipo = process.argv[2] || 'normal', base = +process.argv[3] || 1, verbo = process.argv.includes('-v');
 const MENU = 15; // segundos entre viajes
 
 export function simula(tipoBot, semilla, max = 600) {

@@ -1,1 +1,22 @@
-{}
+{
+ "arte_golem": "arte_golem.webp",
+ "arte_reina": "arte_reina.webp",
+ "arte_topo_rey": "arte_topo_rey.webp",
+ "banda_cristal": "banda_cristal.webp",
+ "banda_huerto": "banda_huerto.webp",
+ "banda_panal": "banda_panal.webp",
+ "escena_cueva": "escena_cueva.webp",
+ "icono": "icono.png",
+ "icono_192": "icono_192.png",
+ "madriguera": "madriguera.webp",
+ "plaza": "plaza.webp",
+ "portada": "portada.webp",
+ "silueta_bolo": "silueta_bolo.webp",
+ "silueta_brasa": "silueta_brasa.webp",
+ "silueta_hilda": "silueta_hilda.webp",
+ "silueta_mordi": "silueta_mordi.webp",
+ "silueta_nox": "silueta_nox.webp",
+ "silueta_perla": "silueta_perla.webp",
+ "silueta_tictac": "silueta_tictac.webp",
+ "silueta_zumbo": "silueta_zumbo.webp"
+}

@@ -4,13 +4,14 @@ import { pintaTerreno } from '../arte/mundos.js';
 import { lienzo } from '../arte/materiales.js';
 import { COLS } from '../motor/mundo.js';
 
-const CH = 6, N = 9;
+const CH = 4, N = 13;
 const FLUIDOS = new Set(['vacio', 'gas', 'agua', 'burbuja', 'corriente']);
 
-export function creaTerreno() {
-  let V = null, CP = 0, C = 24, dpr = 1, lleno = [], tDura = -1;
+export function creaTerreno(fija) {
+  let V = null, fondo = null, cielo = null, ox = 0, alto = 1, CP = 0, C = 24, dpr = 1, lleno = [], tDura = -1;
   const trozos = Array.from({ length: N }, () => ({ n: -1, c: null, g: null, x0: 99, x1: -1, y0: 1e9, y1: -1 }));
   const sucias = [];
+  let reloj = 0;
   const solido = (c, r) => r >= 2 && !!lleno[V.g.ver(c, r)];
   const dura = (c, r) => r >= 2 && V.g.ver(c, r) === tDura;
   const estrato = (r) => V.g.estratoDe(r);
@@ -20,16 +21,24 @@ export function creaTerreno() {
     const q = t.g;
     q.setTransform(dpr, 0, 0, dpr, 0, 0);
     q.translate(x0 * C, (y0 - t.n * CH) * C);
-    q.clearRect(0, 0, w * C, h * C);
+    // el fondo va dentro del trozo (opaco): un solo blit por zona de pantalla
+    q.save(); q.setTransform(1, 0, 0, 1, 0, 0);
+    const X = x0 * CP, Y = (y0 - t.n * CH) * CP, W = w * CP, A = h * CP, sy = (t.n * CH * CP) % alto + Y;
+    q.drawImage(fondo, ox + X, sy, W, A, X, Y, W, A);
+    if (cielo && y0 < 2) { const k = 2 * CP - cielo.height; q.drawImage(cielo, ox + X, -k, W, 2 * CP, X, 0, W, 2 * CP); }
+    q.restore();
     op.C = C; op.x0 = x0; op.y0 = y0; op.cols = w; op.filas = h;
     pintaTerreno(q, V.mundo.id, op);
+    // las cosas quietas (gemas, rocas, raíces) también van horneadas
+    q.save(); q.beginPath(); q.rect(0, 0, w * C, h * C); q.clip();
+    for (let r = Math.max(2, y0 - 1); r <= y0 + h; r++) for (let c = Math.max(0, x0 - 1); c <= Math.min(COLS - 1, x0 + w); c++) fija(q, c, r, (c - x0 + 0.5) * C, (r - y0 + 0.5) * C);
+    q.restore();
   }
   function trozo(n) {
     const t = trozos[n % N];
     if (t.n !== n) {
       t.n = n; t.x1 = -1; t.y1 = -1; t.x0 = 99; t.y0 = 1e9;
       V.g.asegurar((n + 1) * CH + 3);
-      t.g.setTransform(1, 0, 0, 1, 0, 0); t.g.clearRect(0, 0, t.c.width, t.c.height);
       pinta(t, 0, n * CH, COLS, CH);
     }
     return t;
@@ -38,15 +47,19 @@ export function creaTerreno() {
   return {
     // los avisos llegan por celda; se agrupan en un rectángulo por trozo
     repinta(c, r) { sucias.push(c, r); },
-    prepara(viaje, vista) {
+    prepara(viaje, vista, f) {
+      fondo = f.fondo; cielo = f.cielo; ox = Math.round(vista.ox * vista.dpr); alto = Math.round(f.alto * vista.dpr);
       V = viaje; C = vista.C; dpr = vista.dpr; sucias.length = 0;
       lleno = V.reg.tipos.map((d) => !FLUIDOS.has(d.id)); tDura = V.reg.ids.dura;
-      if (CP !== vista.CP) for (const t of trozos) { t.c = lienzo(vista.CP * COLS, vista.CP * CH); t.g = t.c.getContext('2d'); }
+      if (CP !== vista.CP) for (const t of trozos) { t.c = lienzo(vista.CP * COLS, vista.CP * CH); t.g = t.c.getContext('2d', { alpha: false }); }
       CP = vista.CP;
       for (const t of trozos) t.n = -1;
     },
     dibuja(g, camY, yc, H) {
-      for (let k = 0; k < sucias.length; k += 2) {
+      // lo mordido se repinta a 25 Hz: repintar en cada fotograma obliga a copiar el trozo entero
+      const ahora = performance.now(), toca = sucias.length && ahora - reloj >= 40;
+      if (toca) reloj = ahora;
+      for (let k = 0; toca && k < sucias.length; k += 2) {
         const c = sucias[k], r = sucias[k + 1];
         for (let y = r - 1; y <= r + 1; y++) {
           if (y < 0) continue;
@@ -56,7 +69,7 @@ export function creaTerreno() {
           t.y0 = Math.min(t.y0, y); t.y1 = Math.max(t.y1, y);
         }
       }
-      sucias.length = 0;
+      if (toca) sucias.length = 0;
       for (const t of trozos) if (t.x1 >= 0) {
         pinta(t, t.x0, t.y0, t.x1 - t.x0 + 1, t.y1 - t.y0 + 1);
         t.x0 = 99; t.x1 = -1; t.y0 = 1e9; t.y1 = -1;

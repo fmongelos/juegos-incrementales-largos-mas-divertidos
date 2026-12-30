@@ -14,7 +14,7 @@ import { CONJUNTOS, PIEZAS, HUECOS, TOPES, bonosSistemas, MASCOTAS } from '../sr
 import { GARANTIA, RAREZAS, TIPOS_COFRE } from '../src/datos/cofres.js';
 import { creaViaje, PASO } from '../src/motor/viaje.js';
 import { creaAzar } from '../src/motor/azar.js';
-import { simula, ruletaMuestra, cofreMuestra } from '../tools/botin.mjs';
+import { simula, ruletaMuestra, cofreMuestra, mideEquipo } from '../tools/botin.mjs';
 
 const memoria = () => { const m = new Map(); return { m, getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)) }; };
 const abierto = (extra = {}) => { const p = P.nuevoPerfil(); p.semilla = 99; p.mundos = { huerto: { record: 500, corazon: true, viajes: 1, guardian: true }, cristal: { record: 500, corazon: true, viajes: 1, guardian: true }, panal: { record: 1, corazon: false, viajes: 1 } }; return Object.assign(p, extra); };
@@ -209,4 +209,31 @@ test('colección simulada: menos del 60 % de repetidas en la primera mitad y nad
   let rep = 0, total = 0;
   for (let s = 1; s <= 60; s++) { const { m } = simula({ viajes: 200, semilla: s }); rep += m.repMitad; total += m.sacadasMitad; assert.equal(m.halladas, 48); }
   assert.ok(rep / total < 0.6, rep / total);
+});
+
+test('ningún conjunto puesto dispara las gemas ni resta (media de los tres mundos, motor real)', () => {
+  for (const c of CONJUNTOS) {
+    const v = ['huerto', 'cristal', 'panal'].reduce((s, mundo) => s + mideEquipo(c.id, { mundo, semillas: 24 }), 0) / 3;
+    assert.ok(v < 14 && v > -6, `${c.id} ${v.toFixed(1)} %`);
+  }
+});
+
+test('el primer cofre de hierro llega como tarde en el viaje 8, una sola vez', () => {
+  const p = P.nuevoPerfil(), r = { mundo: 'huerto', prof: 40, gemas: 1, mineral: 0, cofres: ['madera'], hallazgos: [], huevos: [], estrellas: [], cuenta: {} };
+  for (let i = 1; i <= 20; i++) { P.aplicaViaje(p, datos, r); assert.equal(p.cofres.hierro || 0, i >= 8 ? 1 : 0, 'viaje ' + i); }
+  const q = P.nuevoPerfil(); P.aplicaViaje(q, datos, { ...r, cofres: ['cristal'] });
+  for (let i = 0; i < 12; i++) P.aplicaViaje(q, datos, r);
+  assert.equal(q.cofres.hierro || 0, 0);
+});
+
+test('recta final: pieza buscada a la vista, segura tras 10 viajes y a mitad de precio al fabricar', () => {
+  const p = abierto({ piezas: todas() });
+  for (const id of ['cerero-linterna', 'topo-dientes', 'raiz-coraza']) delete p.piezas[id];
+  assert.ok(B.fijarObjetivo(p, 'raiz-coraza').ok); assert.ok(!B.fijarObjetivo(p, 'topo-coraza').ok);
+  p.botin.sinNueva = 10; assert.equal(B.objetivo(p).seguroEn, 0);
+  assert.equal(B.costeFabricar(p, 'raiz-coraza').chatarra, 140);
+  p.cofres = { madera: 1 };
+  assert.equal(B.abrirCofre(p).piezas[0].id, 'raiz-coraza');
+  assert.ok(B.objetivo(p) && B.objetivo(p).id !== 'raiz-coraza');
+  assert.ok(deserializa(serializa(p)));
 });

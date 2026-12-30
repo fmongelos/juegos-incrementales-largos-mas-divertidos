@@ -34,7 +34,7 @@ function bueno(V, ciego) {
       if (!ciego && !(miel && r < J.y)) {
         // cristal: apuntar a la veta grande. miel: merece la pena con poca energía o con abejas detrás
         if (CRISTAL.test(id)) v += veta(nombre, c, r, id, new Set()) ** 2 * 0.04;
-        if (miel) v += g.hp[g.idx(c, r)] > 0 ? (J.e < J.emax * 0.6 ? 7 : 2) : 0;
+        if (miel) v += g.hp[g.idx(c, r)] > 0 ? (J.e < J.emax * 0.5 ? 3 : 1.2) : 0;
         if (miel && V.ents.some((e) => e.tipo === 'abeja' && !e.pegada && Math.abs(e.y - J.y) < 9)) v += 3;
       } else if (CRISTAL.test(id) || miel) v = CRISTAL.test(id) ? v : 0;
       if (v <= 0.3) continue;
@@ -62,7 +62,10 @@ export function creaBot(tipo, semilla = 1, ciego = false) {
     n++;
     if (tipo === 'nada') { if (V.fase === 'listo') { V.apunta(J.x, J.y + 4); } V.suelta(); return; }
     if (tipo === 'quieto') { V.apunta(J.x, J.y + 4); return; }
-    if (tipo === 'bueno') {
+    if (tipo === 'normal') {   // reacciona a ~0,35 s, con la puntería algo suelta y alguna distracción
+      if (n % 21 === 1) { meta = bueno(V, ciego).map((v) => v + azar.entre(-1.2, 1.2)); if (!V.guardian && azar() < 0.12) meta = [azar.entre(1, 14), J.y + azar.entre(1, 7)]; V.mueveDedo(); }
+      if (V.carga >= 1 && azar() < 0.05) V.usaHabilidad();
+    } else if (tipo === 'bueno') {
       if (n % 9 === 1) { meta = bueno(V, ciego); V.mueveDedo(); }
       if (V.carga >= 1 && (!V.guardian || V.cfg.personaje.id !== 'mordi' || Math.hypot(V.guardian.x - J.x, V.guardian.y - J.y) < 9)) V.usaHabilidad();
     } else { // torpe: reacciona tarde, va sin plan y a veces levanta el dedo
@@ -116,7 +119,7 @@ if (import.meta.url === `file://${process.argv[1]}` && process.argv[2] === 'regl
   const { default: datos } = await import('../src/datos/index.js');
   const { nuevoPerfil, configViaje } = await import('../src/meta/progreso.js');
   const N = +process.argv[2] || 10;
-  for (const tipo of ['bueno', 'torpe', 'quieto', 'nada']) {
+  for (const tipo of ['bueno', 'normal', 'torpe', 'quieto', 'nada']) {
     const t = { prof: 0, gemas: 0, dur: 0, mineral: 0, comido: 0, aliado: 0, muta: 0, golpes: 0 };
     for (let i = 1; i <= N; i++) {
       const p = nuevoPerfil(); p.aliados.miga = { nivel: 1, formas: {} }; p.equipo = ['miga']; p.huevos = [];

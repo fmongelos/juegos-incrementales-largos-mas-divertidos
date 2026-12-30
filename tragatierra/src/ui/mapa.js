@@ -4,6 +4,11 @@ import { planeta, ORDEN_MUNDOS } from './dibujos.js';
 import { MUNDOS as ARTE } from '../arte/mundos.js';
 import { GUARDIANES } from '../arte/criaturas-mundo.js';
 import * as P from '../meta/progreso.js';
+import { imagen, alCargar } from '../arte/imagenes.js';
+
+let repite = null;
+alCargar((id) => { if (id.startsWith('banda_')) repite?.(); });
+const banda = (b, id) => { const img = imagen('banda_' + id); if (img) { b.classList.add('pintada'); b.style.setProperty('--banda', `url(${img.src})`); } };
 
 const REGLAS = { huerto: 'Raíces que te lanzan', cristal: 'Cristales que resuenan', panal: 'La miel frena y alimenta', mar: 'El agua sigue tus túneles', fragua: 'El calor te acelera', reloj: 'Llaves y engranajes', luna: 'Poca gravedad', bostezo: 'Tu luz es tu energía' };
 
@@ -38,15 +43,16 @@ export function monta(raiz, app) {
         const m = datos.MUNDOS.find((x) => x.id === id), abierto = m && P.mundoAbierto(p, datos, id), rm = p.mundos[id], [t, av] = abierto ? [] : falta(m);
         const b = boton([
           pic(72, 72, (g, w, h, s) => planeta(g, 36, 36, 26, s, id, { despierto: rm?.corazon, bloqueado: !abierto }), { vivo: abierto }),
-          el('div', { class: 'datos' }, el('strong', {}, `${i + 1}. ${ARTE[id].nombre}`), el('small', {}, REGLAS[id]),
-            abierto ? el('small', {}, rm?.corazon ? 'Corazón despierto' : `Récord ${rm?.record || 0}/${m.profundo} m`) : candado(t, av)),
+          el('div', { class: 'datos' }, el('strong', {}, `${i + 1}. ${ARTE[id].nombre}`),
+            abierto ? el('small', { class: 'una' }, rm?.corazon ? 'Corazón despierto' : `Récord ${rm?.record || 0} de ${m.profundo} m`) : candado(m ? t : 'Próxima entrega', av)),
           p.mundo === id ? ic('est_hecho', 30, 'Elegido') : null,
         ], () => detalle(id), 'tarjeta planeta ' + (p.mundo === id ? 'oro' : abierto ? '' : 'apag'));
+        banda(b, id);
         b.style.marginLeft = i % 2 ? '18px' : '0'; b.style.width = 'calc(100% - 18px)';
         return b;
       }),
       el('div', { class: 'tarjeta magenta' }, ic('estrellafugaz', 48), el('div', { class: 'datos' }, el('strong', {}, 'Universo sin fin'), el('small', {}, 'Planetas sin límite al despertar los ocho corazones'), barra(Object.values(p.mundos).filter((m) => m.corazon).length / 8, `${Object.values(p.mundos).filter((m) => m.corazon).length}/8`))),
     ],
   });
-  if (!raiz.dataset.visto) cuerpo.scrollTop = 0;
+  repite = () => { if (cuerpo.isConnected) monta(raiz, app); };
 }

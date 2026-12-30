@@ -59,7 +59,7 @@ export function monta(raiz, app) {
     cuerpo: hijos,
     pestanas: el('div', { class: 'pestanas', role: 'tablist' }, datos.RAMAS.map((r) => {
       const n = todos.filter((a) => a.rama === r && a.estado === 'comprable').length;
-      return el('button', { type: 'button', role: 'tab', 'aria-selected': String(r === rama), onclick: () => { rama = r; raiz.dataset.pantalla = ''; monta(raiz, app); } }, ic(RAMA_DE[r], 30), el('span', {}, r + (n ? ` ·${n}` : '')));
+      return el('button', { type: 'button', role: 'tab', 'aria-selected': String(r === rama), onclick: () => { rama = r; raiz.dataset.pantalla = ''; monta(raiz, app); } }, ic(RAMA_DE[r], 30), el('span', {}, r), n ? el('b', { class: 'cuantas' }, n) : null);
     })),
   });
 }

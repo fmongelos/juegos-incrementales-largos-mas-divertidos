@@ -92,7 +92,7 @@ const reina = {
 };
 
 export default {
-  id: 'panal', nombre: 'El Panal', profundo: 540, bifurca: true, premioCorazon: 30000, requiere: { corazon: 'cristal' },
+  id: 'panal', nombre: 'El Panal', despierta: 38, profundo: 540, bifurca: true, premioCorazon: 30000, requiere: { corazon: 'cristal' },
   lema: 'La miel frena, alimenta y atrapa', musica: 'panal',
   mineral: { id: 'jalea', nombre: 'Jalea', color: '#ff7ad0' },
   hallazgos: ['abeja de latón', 'cuchara de miel', 'corona diminuta'],
@@ -110,14 +110,17 @@ export default {
   enemigos: [abeja],
   guardian: reina,
   regla: {
+    alGema(ctx, yo, c, r, base) { if (ctx.V.azucar > 0) ctx.gana(base, c, r, '#ffd23a'); },     // con azúcar en el cuerpo, cada gema paga doble
     alRomper(ctx, yo, c, r, id) { if (id === 'cera') (ctx.V.ceras ||= []).push({ c, r, t: ctx.V.t + 5 }); },
     porPaso(ctx, yo, dt) {
       const J = ctx.J, c = Math.floor(J.x), r = Math.floor(J.y), V = ctx.V;
       if (ctx.leer(c, r) === 'miel') {
-        if (J.furia <= 0 && !ctx.st.sinMiel) ctx.acelera(0.55);
+        if (J.furia <= 0 && !ctx.st.sinMiel) ctx.acelera(0.75);
+        V.azucar = 2.5;               // al salir de la miel: subidón de azúcar
         const i = V.g.idx(c, r);
-        if (V.g.hp[i] > 0) { V.g.hp[i] = 0; ctx.energia(1.1 * (ctx.st.mielAlimenta || 1)); ctx.cuenta('miel'); ctx.emite('miel', c, r); if (V.cuenta.miel % 4 === 1) ctx.texto(J.x, J.y - 1.4, '+miel', '#8dffb0', 19); }
+        if (V.g.hp[i] > 0) { V.g.hp[i] = 0; ctx.energia(1.6 * (ctx.st.mielAlimenta || 1)); ctx.gana(14, c, r, '#ffd23a'); ctx.cuenta('miel'); ctx.emite('miel', c, r); if (V.cuenta.miel % 4 === 1) ctx.texto(J.x, J.y - 1.4, '+miel', '#8dffb0', 19); }
       }
+      else if (V.azucar > 0) { V.azucar -= dt; ctx.acelera(1.3); }
       // la cera se cierra detrás
       const l = V.ceras;
       if (l) while (l.length && l[0].t <= V.t) {
