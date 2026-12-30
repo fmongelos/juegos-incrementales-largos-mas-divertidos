@@ -104,6 +104,28 @@ def limpia(a, minimo=0.06):
     cerca = crece(buenas[etiqueta].astype(float), 3) > 0.5  # conserva su borde suave
     return np.where(cerca & (a > 0.08), a, 0)
 
+def borde_limpio(color, alfa, linea):
+    """Canto firme: fuera la franja verdosa (1 px de la fuente), sin agujeritos y con la línea ciruela seguida."""
+    solido = np.clip((alfa - 0.4) / 0.35, 0, 1)
+    solido = crece(crece(solido, 3), -3) * np.maximum(solido, crece(solido, -2))  # cierra motas
+    solido = limpia(solido, 0.004)
+    m = crece(solido, -2)
+    m = np.asarray(Image.fromarray((m * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(0.8)), float) / 255
+    canto = (crece(m, -8) < 0.5)[..., None]
+    verde = np.minimum(color[..., 1], np.maximum(color[..., 0], color[..., 2]))
+    color = np.where(canto, np.dstack([color[..., 0], verde, color[..., 2]]), color)
+    return contorno(color, m, linea, 5), m
+
+# el contorno de la llama, calcado de la pintura sobre una ampliación x8 (z = v/4 + (190, 30))
+LLAMA = [(320, 146), (290, 175), (262, 215), (246, 260), (255, 295), (272, 330), (275, 365), (262, 395), (232, 422), (214, 430), (207, 392), (186, 420), (158, 465), (138, 510), (133, 570), (146, 632), (180, 675), (230, 708), (290, 728), (345, 722), (422, 694), (468, 657), (498, 612), (513, 560), (508, 510), (488, 468), (463, 438), (452, 484), (431, 499), (411, 485), (402, 442), (418, 420), (431, 390), (424, 348), (402, 313), (362, 282), (322, 258), (303, 232), (303, 188)]
+GOTAS = [[(415, 92), (428, 130), (426, 195), (412, 214), (385, 180), (380, 140), (392, 108)], [(158, 290), (176, 312), (170, 355), (150, 385), (132, 375), (135, 338)], [(492, 345), (515, 368), (518, 405), (500, 412), (485, 385)]]
+COLA = [(328, 510), (300, 528), (276, 575), (272, 625), (290, 672), (328, 732), (348, 782), (340, 850), (420, 920), (525, 920), (502, 820), (452, 720), (402, 662), (358, 592), (336, 540)]
+def llama(tam, pol):
+    """(máscara de la llama entera, máscara del fuego sin la punta de la cola)"""
+    z = lambda pts: pol([(x / 4 + 190, y / 4 + 30) for x, y in pts])
+    m = mascara(tam, [z(LLAMA)] + [z(g) for g in GOTAS])
+    return m, m * (1 - mascara(tam, [z(COLA)]))
+
 def pieza(rgb, alfa, m=None):
     a = alfa if m is None else alfa * m
     return Image.fromarray(np.dstack([np.clip(rgb, 0, 255), np.clip(a, 0, 1) * 255]).astype(np.uint8), "RGBA")
@@ -208,15 +230,15 @@ CONFIG = {
     "brasa": dict(o=(670, 270), caja=[10, 20, 330, 385], centro=(125, 245), alto=116, mira=-1,
         rampas={"cuerpo": ("#3d0810", "#ea5f1e", "#ffc23a")},
         zonas=[("cuerpo", [(0, 0), (340, 0), (340, 390), (0, 390)])],
-        intacto=[(48, 237, 11, 17), (138, 242, 20, 22)], fuego=[(205, 40), (330, 40), (330, 170), (300, 205), (262, 165), (240, 215), (210, 190)],
+        intacto=[(48, 237, 11, 17), (138, 242, 20, 22)], llama=True,
         boca=(72, 278, 18), ojos=[(48, 237, 13, 20), (138, 242, 22, 25)],
-        partes={"llama": [(205, 30), (330, 30), (330, 180), (295, 200), (268, 165), (245, 215), (208, 195)]}),
+        partes={}),
     "tictac": dict(o=(670, 270), caja=[370, 35, 635, 400], centro=(500, 190), alto=124, mira=0,
         rampas={"cuerpo": ("#3b1e06", "#d0942c", "#ffe49a"), "metal": ("#232038", "#8f96bd", "#e8ecff")},
         zonas=[("cuerpo", [(370, 30), (640, 30), (640, 405), (370, 405)]),
                ("metal", [(372, 250), (432, 250), (432, 345), (372, 345)]), ("metal", [(566, 250), (632, 250), (632, 345), (566, 345)]),
                ("metal", [(428, 335), (575, 335), (575, 395), (428, 395)])],
-        intacto=[(443, 173, 18, 19), (517, 173, 18, 19)], boca=(481, 212, 0), ojos=[(443, 173, 19, 20), (517, 173, 19, 20)],
+        intacto=[(443, 173, 18, 19), (517, 173, 18, 19)], boca=(481, 214, 13), ojos=[(443, 173, 19, 20), (517, 173, 19, 20)],
         partes={"llave": [(440, 35), (565, 35), (565, 92), (520, 100), (520, 118), (488, 118), (488, 100), (440, 92)]}),
     "nox": dict(o=(670, 270), caja=[660, 70, 1000, 385], centro=(825, 215), alto=108, mira=0,
         rampas={"ala": None, "cuerpo": ("#170c3e", "#6a55cc", "#b9a8ff"), "cuello": ("#1d1150", "#a795ee", "#f4efff")},
@@ -292,19 +314,24 @@ def figura(ident, cfg, fuente, todo):
             w = (np.asarray(zm, float) / 255)[..., None]
             color = color * (1 - w) + pintado[n] * w
     keep = mascara(tam, elipses=[elip(e) for e in cfg.get("intacto", [])])
-    if cfg.get("fuego"):  # la llama y su resplandor son los de la pintura
-        calido = np.clip((rgb[..., 0] - 120) / 60, 0, 1) * np.clip((rgb[..., 0] - rgb[..., 2] - 40) / 60, 0, 1)
-        keep = np.maximum(keep, mascara(tam, [pol(cfg["fuego"])]) * np.maximum(calido, (alfa < 0.9)))
+    fuego = llama(tam, pol) if cfg.get("llama") else None
+    if fuego:  # la llama es la de la pintura
+        keep = np.maximum(keep, fuego[1])
     color = color * (1 - keep[..., None]) + rgb * keep[..., None]
+    if fuego:
+        alfa = alfa * (1 - crece(fuego[1], 9) * (1 - fuego[0]))  # fuera el resplandor teñido del verde
+        alfa = np.maximum(alfa, fuego[0])
+        fuego = (contorno(color, fuego[1], "#a8400c", 4), fuego[0])
+        alfa = alfa * (1 - fuego[1])
+    color, alfa = borde_limpio(color, alfa, cfg["rampas"]["cuerpo" if "cuerpo" in cfg["rampas"] else "cabeza"][0] if cfg.get("rampas") else "#24102e")
     partes, resto = {}, alfa.copy()
     for nom, pts in cfg["partes"].items():
         m = mascara(tam, [pol(pts)])
-        if nom == "llama":
-            brillo = (rgb @ np.array([0.3, 0.59, 0.11]) > 112) & (rgb[..., 0] > 170)
-            m = m * np.maximum(crece(brillo.astype(float), 3), (alfa < 0.9))
-        partes[nom] = recorta(pieza(color, alfa * m if nom == "llama" else limpia(alfa * m)), (0, 0))
+        partes[nom] = recorta(pieza(color, limpia(alfa * m)), (0, 0))
         if nom not in cfg.get("queda", ()):
             resto = resto * (1 - (crece(m, -3) > 0.5))  # queda una pestaña bajo la pieza para que no se abra hueco
+    if fuego:
+        partes["llama"] = recorta(pieza(*fuego), (0, 0))
     partes["cuerpo"] = recorta(pieza(color, limpia(resto)), (0, 0))
     # medidas en píxeles del atlas, relativas al centro
     cx, cy = loc(*cfg["centro"])

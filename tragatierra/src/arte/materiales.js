@@ -281,3 +281,25 @@ export function barra(g, x, y, w, h, v, color = '#35d977', o = {}) {
   }
   g.restore();
 }
+
+let grano = null;
+/** Acabado de pintura sobre un lienzo ya dibujado: luz suave desde arriba a la izquierda, grano y contorno ciruela seguido. */
+export function acabadoPintado(c, grosor) {
+  const w = c.width, h = c.height, q = c.getContext('2d');
+  if (!grano) {
+    grano = lienzo(96, 96); const u = grano.getContext('2d'), d = u.createImageData(96, 96);
+    let s = 7; for (let i = 0; i < d.data.length; i += 4) { s = (s * 16807) % 2147483647; const v = s & 255; d.data[i] = d.data[i + 1] = d.data[i + 2] = v > 127 ? 255 : 40; d.data[i + 3] = Math.abs(v - 128) * 0.28; }
+    u.putImageData(d, 0, 0);
+  }
+  q.save(); q.setTransform(1, 0, 0, 1, 0, 0); q.globalCompositeOperation = 'source-atop';
+  const gr = q.createLinearGradient(w * 0.25, h * 0.2, w * 0.75, h * 0.82); gr.addColorStop(0, 'rgba(255,240,200,.3)'); gr.addColorStop(0.45, 'rgba(255,240,200,0)'); gr.addColorStop(1, 'rgba(60,14,70,.34)');
+  q.fillStyle = gr; q.fillRect(0, 0, w, h);
+  q.fillStyle = q.createPattern(grano, 'repeat'); q.fillRect(0, 0, w, h);
+  const s = lienzo(w, h), u = s.getContext('2d'); u.drawImage(c, 0, 0);
+  const d = u.getImageData(0, 0, w, h), p = d.data;
+  for (let i = 0; i < p.length; i += 4) { p[i] = 42; p[i + 1] = 12; p[i + 2] = 48; p[i + 3] = p[i + 3] > 170 ? 255 : 0; } // los halos no llevan línea
+  u.putImageData(d, 0, 0);
+  q.globalCompositeOperation = 'destination-over';
+  for (let i = 0; i < 12; i++) q.drawImage(s, Math.cos((i / 12) * TAU) * grosor, Math.sin((i / 12) * TAU) * grosor);
+  q.restore();
+}

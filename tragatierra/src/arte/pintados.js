@@ -2,7 +2,7 @@
 // personajes.js dibuja la versión por código.
 import { RECORTES } from './recortes-datos.js';
 import { imagen } from './imagenes.js';
-import { TAU, TINTA, disco, linea, halo, pElipse } from './materiales.js';
+import { TAU, TINTA, mezcla, disco, linea, halo, pElipse } from './materiales.js';
 
 const sen = Math.sin, cos = Math.cos, abs = Math.abs, max = Math.max, min = Math.min;
 const entre = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -55,15 +55,18 @@ function parpado(g, x, y, rx, ry, piel, lin, como, lado) {
 function cejas(g, ojos, lin) {
   ojos.forEach(([x, y, rx, ry], i) => { const l = i ? -1 : 1; linea(g, [x - rx * l, y - ry * 1.45, x + rx * 0.8 * l, y - ry * 0.95], lin, max(4, rx * 0.34)); });
 }
-/** Boca oscura pintada que aparece al morder: contorno, fondo, lengua y dos colmillos. */
+/** Bocado: boca grande con lengua y dientes, a la manera de la pintura. w = medio ancho; el labio queda en y. */
 function mordisco(g, x, y, w, ab, lin) {
   if (w <= 0 || ab < 0.2) return;
-  const h = w * ab * 1.7, p = new Path2D();
-  p.moveTo(x - w, y - h * 0.18); p.quadraticCurveTo(x, y + h * 0.1, x + w, y - h * 0.18); p.bezierCurveTo(x + w * 0.85, y + h, x - w * 0.85, y + h, x - w, y - h * 0.18); p.closePath();
-  g.lineJoin = 'round'; g.strokeStyle = lin; g.lineWidth = w * 0.3; g.stroke(p); g.fillStyle = '#4e0c28'; g.fill(p);
-  g.save(); g.clip(p); disco(g, x + w * 0.1, y + h * 0.86, w * 0.55, '#e8566e'); disco(g, x - w * 0.12, y + h * 0.82, w * 0.26, '#f7808c');
-  g.fillStyle = '#fff6e8';
-  for (const l of [-1, 1]) { g.beginPath(); g.moveTo(x + l * w * 0.66, y - h * 0.2); g.lineTo(x + l * w * 0.5, y + h * 0.3); g.lineTo(x + l * w * 0.32, y - h * 0.06); g.fill(); }
+  const h = w * (0.45 + ab * 1.05), p = new Path2D();
+  p.moveTo(x - w, y - h * 0.08); p.bezierCurveTo(x - w * 0.45, y + h * 0.12, x + w * 0.45, y + h * 0.12, x + w, y - h * 0.08);
+  p.bezierCurveTo(x + w * 1.02, y + h * 0.62, x + w * 0.5, y + h, x, y + h); p.bezierCurveTo(x - w * 0.5, y + h, x - w * 1.02, y + h * 0.62, x - w, y - h * 0.08); p.closePath();
+  g.lineJoin = 'round'; g.strokeStyle = lin; g.lineWidth = w * 0.22; g.stroke(p); g.fillStyle = '#4a0a24'; g.fill(p);
+  g.save(); g.clip(p);
+  disco(g, x, y + h * 1.12, w * 0.78, '#e0486a'); disco(g, x - w * 0.14, y + h * 1.04, w * 0.42, '#f57488');
+  linea(g, [x, y + h * 0.56, x, y + h * 0.92], '#c23658', w * 0.08);
+  const diente = (cx, cy, an, al) => { g.beginPath(); g.moveTo(x + cx - an, y + cy); g.quadraticCurveTo(x + cx, y + cy + al * 1.5, x + cx + an, y + cy); g.closePath(); g.fillStyle = '#fff7ea'; g.fill(); g.strokeStyle = 'rgba(74,10,36,.55)'; g.lineWidth = w * 0.05; g.stroke(); };
+  for (const l of [-1, 1]) { diente(l * w * 0.55, -h * 0.06, w * 0.2, h * 0.3); diente(l * w * 0.16, h * 0.06, w * 0.15, h * 0.17); diente(l * w * 0.42, h * 0.94, w * 0.14, -h * 0.2); }
   g.restore();
 }
 
@@ -81,14 +84,19 @@ function figura(g, img, id, d, s) {
   en(g, 0, base, 0, 1 - v * k * 0.7, 1 + v * k, () => { // respira y se aplasta apoyado en los pies
     const P = d.partes;
     if (id === 'zumbo' && P.ala) { g.globalAlpha *= 0.55; en(g, P.ala[4] + P.ala[2] * 0.2, P.ala[5] + P.ala[3] * 0.9, (s.f % 2 ? -0.42 : 0.2), 1, 1, () => pieza(g, img, d, 'ala')); g.globalAlpha /= 0.55; }
-    if (id === 'nox') for (const [n, l] of [['alaI', 1], ['alaD', 0]]) { const a = P[n]; en(g, a[4] + a[2] * l, a[5] + a[3] * 0.45, 0, 1 - abs(sen(fase)) * 0.2, 1, () => pieza(g, img, d, n)); }
+    const ar = s.arrastre || 0;
+    if (id === 'nox') for (const [n, l] of [['alaI', 1], ['alaD', 0]]) { const a = P[n]; en(g, a[4] + a[2] * l, a[5] + a[3] * 0.45, (l ? 1 : -1) * ar * 0.3, 1 - abs(sen(fase)) * 0.2, 1, () => pieza(g, img, d, n)); }
     if (P.llave) { const a = P.llave; en(g, a[4] + a[2] / 2, a[5], 0, max(0.18, abs(cos(fase / 2))), 1, () => pieza(g, img, d, 'llave')); }
-    pieza(g, img, d, 'cuerpo');
-    if (P.llama) { const a = P.llama; en(g, a[4] + a[2] / 2, a[5] + a[3], v * 0.07, 1 - v * 0.07, 1 + sen(fase * 2) * 0.1, () => pieza(g, img, d, 'llama')); }
+    if (s.paso) en(g, cx + cw / 2, cy + ch * 0.45, sen(fase) * 0.075, 1 + cos(fase * 2) * 0.02, 1 - cos(fase * 2) * 0.02, () => pieza(g, img, d, 'cuerpo')); // pataleo: contoneo entero, sin cortes
+    else pieza(g, img, d, 'cuerpo');
+    if (P.llama) { const a = P.llama; if (!s.sinLuz) halo(g, a[4] + a[2] / 2, a[5] + a[3] * 0.6, a[2] * 0.85, '#ff9a2a', 0.55); en(g, a[4] + a[2] / 2, a[5] + a[3], v * 0.07 - ar * 0.45, 1 - v * 0.07, 1 + sen(fase * 2) * 0.1, () => pieza(g, img, d, 'llama')); }
     const lin = d.linea;
     if (s.parp || s.e === 'feliz' || s.e === 'dolor') d.ojos.forEach(([x, y, rx, ry, piel], i) => parpado(g, x, y, rx, ry, piel, lin, s.e === 'feliz' || s.e === 'dolor' ? s.e : 'cierra', i ? -1 : 1));
     if (s.e === 'furia') cejas(g, d.ojos, lin);
-    mordisco(g, d.boca[0], d.boca[1], d.boca[2], s.ab, lin);
+    if (s.ab > 0) {
+      const [a, b] = d.ojos, sep = b ? abs(b[0] - a[0]) : d.boca[2] * 4, w = min(d.boca[2] * 2.3, sep * 0.52), ojoAbajo = (a[1] + a[3] + (b || a)[1] + (b || a)[3]) / 2;
+      mordisco(g, d.boca[0], max(d.boca[1] - w * 0.3, ojoAbajo - w * 0.12), w, s.ab, lin);
+    }
   });
 }
 
@@ -115,11 +123,16 @@ function cabezaMordi(g, img, d, s) {
   });
   if (s.e === 'furia') cejas(g, d.ojos, lin);
 }
-function anilloMordi(g, img, d, r, paso) { // anillo: la misma cabeza pintada, más pequeña, con barriga, luz y patitas
-  const pie = d.partes.pie;
-  if (pie) for (const l of [-1, 1]) g.drawImage(img, pie[0], pie[1], pie[2], pie[3], l * r * 0.52 - r * 0.26, r * 0.62 + l * paso, r * 0.52, r * 0.52 * (pie[3] / pie[2]));
+function anilloMordi(g, img, d, r, paso, pies = true, col = '') { // anillo: la cabeza pintada en pequeño, con barriga clara y dos patitas como en el icono
+  const piel = col && col !== PROPIO.mordi ? col : '#ea6496';
+  if (pies) for (const l of [-1, 1]) {
+    const x = l * r * 0.42, y = r * 0.8 + l * paso * 0.6, pata = pElipse(x, y + r * 0.14, r * 0.19, r * 0.27);
+    g.strokeStyle = d.linea; g.lineWidth = r * 0.17; g.stroke(pata); g.fillStyle = piel; g.fill(pata); disco(g, x - r * 0.04, y + r * 0.1, r * 0.08, mezcla(piel, '#ffffff', 0.3));
+  }
   g.save(); g.scale(r / d.r, r / d.r); pieza(g, img, d, 'cabeza'); g.restore();
-  g.save(); g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(255,206,222,.55)'; g.fill(pElipse(0, r * 0.92, r * 0.95, r * 0.55)); g.restore();
+  g.save(); g.clip(pElipse(0, 0, r * 0.88, r * 0.86));
+  const panza = pElipse(0, r * 1.1, r * 1.12, r * 0.66); g.fillStyle = mezcla(piel, '#ffd9e0', 0.42); g.fill(panza); g.strokeStyle = mezcla(piel, d.linea, 0.3); g.lineWidth = r * 0.07; g.stroke(panza);
+  g.restore();
   const pt = d.partes.punto;
   if (pt) g.drawImage(img, pt[0], pt[1], pt[2], pt[3], r * 0.3, -r * 0.66, r * 0.34, r * 0.34 * (pt[3] / pt[2]));
 }
@@ -147,12 +160,18 @@ export function pintaJuego(g, img, H, p, k) {
   const { id, t, e } = p, d = RECORTES[id], col = p.color || '';
   const boca = Math.round(p.ab * (id === 'mordi' ? 2 : 4)) / (id === 'mordi' ? 2 : 4), parp = (t % 3.4) > 3.24 && e !== 'furia';
   if (id !== 'mordi') {
-    // nunca cabeza abajo: se voltea según el rumbo y se inclina un poco
-    const lado = p.dx > 0.3 ? 1 : p.dx < -0.3 ? -1 : d.mira, volteo = d.mira && lado !== d.mira ? -1 : 1;
-    const inclina = Math.round(entre(p.dx, -1, 1)) * 0.09, f = ((t * (id === 'zumbo' || id === 'nox' ? 14 : p.vel > 0.5 ? 11 : 6)) | 0) % 6;
-    const [x, y, w, h] = cajaDe(d), m = max(abs(x), abs(x + w));
-    H.capa(g, k, `pj|${id}${col}|${f}|${volteo}|${inclina}|${e}|${parp ? 1 : 0}|${boca}|${conTinta(e, t)}`, -m, y, m * 2, h, 0, 0, (q) => {
-      q.save(); q.rotate(inclina); q.scale(volteo * d.escala, d.escala); figura(q, img, id, d, { f, e, parp, ab: e === 'muerde' || e === 'furia' || e === 'habilidad' ? boca : 0 }); q.restore();
+    // nunca cabeza abajo: se voltea según el rumbo, se inclina hasta 35° y se lanza a cada bocado
+    const lado = p.dx > 0.3 ? 1 : p.dx < -0.3 ? -1 : d.mira || 1, volteo = d.mira && lado !== d.mira ? -1 : 1;
+    const va = p.vel > 0.15, qx = Math.round(entre(p.dx, -1, 1) * 2) / 2, qy = Math.round(entre(p.dy, -1, 1) * 3) / 3;
+    const inclina = va ? lado * (qy * 0.55 + abs(qx) * 0.1) : 0, f = [0, 1, 3, 4][((t * (id === 'zumbo' || id === 'nox' ? 12 : va ? 9 : 4)) | 0) % 4];
+    const ab = e === 'muerde' || e === 'furia' || e === 'habilidad' ? (p.ab > 0.66 ? 1 : p.ab > 0.25 ? 0.6 : 0) : 0, lanza = va ? 2 + ab * 9 : ab * 4;
+    const rumbo = Math.atan2(qy, qx), estira = va ? 0.06 + ab * 0.06 : 0;
+    const [x, y, w, h] = cajaDe(d), R = [[x, y], [x + w, y], [x, y + h], [x + w, y + h]].map(([a, b]) => [a * cos(inclina) - b * sen(inclina), a * sen(inclina) + b * cos(inclina)]);
+    const m = max(...R.map((r) => abs(r[0]))) * (1 + estira), arr = min(...R.map((r) => r[1])) * (1 + estira), aba = max(...R.map((r) => r[1])) * (1 + estira);
+    H.capa(g, k, `pj|${id}${col}|${f}|${volteo}|${inclina.toFixed(2)}|${va ? rumbo.toFixed(2) : ''}|${e}|${parp ? 1 : 0}|${ab}|${conTinta(e, t)}`, -m, arr, m * 2, aba - arr, p.dx * lanza, p.dy * lanza, (q) => {
+      q.save();
+      if (estira) { q.rotate(rumbo); q.scale(1 + estira, 1 - estira * 0.6); q.rotate(-rumbo); }
+      q.rotate(inclina); q.scale(volteo * d.escala, d.escala); figura(q, img, id, d, { f, e, parp, ab, paso: va, arrastre: va ? qy * lado * volteo : 0 }); q.restore();
       tinta(q, e, t);
     });
     return;
@@ -161,9 +180,10 @@ export function pintaJuego(g, img, H, p, k) {
   H.ruta(p);
   const meneo = 3 + p.vel * 5, R = [28, 25, 22, 19, 16], D = [33, 54, 72, 88, 102];
   for (let i = 3; i >= 0; i--) { const [x, y] = H.punto(116 + i * 11, meneo * 1.6, t); H.capa(g, k, `pjc|${i}${col}`, -30, -30, 60, 60, x, y, (q) => cuentaMordi(q, img, d, i)); }
+  const pies = abs(p.dy) < 0.7; // bajando en vertical no se ven
   for (let i = 4; i >= 0; i--) {
     const [x, y] = H.punto(D[i], meneo, t), f = (((t * (p.vel > 0.5 ? 9 : 5)) | 0) + i) % 4, r = R[i];
-    H.capa(g, k, `pja|${i}${col}|${f}|${conTinta(e, t)}`, -36, -36, 72, 80, x, y, (q) => { const paso = sen((f * TAU) / 4) * 3, alto = sen((f * TAU) / 4) * 0.05; q.scale(1 - alto, 1 + alto); anilloMordi(q, img, d, r, paso); tinta(q, e, t); });
+    H.capa(g, k, `pja|${i}${col}|${pies ? 1 : 0}|${f}|${conTinta(e, t)}`, -36, -36, 72, 80, x, y, (q) => { const paso = sen((f * TAU) / 4) * 3, alto = sen((f * TAU) / 4) * 0.05; q.scale(1 - alto, 1 + alto); anilloMordi(q, img, d, r, paso, pies, col); tinta(q, e, t); });
   }
   const volteo = p.dx > 0.3 ? -1 : 1, inclina = Math.round(entre(p.dx, -1, 1)) * 0.11 + (p.dy < -0.6 ? -0.08 : 0);
   const gx = entre(Math.round(p.mx * 1.4), -1, 1), gy = entre(Math.round(p.my * 1.4), -1, 1), f = (((t * 3) | 0) % 4) * 1.5;

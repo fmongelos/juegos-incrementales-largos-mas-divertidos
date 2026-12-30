@@ -1,5 +1,5 @@
 // Los 12 aliados, sus formas de nivel 5 y 10, y los huevos de cada mundo.
-import { trazo, TAU, TINTA, mezcla, alfa, pieza, destello, disco, linea, halo, sombraSuave, sprite, estampa, pCirculo, pElipse, pPoli, pBlando, estrella } from './materiales.js';
+import { trazo, TAU, TINTA, mezcla, alfa, pieza, destello, disco, linea, halo, sombraSuave, sprite, estampa, pCirculo, pElipse, pPoli, pBlando, estrella , acabadoPintado, escala } from './materiales.js';
 import { ojo, personaje, volumen } from './personajes.js';
 
 const sen = Math.sin, cos = Math.cos, abs = Math.abs, NADA = {};
@@ -135,11 +135,14 @@ function formasDe(A, formas) {
  * formas: ids de evolución (p. ej. {5:'miga-grandota',10:'miga-taladro'}).
  */
 export function aliado(g, x, y, tam, t, o = NADA) {
-  if (tam > 64) return pintaAliado(g, x, y, tam, t, o);
-  // a tamaño de juego: fotogramas cacheados (8 por ciclo, 8 direcciones)
+  // fotogramas cacheados (8 por ciclo, 8 direcciones), con el acabado de las pinturas
   const k = Math.floor(t * 8) & 7, a = Math.round((o.ang ?? Math.PI / 2) / (TAU / 8)) & 7, L = Math.round(tam);
   const f = o.formas ? (Array.isArray(o.formas) ? o.formas : Object.values(o.formas)).map((v) => v?.id || v).join() : '';
-  const s = sprite(`al|${o.id}|${f}|${o.estado}|${L}|${a}|${k}|${o.sombra !== false}`, L * 2.2, L * 2.2, (q) => pintaAliado(q, 0, 0, L, k * 0.157, { id: o.id, formas: o.formas, estado: o.estado, sombra: o.sombra, ang: a * (TAU / 8) }));
+  const s = sprite(`al|${o.id}|${f}|${o.estado}|${L}|${a}|${k}|${o.sombra !== false}`, L * 2.2, L * 2.2, (q) => {
+    pintaAliado(q, 0, 0, L, k * 0.157, { id: o.id, formas: o.formas, estado: o.estado, sombra: false, ang: a * (TAU / 8) });
+    acabadoPintado(q.canvas, Math.max(1.5, L * 0.022 * escala()));
+    if (o.sombra !== false) { q.globalCompositeOperation = 'destination-over'; sombraSuave(q, 0, L * 0.45, L * 0.45, L * 0.14, 0.35); }
+  });
   estampa(g, s, x, y + sen(t * 5) * tam * 0.04);
 }
 function pintaAliado(g, x, y, tam, t, o) {

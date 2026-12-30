@@ -328,7 +328,11 @@ function azulejoCompleto(id, w) {
     const x = -(an * k) / 2, y = -(al * k) / 2;
     q.translate(0, 45); q.drawImage(foto, x, y, an * k, al * k); q.translate(0, -45);
     // el comienzo se funde con lo que sigue al final: el azulejo repite sin salto
-    for (let i = 0; i < 18; i++) { q.save(); q.globalAlpha = 1 - i / 18; q.beginPath(); q.rect(-w / 2, -FH / 2 + i * 5, w, 5.5); q.clip(); q.drawImage(foto, x, y + 45 - FH, an * k, al * k); q.restore(); }
+    const d = q.getTransform().a || 1, c = lienzo(w * d, 90 * d), u = c.getContext('2d'); u.scale(d, d); u.translate(w / 2, FH / 2);
+    u.drawImage(foto, x, y + 45 - FH, an * k, al * k);
+    const gr = u.createLinearGradient(0, -FH / 2, 0, -FH / 2 + 90); gr.addColorStop(0, '#000'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+    u.globalCompositeOperation = 'destination-in'; u.fillStyle = gr; u.fillRect(-w / 2, -FH / 2, w, 90);
+    q.drawImage(c, -w / 2, -FH / 2, w, 90);
     q.fillStyle = alfa(M.hondo[1], 0.36); q.fillRect(-w / 2, -FH / 2, w, FH);
   });
 }

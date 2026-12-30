@@ -156,3 +156,22 @@ Usa el estilo Tragatierra Cueva Pegatina: contorno grueso ciruela, colores vivos
 - **Pone letras:** «Quita todo el texto».
 - **Fondo demasiado lleno:** «Vacía el centro y deja los detalles solo en los bordes».
 - **Parece 3D:** «Hazlo plano, tipo pegatina, con contorno grueso».
+
+
+## E. Aliados y tenderos (después de C3 y C4)
+Sirven para que tengan el mismo acabado pintado que los personajes.
+
+### E1. Aliados, primera mitad (adjunta referencia-aliados.png)
+```
+Usa el estilo Tragatierra Cueva Pegatina: contorno grueso ciruela, colores vivos, volumen suave, luz desde arriba a la izquierda, sin 3D ni fotorrealismo. Imagen horizontal 16:9 sobre fondo blanco liso, sin sombras en el suelo, sin textos, letras ni marcos. Seis criaturas pequeñas y simpáticas, las mismas de la referencia pero pintadas con más detalle: una cría de gusano rosa con antenas luminosas, una bolita celeste de pelusa con alitas, una tortuga verde de caparazón con hexágonos, un topillo marrón de nariz estrellada y garras rosadas, una luciérnaga de panza amarilla brillante y un cangrejo ermitaño naranja con una pinza grande. Cada uno de cuerpo entero, bien separado de los demás, del mismo tamaño, visto de tres cuartos mirando a la izquierda, con el contorno oscuro cerrado.
+```
+
+### E2. Aliados, segunda mitad (adjunta referencia-aliados.png)
+```
+Usa el estilo Tragatierra Cueva Pegatina: contorno grueso ciruela, colores vivos, volumen suave, luz desde arriba a la izquierda, sin 3D ni fotorrealismo. Imagen horizontal 16:9 sobre fondo blanco liso, sin sombras en el suelo, sin textos, letras ni marcos. Seis criaturas pequeñas y simpáticas, las mismas de la referencia pero pintadas con más detalle: un pájaro azul con cresta amarilla, una lagartija verde con melena naranja, un caracol rosa, un imán rojo con ojos, un fantasmita lila y una bomba redonda con patitas y mecha encendida, de cara traviesa. Cada uno de cuerpo entero, bien separado de los demás, del mismo tamaño, visto de tres cuartos mirando a la izquierda, con el contorno oscuro cerrado.
+```
+
+### E3. Tenderos de La Plaza (adjunta equipo-aliados-tenderos.jpg, fila de abajo)
+```
+Usa el estilo Tragatierra Cueva Pegatina: contorno grueso ciruela, colores vivos, volumen suave, luz desde arriba a la izquierda, sin 3D ni fotorrealismo. Imagen horizontal 16:9 sobre fondo blanco liso, sin sombras en el suelo, sin textos, letras ni marcos. Siete tenderos, los mismos de la última fila de la referencia pero pintados con más detalle: un topo mecánico con gafas y martillo, una gallina con gafas sobre su nido, una ajolota rosa con gorra y una mascota en brazos, un caballero de armadura con espada y escudo, una araña modista con sombrero rosa y aguja, una rana viajera con una mochila enorme y un topo feriante con sombrero verde. Cada uno de cuerpo entero, bien separado de los demás, del mismo tamaño, visto de tres cuartos mirando de frente, con el contorno oscuro cerrado.
+```
