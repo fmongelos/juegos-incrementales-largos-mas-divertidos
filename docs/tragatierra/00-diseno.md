@@ -157,3 +157,8 @@ Donde ese documento y este difieran, manda este.
 3. **Nunca más de 3 viajes sin comprar o cumplir algo** sigue mandando: el máximo actual de 18 min sin compra se cubre con metas intermedias, no con compras de relleno.
 4. Todo esto son cuentas de un modelo. Presión, habilidad y reliquias **se vuelven a medir con el motor real** antes de darlas por buenas.
 5. El universo sin fin se construye después de la primera entrega.
+
+## Decisiones v1.7 sobre conjuntos (`08-conjuntos.md`)
+1. Se adoptan los 60 conjuntos elegidos, los 12 de la primera entrega y la tabla de probabilidades de los cofres.
+2. **El 83 % de piezas repetidas es demasiado para que abrir un cofre ilusione.** Cada repetida debe alegrar: al salir se elige con un toque entre **fundirla** (la pieza que tienes sube de nivel) o hacerla **chatarra**; la opción por defecto se puede fijar. Además, los cofres dan preferencia a piezas que faltan, y esa preferencia se muestra. Objetivo: menos del 60 % de repetidas durante la primera mitad de la colección y ninguna sin uso.
+3. Los números se vuelven a medir con el motor real.

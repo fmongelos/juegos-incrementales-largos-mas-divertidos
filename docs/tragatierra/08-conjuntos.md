@@ -152,8 +152,8 @@ Por rareza: comunes 32 (14 elegidos), raros 32 (16 elegidos), épicos 31 (15 ele
 | 94 | Trompo | E | peonza | ∞ · cofre | Giro +6 % | giras como peonza: avance lento que pule todo alrededor |  |
 | 95 | Globero | E | globos | ∞ · guardián | Regla del mundo +4 % | atas un globo a una roca y la levantas |  |
 | 96 | Madre Ceiba | L | árbol gigante | M1 · guardián | Energía máxima +9,5 % | tus túneles laterales beben savia y la traen al principal |  |
-| 97 | Guardián Facetado | L | gema viva | M2 · guardián | Imán +15,5 % | encierra una veta con tu trazo y se cristaliza en una gema grande que comes entera |  |
-| 98 | Corona de Obreras | L | reina de abejas | M3 · guardián | Ayuda de aliados +5 % | tus aliados siguen en fila tu trazo y ensanchan el túnel | ★① |
+| 97 | Guardián Facetado | L | gema viva | M2 · guardián | Imán +15,5 % | encierra una veta con tu trazo y sus gemas se funden en una sola que comes de un bocado (vale lo mismo) |  |
+| 98 | Corona de Obreras | L | reina de abejas | M3 · cofre | Ayuda de aliados +5 % | tus aliados siguen en fila tu trazo y ensanchan el túnel | ★① |
 | 99 | Goloso del Bosque | L | oso meloso | M3 · misión | Ancho de boca +6 % | cada 8 s tu siguiente mordisco es el triple de ancho | ★ |
 | 100 | Farero | L | faro hundido | M4 · guardián | Alcance de luz +15 % | plantas un faro; desde donde estés vuelves a él por un atajo | ★ |
 | 101 | Yunque Dormido | L | yunque | M5 · guardián | Avance ante guardianes +9 % | tres golpes en el mismo punto parten roca madre y corazas de guardián | ★ |
@@ -265,7 +265,7 @@ Reutilizan las 40 piezas de `06-mecanicas-comerciales.md`: los 6 conjuntos de al
 | Costurera Fina | R · M2 cofre | Velocidad +2,5 % | túnel que se cierra despacio | coses el paso a quien te sigue |
 | Zángano Perezoso | C · M3 cofre | Agua y miel +3,5 % | la miel frena la mitad | en línea recta no frena |
 | Cerero | R · M3 cofre | Daño por golpes −6 % | la cera tarda más en cerrarse | dejas cera que tapa el paso a las abejas |
-| Corona de Obreras | L · M3 guardián | Ayuda de aliados +5 % | los aliados siguen tu trazo | van en fila y ensanchan el túnel |
+| Corona de Obreras | L · M3 cofre | Ayuda de aliados +5 % | los aliados siguen tu trazo | van en fila y ensanchan el túnel |
 
 ### Las 48 piezas
 
@@ -362,78 +362,78 @@ Reutilizan las 40 piezas de `06-mecanicas-comerciales.md`: los 6 conjuntos de al
 
 | Rareza | Conjuntos | Viajes (mediana) | P10 | P90 |
 |---|---|---|---|---|
-| común | 14 | 100 | 86 | 127 |
-| raro | 16 | 335 | 330 | 344 |
+| común | 14 | 100 | 85 | 134 |
+| raro | 16 | 334 | 330 | 343 |
 | épico | 15 | 410 | 400 | 425 |
-| legendario | 10 | 683 | 616 | 769 |
-| mítico | 5 | 925 | 800 | 1055 |
-| **todo** | 60 | 925 | 800 | 1055 |
+| legendario | 10 | 677 | 617 | 757 |
+| mítico | 5 | 923 | 800 | 1050 |
+| **todo** | 60 | 923 | 800 | 1050 |
 
 | Medida | Mediana | P10 | P90 |
 |---|---|---|---|
 | Viaje del primer conjunto completo | 23 | 14 | 25 |
 | Conjuntos completos al viaje 35 | 4 | 2 | 6 |
 | Conjuntos completos al viaje 150 | 28 | 25 | 30 |
-| Conjuntos completos al viaje 500 | 51 | 49 | 52 |
-| Máximo de viajes seguidos sin pieza nueva (historia, ≤500) | 24 | 20 | 35 |
-| Máximo de viajes seguidos sin pieza nueva (toda la colección) | 65 | 44 | 85 |
-| Piezas sacadas de cofres | 846 | 754 | 957 |
-| Piezas fabricadas | 64 | 58 | 71 |
-| Fichas compradas con chatarra | 20 | 17 | 25 |
+| Conjuntos completos al viaje 500 | 51 | 50 | 52 |
+| Máximo de viajes seguidos sin pieza nueva (historia, ≤500) | 24 | 20 | 37 |
+| Máximo de viajes seguidos sin pieza nueva (toda la colección) | 64 | 44 | 82 |
+| Piezas sacadas de cofres | 854 | 754 | 949 |
+| Piezas fabricadas | 65 | 58 | 71 |
+| Fichas compradas con chatarra | 21 | 17 | 25 |
 
-Repetidas: 82.6 % de las piezas de cofre. «Se sienten inútiles» (valen <5 % de la fabricación más barata pendiente): 42.0 %.
-Reparto real de rarezas: común 41.1 %, raro 28.2 %, épico 19.3 %, legendario 7.6 %, mítico 3.8 %. Cofres por viaje: 0.78.
+Repetidas: 82.7 % de las piezas de cofre. «Se sienten inútiles» (valen <5 % de la fabricación más barata pendiente): 42.1 %.
+Reparto real de rarezas: común 41.1 %, raro 28.2 %, épico 18.4 %, legendario 8.5 %, mítico 3.8 %. Cofres por viaje: 0.78.
 
 #### Primera entrega: 12 conjuntos, mundos 1-3
 
 | Rareza | Conjuntos | Viajes (mediana) | P10 | P90 |
 |---|---|---|---|---|
-| común | 5 | 80 | 80 | 80 |
-| raro | 4 | 85 | 82 | 88 |
+| común | 5 | 84 | 80 | 91 |
+| raro | 4 | 93 | 87 | 100 |
 | épico | 2 | 50 | 44 | 68 |
-| legendario | 1 | 158 | 150 | 175 |
-| **todo** | 12 | 158 | 150 | 175 |
+| legendario | 1 | 100 | 92 | 112 |
+| **todo** | 12 | 100 | 93 | 112 |
 
 | Medida | Mediana | P10 | P90 |
 |---|---|---|---|
 | Viaje del primer conjunto completo | 15 | 9 | 23 |
 | Conjuntos completos al viaje 35 | 5 | 4 | 5 |
-| Conjuntos completos al viaje 80 | 10 | 10 | 10 |
-| Conjuntos completos al viaje 150 | 11 | 11 | 12 |
-| Máximo de viajes seguidos sin pieza nueva (historia, ≤500) | 54 | 51 | 57 |
-| Máximo de viajes seguidos sin pieza nueva (toda la colección) | 54 | 51 | 57 |
-| Piezas sacadas de cofres | 153 | 135 | 173 |
-| Piezas fabricadas | 16 | 14 | 18 |
-| Fichas compradas con chatarra | 6 | 5 | 7 |
+| Conjuntos completos al viaje 80 | 9 | 9 | 10 |
+| Conjuntos completos al viaje 150 | 12 | 12 | 12 |
+| Máximo de viajes seguidos sin pieza nueva (historia, ≤500) | 17 | 10 | 25 |
+| Máximo de viajes seguidos sin pieza nueva (toda la colección) | 17 | 10 | 25 |
+| Piezas sacadas de cofres | 144 | 129 | 160 |
+| Piezas fabricadas | 11 | 9 | 14 |
+| Fichas compradas con chatarra | 4 | 3 | 5 |
 
-Repetidas: 81.7 % de las piezas de cofre. «Se sienten inútiles» (valen <5 % de la fabricación más barata pendiente): 9.4 %.
-Reparto real de rarezas: común 22.3 %, raro 15.8 %, épico 58.9 %, legendario 3.0 %, mítico 0.0 %. Cofres por viaje: 0.80.
+Repetidas: 77.4 % de las piezas de cofre. «Se sienten inútiles» (valen <5 % de la fabricación más barata pendiente): 2.8 %.
+Reparto real de rarezas: común 37.1 %, raro 27.2 %, épico 28.6 %, legendario 7.0 %, mítico 0.0 %. Cofres por viaje: 0.80.
 
 #### Los 126 de la lluvia de ideas (reserva)
 
 | Rareza | Conjuntos | Viajes (mediana) | P10 | P90 |
 |---|---|---|---|---|
-| común | 32 | 405 | 400 | 414 |
-| raro | 32 | 507 | 501 | 519 |
-| épico | 31 | 718 | 648 | 797 |
-| legendario | 19 | 1028 | 910 | 1150 |
-| mítico | 12 | 1397 | 1230 | 1582 |
-| **todo** | 126 | 1397 | 1230 | 1582 |
+| común | 32 | 405 | 400 | 413 |
+| raro | 32 | 508 | 501 | 518 |
+| épico | 31 | 720 | 647 | 802 |
+| legendario | 19 | 1025 | 906 | 1150 |
+| mítico | 12 | 1389 | 1225 | 1575 |
+| **todo** | 126 | 1389 | 1225 | 1575 |
 
 | Medida | Mediana | P10 | P90 |
 |---|---|---|---|
 | Viaje del primer conjunto completo | 25 | 17 | 28 |
-| Conjuntos completos al viaje 150 | 32 | 28 | 37 |
-| Conjuntos completos al viaje 500 | 85 | 80 | 90 |
+| Conjuntos completos al viaje 150 | 32 | 28 | 36 |
+| Conjuntos completos al viaje 500 | 86 | 80 | 91 |
 | Conjuntos completos al viaje 1500 | 126 | 125 | 126 |
-| Máximo de viajes seguidos sin pieza nueva (historia, ≤500) | 12 | 10 | 17 |
-| Máximo de viajes seguidos sin pieza nueva (toda la colección) | 61 | 49 | 75 |
-| Piezas sacadas de cofres | 1413 | 1305 | 1522 |
-| Piezas fabricadas | 110 | 103 | 118 |
-| Fichas compradas con chatarra | 44 | 38 | 51 |
+| Máximo de viajes seguidos sin pieza nueva (historia, ≤500) | 13 | 10 | 17 |
+| Máximo de viajes seguidos sin pieza nueva (toda la colección) | 63 | 49 | 74 |
+| Piezas sacadas de cofres | 1410 | 1298 | 1525 |
+| Piezas fabricadas | 112 | 104 | 121 |
+| Fichas compradas con chatarra | 44 | 39 | 51 |
 
-Repetidas: 79.2 % de las piezas de cofre. «Se sienten inútiles» (valen <5 % de la fabricación más barata pendiente): 34.3 %.
-Reparto real de rarezas: común 40.2 %, raro 28.9 %, épico 18.0 %, legendario 7.6 %, mítico 5.3 %. Cofres por viaje: 0.78.
+Repetidas: 79.3 % de las piezas de cofre. «Se sienten inútiles» (valen <5 % de la fabricación más barata pendiente): 33.5 %.
+Reparto real de rarezas: común 40.0 %, raro 28.8 %, épico 17.9 %, legendario 8.0 %, mítico 5.3 %. Cofres por viaje: 0.78.
 
 #### Mejora permanente con todo completo
 
@@ -472,6 +472,8 @@ Reparto real de rarezas: común 40.2 %, raro 28.9 %, épico 18.0 %, legendario 7
 
 Tipos usados: 30. Ninguno sube el valor por celda ni añade explosiones.
 
+
+**Metas de diseño frente a lo medido (60 conjuntos):** primer conjunto en el viaje 23; 28 completos al 150 y 51 al final de la historia; la colección se cierra hacia el viaje 925 (≈31 h; P90 ≈35 h), dentro de un «todo al 100 %» de más de 50 h si se suman subidas y templado (≈236 000 de chatarra para templar las 240 piezas). Con los 126, ≈1400 viajes (≈47 h). El punto débil son las repetidas: 8 de cada 10 piezas de cofre lo son; todas dan chatarra, pero 4 de cada 10 valen menos del 5 % de lo más barato pendiente.
 
 **Lectura:** son hipótesis (frecuencia de cofres, ritmo de mundos, reparto de la chatarra); hay que volver a medir con los bots del motor. Las misiones se simulan como garantizadas en una ventana de 60 viajes. El simulador no modela los niveles de pieza ni el templado.
 
