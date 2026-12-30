@@ -196,3 +196,10 @@ Juega en un **iPhone, dentro de la app de Claude**. Dijo: el movimiento es raro,
 6. Una novedad cada vez, aprendida usándola. Nada ya abierto se pierde.
 7. Debe verse fluido a 30 y a 60 fotogramas por segundo; sin líneas guía ni juntas visibles.
 8. Los mundos 4 a 8 esperan hasta que esto esté bien en el celular del usuario.
+
+## v3.1: lo que se vio en el iPhone real (30 de diciembre; manda sobre lo anterior)
+- Lectura real de la 0.5: 30 fps estables, peor 34 ms, JS 0,9-1,8 ms, nitidez 1,25 de 3, lienzo 550x1050. La batería sale en amarillo (modo de bajo consumo).
+- **Líneas:** estaban en la unión de las celdas con que se recorta la tierra. Reproducidas abriendo rendijas a propósito. Regla: las formas contiguas se solapan y siempre hay tierra lisa debajo.
+- **Los personajes tienen que moverse de verdad:** «es una imagen estática que se mueve, no tiene sentido». Piezas articuladas y un ciclo de excavar propio de cada uno, legible a 60 px y 30 fps. Inclinar un dibujo no es animarlo.
+- **Zona tapada:** la app de Claude enseña una pestaña arriba a la derecha (x > 94 %, y 10-21 %). Nada importante ahí; la pausa va arriba a la izquierda.
+- Tamaño real de prueba: 440x868 px CSS.

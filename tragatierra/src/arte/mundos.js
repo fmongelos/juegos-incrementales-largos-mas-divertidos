@@ -196,8 +196,8 @@ function contorno(lleno, c0, c1, r0, r1, C, recto = false) {
     const a = !!lleno(i, j), b = !!lleno(i + 1, j), c = !!lleno(i, j + 1), d = !!lleno(i + 1, j + 1); // TL TR BL BR
     const m = (a ? 1 : 0) | (b ? 2 : 0) | (c ? 4 : 0) | (d ? 8 : 0);
     if (!m) continue;
-    const x0 = (i + 0.5) * C, y0 = (j + 0.5) * C, x1 = x0 + C, y1 = y0 + C;
-    if (m === 15) { area.rect(x0, y0, C, C); continue; }
+    const x0 = (i + 0.5) * C, y0 = (j + 0.5) * C, x1 = (i + 1.5) * C, y1 = (j + 1.5) * C;   // misma cuenta que la celda vecina: x0 + C dejaba rendijas de redondeo (líneas negras en iPhone)
+    if (m === 15) { area.rect(x0 - 0.5, y0 - 0.5, x1 - x0 + 1, y1 - y0 + 1); continue; }
     const T = [x0 + C / 2 + jit(i, j, 1) * C * 0.3, y0], L = [x0, y0 + C / 2 + jit(i, j, 2) * C * 0.3];
     const B = [x0 + C / 2 + jit(i, j + 1, 1) * C * 0.3, y1], R = [x1, y0 + C / 2 + jit(i + 1, j, 2) * C * 0.3];
     const mx = x0 + C / 2 + jit(i, j, 4) * C * 0.22, my = y0 + C / 2 + jit(i, j, 5) * C * 0.22;
@@ -249,6 +249,8 @@ export function pintaTerreno(g, mundo, o) {
   // sombra que la tierra proyecta dentro del túnel
   g.fillStyle = 'rgba(8,0,18,.42)'; g.save(); g.translate(C * 0.14, C * 0.24); g.fill(k.area); g.restore();
   g.strokeStyle = col[3]; g.lineWidth = Math.max(3, C * 0.22); g.stroke(k.borde);
+  // base lisa bajo la textura: si el recorte deja pasar un hilo entre celdas, se ve tierra y no el fondo oscuro
+  g.fillStyle = g.strokeStyle = col[0]; g.lineWidth = 1.5; g.fill(k.area); g.stroke(k.area);
   g.save(); g.clip(k.area);
   // estratos con frontera ondulada
   let a = y0 - 1;
@@ -267,7 +269,7 @@ export function pintaTerreno(g, mundo, o) {
   if (dura) {
     const d = contorno(dura, x0 - 1, x0 + cols + 1, y0 - 2, y0 + filas + 1, C, true);
     g.strokeStyle = '#1c1624'; g.lineWidth = C * 0.24; g.stroke(d.borde);
-    g.save(); g.clip(d.area); embaldosa(g, textura(id, e0, C, true), X, Y - C, W, H + C * 2); g.strokeStyle = 'rgba(240,225,245,.16)'; g.lineWidth = C * 0.3; g.stroke(d.labio); g.restore();
+    g.fillStyle = g.strokeStyle = '#6a5f79'; g.lineWidth = 1.5; g.fill(d.area); g.stroke(d.area); g.save(); g.clip(d.area); embaldosa(g, textura(id, e0, C, true), X, Y - C, W, H + C * 2); g.strokeStyle = 'rgba(240,225,245,.16)'; g.lineWidth = C * 0.3; g.stroke(d.labio); g.restore();
   }
   // relieve de los bordes: penumbra suave, canto claro con filo de luz y techo oscuro
   g.strokeStyle = 'rgba(52,8,52,.2)'; g.lineWidth = C * 0.82; g.stroke(k.borde);

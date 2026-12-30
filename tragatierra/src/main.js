@@ -21,13 +21,14 @@ import * as mutacion from './ui/mutacion.js';
 import { PUESTO } from './ui/resultado.js';
 import * as ajustes from './ui/ajustes.js';
 import * as diario from './ui/diario.js';
+import * as universo from './ui/universo.js';
 import { confirmaSalida, NO_CUENTA } from './ui/salir.js';
 import { PANTALLAS_SISTEMAS, datosDeViaje, visteAspectos } from './ui/sistemas.js';
 import { configura } from './arte/materiales.js';
 import { abiertos } from './ui/metas.js';
 import { icono } from './arte/iconos.js';
 
-const PANTALLAS = { madriguera, mapa, previo, mejoras, equipo, misiones, resultado, ajustes, diario, ...PANTALLAS_SISTEMAS };
+const PANTALLAS = { madriguera, mapa, previo, mejoras, equipo, misiones, resultado, ajustes, diario, universo, ...PANTALLAS_SISTEMAS };
 const cv = document.getElementById('lienzo'), ui = document.getElementById('ui');
 const capa = el('div'), dialogos = el('div');
 
@@ -53,7 +54,9 @@ let perfil = guardado.carga();
 window.addEventListener('storage', () => { if (guardado.estado().activa) guardado.guarda(perfil); });
 
 const render = creaRender(cv), sonido = creaSonido();
-render.vista.tope = 1.25;
+// en iPhone de tres píxeles por punto sobra máquina para empezar en 2; si va justo, juzga() baja
+const NITIDEZ = /iPhone|iPad/.test(navigator.userAgent) && devicePixelRatio >= 2.5 ? 2 : 1.25;
+render.vista.tope = NITIDEZ;
 const AJUSTES = { mudo: false, relativo: false, efectos: 0.8, musica: 0.6, grande: false, quieto: false };
 const calmado = matchMedia('(prefers-reduced-motion: reduce)').matches;
 function aplicaAjustes() {
@@ -62,7 +65,7 @@ function aplicaAjustes() {
   document.documentElement.classList.toggle('grande', a.grande); document.documentElement.classList.toggle('quieto', a.quieto);
   render.particulas.reducido = a.quieto || calmado; reduce(a.quieto || calmado);
 }
-let calidad = 1.25, V = null, pantalla = '', pausado = false, forzada = null, cinta = null, trasHistoria = null;
+let calidad = NITIDEZ, V = null, pantalla = '', pausado = false, forzada = null, cinta = null, trasHistoria = null;
 const dedo = { activo: false, x: 0, y: 0, ax: 0, ay: 0, id: -1 }, ancla = { x: 0, y: 0, jx: 0, jy: 0 };
 let subida = 0, subX = 0, subY = 0;
 
@@ -99,8 +102,8 @@ const app = {
   habilidad() { sonido.audio(); V?.usaHabilidad(); },
 };
 
-const bCasa = el('button', { type: 'button', class: 'esquina', style: 'left:8px', 'aria-label': 'La Madriguera' }, ic('mision_escoltar', 32));
-const bSon = el('button', { type: 'button', class: 'esquina', style: 'right:8px', 'aria-label': 'Pausa' }, pic(30, 30, (g) => { g.fillStyle = '#fff4e0'; g.fillRect(7, 5, 6, 20); g.fillRect(18, 5, 6, 20); }));
+const bCasa = el('button', { type: 'button', class: 'esquina', style: 'left:8px;top:calc(64px + var(--sr))', 'aria-label': 'La Madriguera' }, ic('mision_escoltar', 32));
+const bSon = el('button', { type: 'button', class: 'esquina', style: 'left:8px', 'aria-label': 'Pausa' }, pic(30, 30, (g) => { g.fillStyle = '#fff4e0'; g.fillRect(7, 5, 6, 20); g.fillRect(18, 5, 6, 20); }));
 bCasa.onclick = () => abrir('madriguera');
 bSon.onclick = () => pausa();
 ui.append(capa);
@@ -240,13 +243,13 @@ function juzga(intervalo, ms) {
   tramos.sort((a, b) => a - b);
   const periodo = tramos[9], lentos = tramos.filter((x) => x > periodo * 1.6).length / 90, media = trabajo / 90, i = NIVELES.indexOf(calidad);
   if ((lentos > 0.2 || media > 12 || periodo > 40) && i > 0) calidad = NIVELES[i - 1];
-  else if (lentos < 0.03 && media < 5 && i < NIVELES.length - 1) calidad = NIVELES[i + 1];
+  else if (lentos < 0.03 && media < 5 && i < NIVELES.length - 1) calidad = NIVELES[Math.min(i + (media < 3 ? 2 : 1), NIVELES.length - 1)];
   tramos.length = 0; trabajo = 0;
-  try { almacen.setItem('tt-nitidez', calidad); } catch { /* sin almacén */ }
+  try { almacen.setItem('tt-nitidez2', calidad); } catch { /* sin almacén */ }
 }
 // lectura para mandar en una captura (Ajustes > Ver FPS)
 const motor = /Chrom|Edg/.test(navigator.userAgent) ? 'Chromium' : /AppleWebKit/.test(navigator.userAgent) ? 'WebKit' + (/iPhone|iPad/.test(navigator.userAgent) ? ' iOS' : '') : 'otro';
-const lectura = el('div', { style: 'position:fixed;left:4px;right:4px;bottom:calc(2px + var(--sa));z-index:20;font:700 11px/1.4 monospace;color:#fff;background:#000c;padding:2px 6px;border-radius:6px;pointer-events:none;text-align:center' });
+const lectura = el('div', { style: 'position:fixed;left:4px;right:48px;top:calc(156px + var(--sr));z-index:20;font:700 11px/1.4 monospace;color:#fff;background:#000c;padding:2px 6px;border-radius:6px;pointer-events:none;text-align:center' });
 let vistos = 0, peor = 0, desde = 0, obra = 0;
 function mideFps(ms, intervalo, coste) {
   if (!perfil.ajustes.fps) { lectura.remove(); return; }
@@ -296,7 +299,7 @@ window.addEventListener('pagehide', () => { if (V && V.fase !== 'fin' && V.fase 
 let medida = '';
 addEventListener('scroll', () => { caja = null; }, true); addEventListener('resize', () => { caja = null; });
 new ResizeObserver(() => { caja = null; const m = cv.clientWidth + 'x' + cv.clientHeight; if (m === medida) return; const giro = medida && (cv.clientWidth > cv.clientHeight) !== (+medida.split('x')[0] > +medida.split('x')[1]); medida = m; render.medir(); if (giro) pausa(); }).observe(cv);
-{ let n = 0; try { n = +almacen.getItem('tt-nitidez'); } catch { /* sin almacén */ } if ([1, 1.25, 1.5, 2].includes(n)) calidad = render.vista.tope = n; }
+{ let n = 0; try { n = +almacen.getItem('tt-nitidez2'); } catch { /* sin almacén */ } if ([1, 1.25, 1.5, 2].includes(n)) calidad = render.vista.tope = n; }
 render.medir(); medida = cv.clientWidth + 'x' + cv.clientHeight;
 document.fonts?.load(`30px 'Dela Gothic One'`).then(() => render.particulas.olvidaFuentes(), () => {});
 vistePiel(); aplicaAjustes();
