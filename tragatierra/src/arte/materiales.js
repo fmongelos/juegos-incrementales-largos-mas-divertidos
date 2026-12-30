@@ -64,7 +64,11 @@ export function sprite(clave, w, h, pintar) {
   cache.set(clave, s); estadisticas.creados++;
   return s;
 }
-export function estampa(g, s, x, y) { g.drawImage(s.c, x - s.w / 2, y - s.h / 2, s.w, s.h); }
+export function estampa(g, s, x, y) {
+  const m = g.getTransform(); // sin giro y a la densidad de la caché: se estampa en píxeles enteros, que cuesta una décima parte
+  if (m.b === 0 && m.c === 0 && m.a === escala() && m.d === m.a) { g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(s.c, Math.round(m.e + (x - s.w / 2) * m.a), Math.round(m.f + (y - s.h / 2) * m.a)); g.setTransform(m); }
+  else g.drawImage(s.c, x - s.w / 2, y - s.h / 2, s.w, s.h);
+}
 export function estampaGirada(g, s, x, y, ang, sx = 1, sy = sx) {
   g.save(); g.translate(x, y); if (ang) g.rotate(ang); if (sx !== 1 || sy !== 1) g.scale(sx, sy);
   g.drawImage(s.c, -s.w / 2, -s.h / 2, s.w, s.h); g.restore();
@@ -74,6 +78,13 @@ export function estampaGirada(g, s, x, y, ang, sx = 1, sy = sx) {
 /** Apunta en el trazo su caja [x0,y0,x1,y1], para poder sombrearlo con volumen. */
 function caja(p, x0, y0, x1, y1) { const c = p.caja; if (!c) p.caja = [x0, y0, x1, y1]; else { c[0] = Math.min(c[0], x0); c[1] = Math.min(c[1], y0); c[2] = Math.max(c[2], x1); c[3] = Math.max(c[3], y1); } }
 function cajaPuntos(p, pts) { for (let i = 0; i < pts.length; i += 2) caja(p, pts[i], pts[i + 1], pts[i], pts[i + 1]); }
+/** Path2D que recuerda su caja, para dibujarlo a mano y que `volumen` pueda sombrearlo. */
+export function trazo() {
+  const p = new Path2D(), envuelve = (n, puntos) => { const f = p[n].bind(p); p[n] = (...v) => { puntos(v); f(...v); }; };
+  for (const n of ['moveTo', 'lineTo', 'quadraticCurveTo', 'bezierCurveTo']) envuelve(n, (v) => cajaPuntos(p, v));
+  for (const n of ['rect', 'roundRect']) envuelve(n, ([x, y, w, h]) => caja(p, x, y, x + w, y + h));
+  return p;
+}
 export function pCirculo(x, y, r, p = new Path2D()) { caja(p, x - r, y - r, x + r, y + r); p.moveTo(x + r, y); p.arc(x, y, r, 0, TAU); return p; }
 export function pElipse(x, y, rx, ry, a = 0, p = new Path2D()) { const R = a ? Math.max(rx, ry) : 0; caja(p, x - (R || rx), y - (R || ry), x + (R || rx), y + (R || ry)); p.moveTo(x + Math.cos(a) * rx, y + Math.sin(a) * rx); p.ellipse(x, y, rx, ry, a, 0, TAU); return p; }
 export function pPoli(pts, p = new Path2D()) {

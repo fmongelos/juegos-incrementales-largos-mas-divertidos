@@ -37,5 +37,5 @@ Recorte: 390x844 y 430x932 van entre barra y botón (se pierde ≤1,5 %). 320x56
 
 ## Coste (sin GPU, CPU x4)
 - Fondo 4-6 ms (hornear), ambiente 6-7 ms, trozo de terreno 20-40 ms.
-- Personaje 7-12 ms (antes 3): dibujar uno o dos en juego, no muchos.
+- Personaje 0,7-1,3 ms (2 con capas nuevas): capas pintadas una vez al tamaño exacto y estampadas sin girar ni escalar (caché propia de 16 MB). Aliado 0,09 ms. No girar ni escalar el lienzo al llamar: se pierde la ventaja.
 - Título 27 ms, plaza 8 ms. Caché ~28 MB; imágenes 1,6 MB en disco, 24 MB decodificadas.

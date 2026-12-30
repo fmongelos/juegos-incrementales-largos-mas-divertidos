@@ -1,11 +1,11 @@
 // Los 6 tenderos de La Plaza y sus puestos.
-import { TAU, TINTA, mezcla, alfa, pieza, destello, disco, linea, halo, sombraSuave, superficie, sprite, estampa, pCirculo, pElipse, pPoli, pBlando, estrella } from './materiales.js';
+import { trazo, TAU, TINTA, mezcla, alfa, pieza, destello, disco, linea, halo, sombraSuave, superficie, sprite, estampa, pCirculo, pElipse, pPoli, pBlando, estrella } from './materiales.js';
 import { ojo, volumen } from './personajes.js';
 
 const sen = Math.sin, abs = Math.abs, NADA = {};
 const vol = (g, path, color, lin, d = 8, extra = NADA) => volumen(g, path, color, lin, d, extra, 3);
 const brazo = (g, pts, lin, col, a) => { linea(g, pts, lin, a + 5); linea(g, pts, col, a); };
-const caja = (x, y, w, h, r) => { const p = new Path2D(); p.roundRect(x, y, w, h, r); return p; };
+const caja = (x, y, w, h, r) => { const p = trazo(); p.roundRect(x, y, w, h, r); return p; };
 
 export const TENDEROS = {
   taller: { nombre: 'Yunque', puesto: 'Taller', frase: '¡Dale fuerte!', color: '#ff8a3d', pared: '#5a2f2a', toldo: ['#ff8a3d', '#ffe0b0'] },
@@ -46,7 +46,7 @@ const CUERPO = {
     vol(g, pElipse(0, -14, 40, 31), c, lin, 12);
     for (const s of [-1, 1]) { ojo(g, s * 18, -14, 9.5, o.mx, o.my, o.cara, s, lin); disco(g, s * 29, -2, 5, 'rgba(255,60,120,.45)'); }
     g.fillStyle = '#4a0730'; g.strokeStyle = lin; g.lineWidth = 3; g.beginPath(); g.moveTo(-10, -2); g.quadraticCurveTo(0, 16, 10, -2); g.closePath(); g.fill(); g.stroke();
-    const gorra = new Path2D(); gorra.moveTo(-28, -36); gorra.bezierCurveTo(-24, -62, 24, -62, 28, -36); gorra.closePath(); vol(g, gorra, '#ffd23a', '#5a3000', 6); vol(g, pElipse(14, -36, 26, 6), '#ffb02e', '#5a3000', 3);
+    const gorra = trazo(); gorra.moveTo(-28, -36); gorra.bezierCurveTo(-24, -62, 24, -62, 28, -36); gorra.closePath(); vol(g, gorra, '#ffd23a', '#5a3000', 6); vol(g, pElipse(14, -36, 26, 6), '#ffb02e', '#5a3000', 3);
     g.save(); g.translate(38, 14 + sen(t * 5) * 2); vol(g, pCirculo(0, 0, 13), '#8df2ff', lin, 5); for (const s of [-1, 1]) ojo(g, s * 5, -2, 4.5, o.mx, o.my, '', s, lin); g.restore();
     for (const s of [-1, 1]) vol(g, pElipse(s * 24, 34, 9, 8), c, lin, 3);
   },
@@ -54,7 +54,7 @@ const CUERPO = {
     const lin = '#0c1230';
     vol(g, pPoli([-42, -4, -20, -14, 20, -14, 42, -4, 32, 58, -32, 58]), '#6c7894', lin, 14, { textura: (q) => { linea(q, [0, -14, 0, 58], alfa(lin, 0.6), 3); linea(q, [-40, 22, 40, 22], '#ffc23d', 6); } });
     for (const s of [-1, 1]) { vol(g, pElipse(s * 40, 0, 17, 15), '#8ea0c4', lin, 7); disco(g, s * 40, 0, 4, '#ffc23d'); }
-    const y = new Path2D(); y.moveTo(-28, -8); y.lineTo(-28, -34); y.bezierCurveTo(-28, -64, 28, -64, 28, -34); y.lineTo(28, -8); y.quadraticCurveTo(0, 2, -28, -8); vol(g, y, '#a8b8d8', lin, 12);
+    const y = trazo(); y.moveTo(-28, -8); y.lineTo(-28, -34); y.bezierCurveTo(-28, -64, 28, -64, 28, -34); y.lineTo(28, -8); y.quadraticCurveTo(0, 2, -28, -8); vol(g, y, '#a8b8d8', lin, 12);
     g.fillStyle = '#0a0a20'; g.fill(caja(-22, -34, 44, 16, 7));
     for (const s of [-1, 1]) { ojo(g, s * 10, -26, 6.5, o.mx, o.my, o.cara, s, lin, '#ffd23a'); }
     linea(g, [-20, -37, -4, -34], lin, 5); linea(g, [20, -37, 4, -34], lin, 5); for (const x of [-9, 0, 9]) linea(g, [x, -14, x, -5], lin, 3);
@@ -128,7 +128,7 @@ export function mostrador(g, x, y, w, h, t, o = NADA) {
     for (const px of [4, W - 18]) superficie(q, 'madera', px, 14, 14, H - 14, { radio: 4 });
     superficie(q, 'madera', 0, H - 38, W, 38, { radio: 8 });
     const n = 8, a = W / n;
-    for (let i = 0; i < n; i++) { const p = new Path2D(); p.moveTo(i * a, 0); p.lineTo((i + 1) * a, 0); p.lineTo((i + 1) * a, 30); p.quadraticCurveTo(i * a + a / 2, 46, i * a, 30); p.closePath(); pieza(q, p, { color: P.toldo[i % 2], contorno: TINTA, grosor: 2.5, d: 6 }); }
+    for (let i = 0; i < n; i++) { const p = trazo(); p.moveTo(i * a, 0); p.lineTo((i + 1) * a, 0); p.lineTo((i + 1) * a, 30); p.quadraticCurveTo(i * a + a / 2, 46, i * a, 30); p.closePath(); pieza(q, p, { color: P.toldo[i % 2], contorno: TINTA, grosor: 2.5, d: 6 }); }
     pieza(q, caja(W / 2 - 66, H - 30, 132, 22, 8), { color: P.color, contorno: TINTA, grosor: 2.5, d: 4 });
     q.fillStyle = TINTA; q.font = "900 13px 'Dela Gothic One','Arial Black',system-ui,sans-serif"; q.textAlign = 'center'; q.textBaseline = 'middle'; q.fillText(P.puesto.toUpperCase(), W / 2, H - 18);
   });

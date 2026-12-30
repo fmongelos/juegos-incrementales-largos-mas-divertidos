@@ -1,5 +1,5 @@
 // Los 12 aliados, sus formas de nivel 5 y 10, y los huevos de cada mundo.
-import { TAU, TINTA, mezcla, alfa, pieza, destello, disco, linea, halo, sombraSuave, sprite, estampa, pCirculo, pElipse, pPoli, pBlando, estrella } from './materiales.js';
+import { trazo, TAU, TINTA, mezcla, alfa, pieza, destello, disco, linea, halo, sombraSuave, sprite, estampa, pCirculo, pElipse, pPoli, pBlando, estrella } from './materiales.js';
 import { ojo, personaje, volumen } from './personajes.js';
 
 const sen = Math.sin, cos = Math.cos, abs = Math.abs, NADA = {};
@@ -25,7 +25,7 @@ export const ALIADOS = {
 export const IDS_ALIADOS = Object.keys(ALIADOS);
 
 // ojos grandes de frente
-const ojos = (g, o, x, y, sep, r, lin, iris) => { for (const s of [-1, 1]) ojo(g, x + s * sep, y, r, o.mx, o.my, o.cara, s, lin, iris); };
+const ojos = (g, o, x, y, sep, r, lin, iris) => { for (const s of [-1, 1]) { g.fillStyle = 'rgba(255,80,130,.38)'; g.fill(pElipse(x + s * (sep + r * 0.7), y + r * 0.95, r * 0.55, r * 0.34)); } for (const s of [-1, 1]) ojo(g, x + s * sep, y, r, o.mx, o.my, o.cara, s, lin, iris); };
 const boquita = (g, x, y, w, lin, abierta) => { g.strokeStyle = lin; g.lineWidth = 3; if (abierta) { g.fillStyle = '#4a0730'; g.beginPath(); g.moveTo(x - w, y); g.quadraticCurveTo(x, y + w * 1.9, x + w, y); g.closePath(); g.fill(); g.stroke(); } else { g.beginPath(); g.arc(x, y - w * 0.5, w, 0.6, Math.PI - 0.6); g.stroke(); } };
 
 // cuerpos en caja de 100x100 (cabeza y cuerpo de frente)
@@ -37,7 +37,7 @@ const CUERPO = {
   },
   conchi(g, t, c, lin, o) { // tortuga con caparazón de cúpula
     for (const s of [-1, 1]) vol(g, pElipse(s * 24, 34, 12, 9), '#d8e88a', lin, 4);
-    const cup = new Path2D(); cup.moveTo(-42, 14); cup.bezierCurveTo(-44, -48, 44, -48, 42, 14); cup.closePath(); vol(g, cup, c, lin, 11, { textura: (q) => { for (const [x, y, r] of [[0, -22, 13], [-25, -4, 9], [25, -4, 9]]) { const p = []; for (let i = 0; i < 6; i++) p.push(x + cos((i / 6) * TAU) * r, y + sen((i / 6) * TAU) * r); q.strokeStyle = alfa(lin, 0.7); q.lineWidth = 3; q.stroke(pPoli(p)); } } });
+    const cup = trazo(); cup.moveTo(-42, 14); cup.bezierCurveTo(-44, -48, 44, -48, 42, 14); cup.closePath(); vol(g, cup, c, lin, 11, { textura: (q) => { for (const [x, y, r] of [[0, -22, 13], [-25, -4, 9], [25, -4, 9]]) { const p = []; for (let i = 0; i < 6; i++) p.push(x + cos((i / 6) * TAU) * r, y + sen((i / 6) * TAU) * r); q.strokeStyle = alfa(lin, 0.7); q.lineWidth = 3; q.stroke(pPoli(p)); } } });
     vol(g, pElipse(0, 17, 23, 19), '#e4f29a', lin, 6); ojos(g, o, 0, 13, 9, 7.5, lin); boquita(g, 0, 27, 5, lin, o.abre);
   },
   olfa(g, t, c, lin, o) { // topo nariz de estrella
@@ -84,13 +84,13 @@ const CUERPO = {
   },
   polo(g, t, c, lin, o) { // imán de herradura con cara
     for (const s of [-1, 1]) { g.strokeStyle = 'rgba(160,240,255,.85)'; g.lineWidth = 3.5; for (let i = 0; i < 2; i++) { const u = (t * 1.2 + i / 2) % 1; g.globalAlpha = 1 - u; g.beginPath(); g.arc(s * 24, 38, 8 + u * 14, 0.5, Math.PI - 0.5); g.stroke(); } g.globalAlpha = 1; }
-    const p = new Path2D(); p.moveTo(-40, 34); p.lineTo(-40, -2); p.bezierCurveTo(-40, -52, 40, -52, 40, -2); p.lineTo(40, 34); p.lineTo(14, 34); p.lineTo(14, 2); p.bezierCurveTo(14, -14, -14, -14, -14, 2); p.lineTo(-14, 34); p.closePath();
+    const p = trazo(); p.moveTo(-40, 34); p.lineTo(-40, -2); p.bezierCurveTo(-40, -52, 40, -52, 40, -2); p.lineTo(40, 34); p.lineTo(14, 34); p.lineTo(14, 2); p.bezierCurveTo(14, -14, -14, -14, -14, 2); p.lineTo(-14, 34); p.closePath();
     vol(g, p, c, lin, 10, { textura: (q) => { q.fillStyle = '#eef2ff'; q.fillRect(-44, 18, 88, 20); } }); linea(g, [-40, 18, -14, 18], lin, 3); linea(g, [14, 18, 40, 18], lin, 3);
     ojos(g, o, 0, -25, 13, 8.5, lin); boquita(g, 0, -12, 5, lin, o.abre);
   },
   eco(g, t, c, lin, o) { // camaleón-fantasma traslúcido
     g.globalAlpha = 0.35; vol(g, pCirculo(-12 + sen(t * 2) * 5, -6, 27), c, lin, 6); g.globalAlpha = 1;
-    const p = new Path2D(), w = sen(t * 5) * 3; p.moveTo(-28, 4); p.bezierCurveTo(-32, -44, 32, -44, 28, 4); p.lineTo(30, 32 + w); p.quadraticCurveTo(20, 22, 12, 36 - w); p.quadraticCurveTo(2, 24, -8, 37 + w); p.quadraticCurveTo(-18, 24, -30, 34 - w); p.closePath();
+    const p = trazo(), w = sen(t * 5) * 3; p.moveTo(-28, 4); p.bezierCurveTo(-32, -44, 32, -44, 28, 4); p.lineTo(30, 32 + w); p.quadraticCurveTo(20, 22, 12, 36 - w); p.quadraticCurveTo(2, 24, -8, 37 + w); p.quadraticCurveTo(-18, 24, -30, 34 - w); p.closePath();
     vol(g, p, c, lin, 10, { claro: '#ffffff' }); ojos(g, o, 0, -10, 11.5, 10, lin, ['#ff4fa8', '#2fa6e0', '#3fae3a', '#ffa51f'][(t * 0.7 | 0) % 4]); boquita(g, 0, 9, 5.5, lin, o.abre); destello(g, -15, -24, 6);
   },
   petardo(g, t, c, lin, o) { // bicho bomba con mecha
@@ -98,7 +98,7 @@ const CUERPO = {
     miembro(g, [0, -24, 6, -36, 17, -34], lin, '#d8a86a', 5);
     const u = 0.85 + sen(t * 23) * 0.15; halo(g, 19, -35, 22 * u, '#ff9a2a'); g.fillStyle = '#ff5a1c'; g.fill(estrella(19, -35, 11 * u, 6, 0.45, t * 7)); g.fillStyle = '#fff6b0'; g.fill(estrella(19, -35, 6 * u, 6, 0.5, -t * 5));
     vol(g, pCirculo(0, 8, 31), c, lin, 11, { claro: '#a8a0d0' }); destello(g, -15, -8, 8);
-    const tap = new Path2D(); tap.roundRect(-10, -27, 20, 11, 3); vol(g, tap, '#8ea0c4', lin, 3);
+    const tap = trazo(); tap.roundRect(-10, -27, 20, 11, 3); vol(g, tap, '#8ea0c4', lin, 3);
     ojos(g, o, 0, 6, 11, 9, lin); for (const s of [-1, 1]) linea(g, [s * 5, -4, s * 19, -9], '#fff', 3.5); boquita(g, 0, 21, 8, '#fff', o.abre);
   },
 };
@@ -113,12 +113,12 @@ const DETRAS = {
 };
 const DELANTE = {
   corona(g, t, col, lin) { vol(g, pPoli([-20, -30, -23, -52, -10, -41, 0, -56, 10, -41, 23, -52, 20, -30]), '#ffd23a', '#6a3404', 4); for (const x of [-11, 0, 11]) disco(g, x, -36, 3, '#ff3f8a'); },
-  casco(g, t, col, lin) { const p = new Path2D(); p.moveTo(-27, -23); p.bezierCurveTo(-28, -55, 28, -55, 27, -23); p.quadraticCurveTo(0, -31, -27, -23); vol(g, p, '#8ea0c4', '#19203d', 6); linea(g, [-30, -23, 0, -30, 30, -23], '#ffc23d', 6); },
+  casco(g, t, col, lin) { const p = trazo(); p.moveTo(-27, -23); p.bezierCurveTo(-28, -55, 28, -55, 27, -23); p.quadraticCurveTo(0, -31, -27, -23); vol(g, p, '#8ea0c4', '#19203d', 6); linea(g, [-30, -23, 0, -30, 30, -23], '#ffc23d', 6); },
   cuernos(g, t, col, lin) { for (const s of [-1, 1]) vol(g, pPoli([s * 12, -26, s * 38, -52, s * 34, -30, s * 26, -20]), '#fff0d0', lin, 4); },
   antenas(g, t, col, lin) { for (const s of [-1, 1]) { const x = s * 24 + sen(t * 5 + s) * 3; miembro(g, [s * 10, -28, x, -50], lin, col, 4); halo(g, x, -52, 13, '#fff27a'); disco(g, x, -52, 7, lin); disco(g, x, -52, 5, '#ffe45c'); } },
   lentes(g, t, col, lin) { for (const s of [-1, 1]) { g.strokeStyle = lin; g.lineWidth = 8; g.beginPath(); g.arc(s * 13, -8, 12.5, 0, TAU); g.stroke(); g.strokeStyle = '#ffd23a'; g.lineWidth = 4; g.stroke(); linea(g, [s * 13 - 5, -13, s * 13 - 1, -17], '#fff', 3); } linea(g, [-2, -10, 2, -10], '#ffd23a', 4); },
-  farol(g, t, col, lin) { miembro(g, [22, -22, 36, -44, 44, -32], lin, '#d8a86a', 4); halo(g, 44, -24, 26, '#fff27a'); const p = new Path2D(); p.roundRect(36, -32, 16, 18, 4); vol(g, p, '#ffe45c', '#6a3404', 3); },
-  iman(g, t, col, lin) { g.save(); g.translate(0, -44 + sen(t * 4) * 2); const p = new Path2D(); p.arc(0, 0, 15, Math.PI, 0); p.lineTo(15, 10); p.lineTo(6, 10); p.arc(0, 0, 6, 0, Math.PI, true); p.lineTo(-6, 10); p.lineTo(-15, 10); p.closePath(); vol(g, p, '#ff4a5a', '#4a0410', 3); g.fillStyle = '#fff'; g.fillRect(-14, 4, 7, 5); g.fillRect(7, 4, 7, 5); g.restore(); },
+  farol(g, t, col, lin) { miembro(g, [22, -22, 36, -44, 44, -32], lin, '#d8a86a', 4); halo(g, 44, -24, 26, '#fff27a'); const p = trazo(); p.roundRect(36, -32, 16, 18, 4); vol(g, p, '#ffe45c', '#6a3404', 3); },
+  iman(g, t, col, lin) { g.save(); g.translate(0, -44 + sen(t * 4) * 2); const p = trazo(); p.arc(0, 0, 15, Math.PI, 0); p.lineTo(15, 10); p.lineTo(6, 10); p.arc(0, 0, 6, 0, Math.PI, true); p.lineTo(-6, 10); p.lineTo(-15, 10); p.closePath(); vol(g, p, '#ff4a5a', '#4a0410', 3); g.fillStyle = '#fff'; g.fillRect(-14, 4, 7, 5); g.fillRect(7, 4, 7, 5); g.restore(); },
   ojo3(g, t, col, lin) { halo(g, 0, -36, 17, '#c8ff5a'); ojo(g, 0, -36, 9, 0, 0.2, '', 1, lin, '#8a2aff'); },
   colmillazos(g, t, col, lin) { for (const s of [-1, 1]) vol(g, pPoli([s * 7, 17, s * 19, 17, s * 15, 36]), '#fffaf0', lin, 3); for (const s of [-1, 1]) vol(g, pPoli([s * 20, -26, s * 34, -46, s * 34, -18]), col, lin, 4); },
   taladro(g, t, col, lin) { vol(g, pPoli([-16, -28, 0, -58, 16, -28]), '#dfe9ff', '#19203d', 6); for (let i = 0; i < 3; i++) { const u = (i + ((t * 4) % 1)) / 3, y = -28 - u * 27, w = 15 * (1 - u); linea(g, [-w, y + 3, w, y - 3], '#6f7fb8', 3); } },
@@ -168,7 +168,7 @@ export function huevo(g, x, y, tam, t, o = NADA) {
   g.save(); g.translate(x, y); g.scale(tam / 100, tam / 100); g.lineJoin = 'round';
   sombraSuave(g, 2, 42, 34, 9, 0.45);
   if (o.estado === 'tiembla' || o.estado === 'roto') { g.translate(0, 40); g.rotate(sen(t * 24) * 0.12 * abs(sen(t * 2.4))); g.translate(0, -40); }
-  const p = new Path2D(); p.moveTo(0, -44); p.bezierCurveTo(36, -42, 44, 40, 0, 43); p.bezierCurveTo(-44, 40, -36, -42, 0, -44); p.closePath();
+  const p = trazo(); p.moveTo(0, -44); p.bezierCurveTo(36, -42, 44, 40, 0, 43); p.bezierCurveTo(-44, 40, -36, -42, 0, -44); p.closePath();
   vol(g, p, base, lin, 11, { textura: (q) => {
     q.fillStyle = c; q.strokeStyle = c; q.lineWidth = 7;
     if (dibujo === 'manchas') for (const [a, b, r] of [[-12, -16, 10], [16, 4, 13], [-10, 24, 8], [10, -28, 5]]) disco(q, a, b, r, c);

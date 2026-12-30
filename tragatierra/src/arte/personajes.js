@@ -2,15 +2,15 @@
 // Cada uno es un títere por capas (cuerpo que va detrás, cabeza, ojos, boca, antenas, patas, accesorio).
 // El rumbo no gira el dibujo: inclina la cabeza, mueve la cara y la mirada, y decide por dónde va el cuerpo.
 // Unidades del títere: cabeza de radio 34 centrada en (0,0).
-import { imagen, cabe } from './imagenes.js';
-import { TAU, TINTA, mezcla, alfa, sombra, luz, pieza, disco, linea, sombraSuave, halo, sprite, pCirculo, pElipse, pPoli, pBlando } from './materiales.js';
+import { imagen, cabe, alCargar } from './imagenes.js';
+import { TAU, TINTA, mezcla, alfa, sombra, luz, pieza, disco, linea, sombraSuave, halo, sprite, escala, lienzo, pCirculo, pElipse, pPoli, pBlando } from './materiales.js';
 
 const sen = Math.sin, cos = Math.cos, abs = Math.abs, min = Math.min, max = Math.max, hyp = Math.hypot;
 const NADA = {};
 const entre = (v, a, b) => (v < a ? a : v > b ? b : v);
 
 export const PERSONAJES = {
-  mordi: { nombre: 'Mordi', color: '#f26ca6', claro: '#ffc2da', fondo: '#7a1d72', linea: '#3d0a36', furia: '#ff8a4a' },
+  mordi: { nombre: 'Mordi', color: '#f57f9d', claro: '#ffd2da', fondo: '#7a1d72', linea: '#41102c', furia: '#ff8a4a' },
   bolo: { nombre: 'Bolo', color: '#2f9fdc', claro: '#bdf0ff', fondo: '#10497a', linea: '#0a1c3c', furia: '#ff8a3d' },
   hilda: { nombre: 'Hilda', color: '#9563d8', claro: '#dcc3ff', fondo: '#3c2170', linea: '#21093f', furia: '#ff5d6c' },
   zumbo: { nombre: 'Zumbo', color: '#ffc52e', claro: '#fff2a8', fondo: '#8a4a0c', linea: '#35160a', furia: '#ff7a2a' },
@@ -67,12 +67,12 @@ function bola(q, path, color, lin, cx, cy, r, o = NADA) {
   q.fillStyle = gr; q.fill(path);
   q.save(); q.clip(path);
   o.textura?.(q);
-  q.translate(-r * 0.07, -r * 0.09); q.strokeStyle = alfa(mezcla(color, '#ffffff', 0.55), 0.6); q.lineWidth = r * 0.07; q.stroke(path);
-  q.restore();
   if (o.brillo !== 0) {
     q.fillStyle = 'rgba(255,255,255,.55)'; q.fill(pElipse(cx - r * 0.45, cy - r * 0.52, r * 0.2, r * 0.11, -0.65));
     q.fill(pCirculo(cx - r * 0.66, cy - r * 0.24, r * 0.055));
   }
+  q.translate(-r * 0.07, -r * 0.09); q.strokeStyle = alfa(mezcla(color, '#ffffff', 0.55), 0.6); q.lineWidth = r * 0.07; q.stroke(path);
+  q.restore();
 }
 /** Parte de un aliado o tendero: con el mismo volumen blando que los personajes si se conoce su caja. */
 export function volumen(g, path, color, lin, d = 7, extra = NADA, grosor = 3.2) {
@@ -94,16 +94,45 @@ function parte(g, id, nombre, x, y, w, h, pintar, ang = 0, esc = 1) {
   }
   g.restore();
 }
+// ---------- capas ----------
+// Cada capa del títere se pinta una vez al tamaño exacto en pantalla y después solo se estampa (sin girar ni escalar).
+let pintadas = 0; alCargar(() => pintadas++); // si llega una pieza pintada, las capas se rehacen
+// Caché propia, por uso reciente, para que las capas no echen a los sprites del mundo (~16 MB).
+const CAPAS = new Map(), TOPE_CAPAS = 4e6; let pxCapas = 0;
+export const estadisticasCapas = { creadas: 0, fuera: 0, get pixeles() { return pxCapas; } };
+function capa(g, k, clave, x0, y0, w, h, px, py, pintar) {
+  const id = `${clave}|${k}|${pintadas}`;
+  let c = CAPAS.get(id);
+  if (c) { CAPAS.delete(id); CAPAS.set(id, c); } else {
+    c = lienzo(w * k, h * k);
+    const q = c.getContext('2d'); q.lineJoin = q.lineCap = 'round'; q.setTransform(k, 0, 0, k, -x0 * k, -y0 * k);
+    const antes = K; K = k / escala(); pintar(q); K = antes;
+    CAPAS.set(id, c); pxCapas += c.width * c.height; estadisticasCapas.creadas++;
+    for (const [viejo, v] of CAPAS) { if (pxCapas <= TOPE_CAPAS) break; CAPAS.delete(viejo); pxCapas -= v.width * v.height; estadisticasCapas.fuera++; }
+  }
+  const s = { c };
+  const m = g.getTransform();
+  if (m.b === 0 && m.c === 0 && m.a > 0 && m.d > 0) { g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(s.c, Math.round(m.e + (px + x0) * m.a), Math.round(m.f + (py + y0) * m.d)); g.setTransform(m); }
+  else g.drawImage(s.c, px + x0, py + y0, s.c.width / k, s.c.height / k);
+}
 /** Trazo con contorno (patas, antenas, brazos): pts = [x0,y0, cx,cy, x1,y1] */
 function tubo(g, pts, color, lin, grueso) {
   g.lineCap = g.lineJoin = 'round'; g.beginPath(); g.moveTo(pts[0], pts[1]);
   if (pts.length === 6) g.quadraticCurveTo(pts[2], pts[3], pts[4], pts[5]); else for (let i = 2; i < pts.length; i += 2) g.lineTo(pts[i], pts[i + 1]);
   g.strokeStyle = lin; g.lineWidth = grueso + 4; g.stroke(); g.strokeStyle = color; g.lineWidth = grueso; g.stroke();
 }
-function farol(g, x, y, t, p, fuerte = 1) {
-  halo(g, x, y, 21 * fuerte * (p.e === 'furia' || p.e === 'habilidad' ? 1.4 : 1), '#ffd95a', p.e === 'dolor' ? 0.4 : 0.85);
-  disco(g, x, y, 11.2, p.P.linea); disco(g, x, y, 8.8, '#ffd23e'); disco(g, x, y, 5.8, '#fff0a0'); disco(g, x - 2.6, y - 2.8, 2.4, '#fff');
-  g.fillStyle = p.P.linea; g.fillRect(x - 6, y - 13.6, 12, 4.4); g.fillRect(x - 4.4, y + 9.4, 8.8, 3.8);
+function farol(g, x, y, t, p) {
+  const fuerte = p.e === 'furia' || p.e === 'habilidad' ? 1.4 : 1;
+  halo(g, x, y, 22 * fuerte, '#ffd95a', p.e === 'dolor' ? 0.4 : 0.85);
+  if (!p.jaula) { disco(g, x, y, 10.4, p.P.linea); disco(g, x, y, 7.6, '#ffd23e'); disco(g, x, y, 4.8, '#fff2ae'); disco(g, x - 2.4, y - 2.6, 2.2, '#fff'); return; }
+  // farolillo de jaula, como en el icono: argolla, tejadillo, vidrio encendido, barrotes y pie
+  const metal = '#8b6f66', lin = p.P.linea;
+  linea(g, [x - 3, y - 14, x - 3, y - 18, x + 3, y - 18, x + 3, y - 14], lin, 3.4);
+  const vidrio = redondo(x - 9, y - 9, 18, 19, 6); g.strokeStyle = lin; g.lineWidth = 4.4; g.stroke(vidrio);
+  const gr = g.createRadialGradient(x, y + 1, 1, x, y + 1, 12); gr.addColorStop(0, '#fffbe0'); gr.addColorStop(0.55, '#ffdf6a'); gr.addColorStop(1, '#f7a928'); g.fillStyle = gr; g.fill(vidrio);
+  linea(g, [x - 3.6, y - 8, x - 4.6, y + 10], metal, 2); linea(g, [x + 3.6, y - 8, x + 4.6, y + 10], metal, 2);
+  for (const tapa of [pPoli([x - 12, y - 7, x - 6, y - 15, x + 6, y - 15, x + 12, y - 7]), pPoli([x - 9, y + 9, x + 9, y + 9, x + 7, y + 14, x - 7, y + 14])]) { g.strokeStyle = lin; g.lineWidth = 3; g.stroke(tapa); g.fillStyle = metal; g.fill(tapa); }
+  disco(g, x - 5, y - 3, 2, '#fff');
 }
 
 // ---------- boca ----------
@@ -141,7 +170,7 @@ function cejas(g, p, x, y, r) {
 }
 /** Ojos (y cejas, rubor, sudor) centrados en la cara desplazada. */
 function cara(g, p, sx, y, r, iris, o = NADA) {
-  const x = p.fx, yy = y + p.fy, c = caraDe(p.e, p.t);
+  const x = p.fx, yy = y + p.fy, c = p.c;
   if (o.mejillas !== 0) for (const l of [-1, 1]) { g.fillStyle = o.mejillas || 'rgba(255,80,130,.34)'; g.fill(pElipse(x + l * (sx + r * 0.75), yy + r * 0.95, 5.6, 3.6)); }
   for (const l of [-1, 1]) ojo(g, x + l * sx, yy, r * (p.yaw * l < 0 ? 1 - abs(p.yaw) * 0.08 : 1), p.mx, p.my, c === 'furia' ? '' : c, l, p.P.linea, iris);
   cejas(g, p, x, yy, r);
@@ -182,23 +211,22 @@ function colaLisa(g, d0, d1, r0, r1, color, lin, meneo, t) {
 }
 // ---------- los ocho ----------
 const piel = (p) => p.col;
+/** Torso blando con barriga y cuatro patas a la vista, con sus dedos (Perla y Brasa). */
+function torso(g, p, d, rx, ry, os, claro, t) {
+  const { P, col } = p, [x, y] = enRuta(d, 2, t);
+  for (const [s, hy, fx, fy] of [[-1, -4, 43, 12], [1, -4, 43, 12], [-1, 11, 33, 33], [1, 11, 33, 33]]) {
+    const paso = sen(t * 7 + (s > 0 ? 3.14 : 0) + (hy > 0 ? 3.14 : 0)) * 3, px = x + s * fx, py = y + fy + paso;
+    tubo(g, [x + s * rx * 0.6, y + hy, x + s * (fx + 2), y + hy + 2, px, py], col, P.linea, 8.5);
+    for (const k of [-1, 0, 1]) disco(g, px + k * 4.6 + s * 1.5, py + 3.5 - abs(k), 3.6, P.linea);
+    for (const k of [-1, 0, 1]) disco(g, px + k * 4.6 + s * 1.5, py + 3.5 - abs(k), 2.1, col);
+  }
+  parte(g, p.id, `cuerpo~${col}`, x, y, rx * 2 + 16, ry * 2 + 16, (q) => bola(q, pElipse(0, 0, rx, ry), col, P.linea, 0, 0, rx, { sombra: os, textura: (u) => { u.fillStyle = alfa(claro, 0.85); u.fill(pElipse(0, ry * 0.45, rx * 0.62, ry * 0.72)); } }));
+}
 /** cabeza redonda (o la forma dada) como pieza cacheada */
 const cabeza = (g, p, path, r, o, clave = 'cabeza') => parte(g, p.id, `${clave}~${p.col}`, 0, 0, 96, 96, (q) => bola(q, path(), piel(p), p.P.linea, 0, 0, r, o || NADA));
 
 const TITERE = {
   mordi: {
-    atras(g, p) {
-      const { t, P, col } = p, meneo = 3 + p.vel * 5;
-      for (let i = 4; i >= 0; i--) { // cola de bolitas doradas
-        const [x, y] = enRuta(92 + i * 10.5, meneo * 1.6, t), r = 7.4 - i * 1.05;
-        if (i === 0) halo(g, x, y, r * 3.4, '#ffd95a', 0.55); disco(g, x, y, r + 1.9, P.linea); disco(g, x, y, r, '#ffc936'); disco(g, x - r * 0.25, y - r * 0.3, r * 0.48, '#fff3a8');
-      }
-      for (let i = 3; i >= 0; i--) {
-        const [x, y] = enRuta([30, 48, 64, 79][i], meneo, t), r = [27, 23.5, 20, 16.5][i], paso = sen(t * (9 + p.vel * 9) - i * 1.7) * (2 + p.vel * 2.5);
-        for (const l of [-1, 1]) { g.fillStyle = sombra(col, 0.16); g.strokeStyle = P.linea; g.lineWidth = 2.6; const pie = pElipse(x + l * r * 0.55, y + r * 0.9 + l * paso, r * 0.22, r * 0.3, -l * 0.3); g.stroke(pie); g.fill(pie); }
-        parte(g, p.id, `cuerpo~${col}`, x, y, 62, 62, (q) => bola(q, pCirculo(0, 0, 26), col, P.linea, 0, 0, 26, { textura: (u) => { u.fillStyle = alfa('#ffd6e6', 0.55); u.fill(pElipse(0, 25, 24, 13)); u.strokeStyle = alfa(P.linea, 0.22); u.lineWidth = 2; u.beginPath(); u.arc(0, 4, 22, 0.45, 2.7); u.stroke(); disco(u, 13, -9, 3, '#ffd6e6'); disco(u, 18, 2, 1.8, '#ffd6e6'); } }), 0, r / 26);
-      }
-    },
     antenas(g, p) {
       for (const l of [-1, 1]) {
         const w = sen(p.t * (p.e === 'feliz' ? 11 : 4.2) + l * 1.3) * 3, caida = p.e === 'dolor' ? 17 : 0;
@@ -209,7 +237,7 @@ const TITERE = {
     },
     cabeza(g, p) { cabeza(g, p, () => pElipse(0, 0, 38, 35), 37); },
     rostro(g, p) {
-      boca(g, p.fx * 1.15, 6 + p.fy, 23.5, APERTURA(p.e, p.t), p.P.linea, p.e, { dientes: p.e === 'furia' || p.e === 'habilidad' ? 4 : 2 });
+      boca(g, p.fx * 1.15, 6 + p.fy, 23.5, p.ab, p.P.linea, p.e, { dientes: p.e === 'furia' || p.e === 'habilidad' ? 4 : 2 });
       cara(g, p, 15, -10.5, 12.6);
     },
   },
@@ -220,14 +248,17 @@ const TITERE = {
       for (const l of [-1, 1]) for (let i = 0; i < 3; i++) { const paso = sen(t * (8 + p.vel * 10) + i * 2.1 + (l > 0 ? 3.1 : 0)) * 4; tubo(g, [x * 0.4 + l * 14, y * 0.5 + 6 + i * 7, x * 0.4 + l * (47 - i * 3), y * 0.5 - 2 + i * 12 + paso, x * 0.4 + l * (49 - i * 6), y * 0.5 + 24 + i * 10 + paso], '#2d6aa8', P.linea, 6.4); }
       parte(g, p.id, `cuerpo~${col}`, x, y, 92, 92, (q) => bola(q, pElipse(0, 0, 41, 39), sombra(col, 0.08), P.linea, 0, 0, 41, { textura: (u) => { linea(u, [0, -40, 0, 40], P.linea, 2.6); for (const l of [-1, 1]) { u.strokeStyle = alfa('#ffffff', 0.3); u.lineWidth = 2.4; u.beginPath(); u.ellipse(l * 20, 4, 12, 26, l * 0.2, l > 0 ? 4.6 : 3.3, l > 0 ? 6 : 4.7); u.stroke(); } disco(u, -24, 12, 4, '#ffe0a0'); disco(u, 24, 12, 4, '#ffe0a0'); } }));
     },
-    cabeza(g, p) { cabeza(g, p, () => pElipse(0, 2, 32, 30), 32); },
+    cabeza(g, p) {
+      cabeza(g, p, () => pElipse(0, 2, 32, 30), 32);
+      parte(g, p.id, 'cuerno', p.fx * 0.8, -42, 80, 70, (q) => { // cuerno de rinoceronte en Y, ancho en la base
+        const c = new Path2D(); c.moveTo(-17, 29); c.bezierCurveTo(-13, 14, -9, 8, -10, -2); c.bezierCurveTo(-14, -10, -23, -12, -28, -24); c.quadraticCurveTo(-27, -31, -19, -27); c.bezierCurveTo(-13, -18, -8, -15, 0, -14); c.bezierCurveTo(8, -15, 13, -18, 19, -27); c.quadraticCurveTo(27, -31, 28, -24); c.bezierCurveTo(23, -12, 14, -10, 10, -2); c.bezierCurveTo(9, 8, 13, 14, 17, 29); c.quadraticCurveTo(0, 22, -17, 29); c.closePath();
+        bola(q, c, '#ffd98c', p.P.linea, 0, 2, 30, { sombra: '#b97a34', textura: (u) => { for (const y of [10, 18]) linea(u, [-11, y - 2, 0, y + 1, 11, y - 2], 'rgba(130,70,20,.45)', 2); } });
+      }, p.yaw * 0.12);
+      g.strokeStyle = p.P.linea; g.lineWidth = 3; g.beginPath(); g.moveTo(p.fx * 0.8 - 21, -13); g.quadraticCurveTo(p.fx * 0.8, -21, p.fx * 0.8 + 21, -13); g.stroke(); // pliegue donde nace
+    },
     rostro(g, p) {
-      parte(g, p.id, 'cuerno', p.fx * 0.7, -38, 72, 52, (q) => { // cuerno en Y
-        const c = pPoli([-7, 24, -8, 4, -27, -7, -30, -22, -20, -20, -16, -10, 0, -3, 16, -10, 20, -20, 30, -22, 27, -7, 8, 4, 7, 24]);
-        bola(q, c, '#ffdc92', p.P.linea, 0, -6, 28, { sombra: '#c98a3a' });
-      }, p.yaw * 0.16);
-      for (const l of [-1, 1]) tubo(g, [p.fx + l * 19, 15 + p.fy, p.fx + l * 25, 23 + p.fy + sen(p.t * 12) * (p.e === 'muerde' ? 3 : 0), p.fx + l * 17, 26 + p.fy], '#1d5f94', p.P.linea, 3.2);
-      boca(g, p.fx * 1.15, 10 + p.fy, 13.5, APERTURA(p.e, p.t) * 0.9, p.P.linea, p.e);
+      for (const l of [-1, 1]) tubo(g, [p.fx + l * 19, 15 + p.fy, p.fx + l * 25, 23 + p.fy + (p.e === 'muerde' ? p.ab * 2.5 : 0), p.fx + l * 17, 26 + p.fy], '#1d5f94', p.P.linea, 3.2);
+      boca(g, p.fx * 1.15, 10 + p.fy, 13.5, p.ab * 0.9, p.P.linea, p.e);
       cara(g, p, 13, -5, 11.6, '#2fd0e8');
     },
   },
@@ -245,7 +276,7 @@ const TITERE = {
     cabeza(g, p) { cabeza(g, p, () => pElipse(0, 3, 33, 29), 33); },
     rostro(g, p) {
       for (const l of [-1, 1]) { disco(g, p.fx + l * 25, -4 + p.fy, 4.6, p.P.linea); disco(g, p.fx + l * 25, -4 + p.fy, 3.2, '#ffd83a'); disco(g, p.fx + l * 25 - 1, -5 + p.fy, 1.1, '#fff'); }
-      boca(g, p.fx * 1.15, 14 + p.fy, 12, APERTURA(p.e, p.t) * 0.85, p.P.linea, p.e);
+      boca(g, p.fx * 1.15, 14 + p.fy, 12, p.ab * 0.85, p.P.linea, p.e);
       cara(g, p, 12.2, 0, 11.2, '#ffb31f');
       const lx = p.fx * 0.6, ly = -21 + p.fy * 0.3; // casco de minera con su lámpara
       parte(g, p.id, 'casco', lx, ly - 5, 84, 46, (q) => {
@@ -271,7 +302,7 @@ const TITERE = {
     antenas(g, p) { for (const l of [-1, 1]) { const w = sen(p.t * 5 + l) * 2.5, x = l * 25 - p.dx * 6 + w, y = -50 - p.dy * 5 + (p.e === 'dolor' ? 12 : 0); tubo(g, [l * 9 + p.fx * 0.5, -26, l * 12, -48, x, y], '#4a2418', p.P.linea, 3); disco(g, x, y, 6.4, p.P.linea); disco(g, x - 1.5, y - 1.8, 2, '#ffcf6a'); } },
     cabeza(g, p) { cabeza(g, p, () => peludo(0, 0, 33, 31, 30, 2), 33, { textura: (u) => { u.fillStyle = '#48220f'; u.fill(pBlando([-40, -40, 40, -40, 34, -16, 16, -22, 0, -13, -16, -22, -34, -16])); } }); },
     rostro(g, p) {
-      boca(g, p.fx * 1.15, 9 + p.fy, 12, APERTURA(p.e, p.t) * 0.85, p.P.linea, p.e);
+      boca(g, p.fx * 1.15, 9 + p.fy, 12, p.ab * 0.85, p.P.linea, p.e);
       cara(g, p, 13.2, -4, 11.6, '#e8801a');
       parte(g, p.id, 'collar', p.fx * 0.3, 32, 74, 30, (q) => bola(q, peludo(0, 0, 25, 7, 20, 2.4), '#fff0c4', p.P.linea, 0, 0, 24, { sombra: '#e0a84a', brillo: 0, borde: 4 }));
     },
@@ -280,19 +311,22 @@ const TITERE = {
   perla: {
     atras(g, p) {
       const { t, P, col } = p;
-      for (let i = 0; i < 5; i++) { const [x, y] = enRuta(34 + i * 12, 4 + p.vel * 6, t), r = 17 - i * 2.4; g.fillStyle = '#ff9fb0'; g.strokeStyle = P.linea; g.lineWidth = 2.4; const a = pElipse(x, y - r * 0.6, r * 0.75, r); g.stroke(a); g.fill(a); } // aleta
-      colaLisa(g, 18, 90, 22, 6, col, P.linea, 4 + p.vel * 6, t);
+      for (let i = 0; i < 4; i++) { const [x, y] = enRuta(72 + i * 12, 4, t), r = 15 - i * 2.4; g.fillStyle = '#ff9fb0'; g.strokeStyle = P.linea; g.lineWidth = 2.4; const a = pElipse(x, y - r * 0.6, r * 0.75, r); g.stroke(a); g.fill(a); } // aleta
+      colaLisa(g, 56, 112, 17, 5, col, P.linea, 5, t);
+      torso(g, p, 46, 24, 23, '#62b7c4', '#f2fffb', t);
+    },
+    antenas(g, p) {
+      const { t, P } = p;
       for (const l of [-1, 1]) for (let i = 0; i < 3; i++) { // branquias
         const a = -0.72 + i * 0.6 + sen(t * 3 + i + l) * 0.08 - p.dy * 0.14 + (p.e === 'dolor' ? 0.4 : 0), x0 = l * 27, y0 = -8 + i * 9, x1 = l * (30 + cos(a) * 24), y1 = y0 + sen(a) * 27;
         tubo(g, [x0, y0, l * 46, y0 + sen(a) * 8 - 5, x1, y1], '#ff7f90', P.linea, 7);
         for (const [k, q] of [[1, 3.8], [0.72, 3]]) { disco(g, x0 + (x1 - x0) * k, y0 + (y1 - y0) * k - 3, q, '#ffc0c8'); }
       }
-      for (const l of [-1, 1]) tubo(g, [l * 16, 22, l * 29, 29 + sen(t * 7 + l * 2) * 3, l * 25, 37 + sen(t * 7 + l * 2) * 3], col, P.linea, 7);
     },
     cabeza(g, p) { cabeza(g, p, () => pElipse(0, 0, 38, 30), 36, { sombra: '#62b7c4' }); },
     rostro(g, p) {
       for (const [x, y] of [[-6, -23], [2, -25], [10, -21]]) disco(g, x + p.fx * 0.4, y, 2.2, '#ff9fb0');
-      boca(g, p.fx * 1.15, 5 + p.fy, 14, APERTURA(p.e, p.t) * 0.82, p.P.linea, p.e);
+      boca(g, p.fx * 1.15, 5 + p.fy, 14, p.ab * 0.82, p.P.linea, p.e);
       cara(g, p, 18, -6, 9.8, '#b04fa0', { mejillas: 'rgba(255,90,130,.5)' });
     },
   },
@@ -300,15 +334,14 @@ const TITERE = {
   brasa: {
     atras(g, p) {
       const { t, P, col } = p, meneo = 6 + p.vel * 6;
-      const [fx, fy] = enRuta(100, meneo, t); llama(g, fx, fy - 4, 14, t, -Math.PI / 2 + sen(t * 3) * 0.15);
-      const lado = (i) => sen(t * (9 + p.vel * 9) + i * 3.1) * 3;
-      for (const [d, r] of [[46, 13], [22, 19]]) for (const l of [-1, 1]) { const [x, y] = enRuta(d, meneo, t), k = lado(d > 30 ? 1 : 0) * l; tubo(g, [x + l * r * 0.6, y, x + l * (r + 15), y + 3 + k, x + l * (r + 10), y + 16 + k], col, P.linea, 8); disco(g, x + l * (r + 10), y + 17 + k, 5, P.linea); disco(g, x + l * (r + 10), y + 17 + k, 3.4, '#ffd25a'); }
-      const c = colaLisa(g, 12, 98, 23, 5.5, col, P.linea, meneo, t);
-      for (let i = 4; i < 28; i += 4) disco(g, c[3 * i], c[3 * i + 1] - c[3 * i + 2] * 0.15, c[3 * i + 2] * 0.27, '#ffd25a');
+      const [fx, fy] = enRuta(118, 6, t); llama(g, fx, fy - 4, 14, t, -Math.PI / 2 + sen(t * 3) * 0.15);
+      const c = colaLisa(g, 54, 116, 18, 5, col, P.linea, 6, t);
+      for (let i = 8; i < 28; i += 5) disco(g, c[3 * i], c[3 * i + 1] - c[3 * i + 2] * 0.15, c[3 * i + 2] * 0.3, '#ffd25a');
+      torso(g, p, 46, 25, 24, '#b8341c', '#ffd25a', t);
     },
   cabeza(g, p) { cabeza(g, p, () => pBlando([-42, 4, -30, -20, -17, -31, 0, -22, 17, -31, 30, -20, 42, 4, 26, 26, 0, 31, -26, 26]), 36, { sombra: '#b8341c', textura: (u) => { u.fillStyle = alfa('#ffd25a', 0.85); u.fill(pElipse(0, 27, 26, 13)); disco(u, 0, -16, 4.6, '#ffd25a'); disco(u, -29, 0, 3, '#ffd25a'); disco(u, 29, 0, 3, '#ffd25a'); } }); },
     rostro(g, p) {
-      boca(g, p.fx * 1.15, 6 + p.fy, 21, APERTURA(p.e, p.t) * 0.7, p.P.linea, p.e, { dientes: 4 });
+      boca(g, p.fx * 1.15, 6 + p.fy, 21, p.ab * 0.7, p.P.linea, p.e, { dientes: 4 });
       for (const l of [-1, 1]) disco(g, p.fx + l * 4, 1 + p.fy, 1.7, p.P.linea);
       cara(g, p, 16.5, -13, 10, '#ffc12a');
     },
@@ -316,7 +349,7 @@ const TITERE = {
 
   tictac: {
     atras(g, p) {
-      const { t, P, col } = p, [rx, ry] = enRuta(34, p.vel * 3, t), x = rx * 0.55, y = ry * 0.55 + 20, paso = sen(t * (8 + p.vel * 10)) * 4;
+      const { t, P, col } = p, [rx, ry] = enRuta(34, p.vel * 3, t), x = rx * 1.05, y = max(ry * 0.6, 0) + 30 - abs(rx) * 0.08, paso = sen(t * (8 + p.vel * 10)) * 4;
       for (const l of [-1, 1]) { tubo(g, [x + l * 13, y + 16, x + l * 15, y + 34 + paso * l], '#8b90ae', P.linea, 7); disco(g, x + l * 16, y + 35 + paso * l, 6.6, P.linea); disco(g, x + l * 16, y + 34.4 + paso * l, 4.4, '#aeb4d0'); }
       parte(g, p.id, `cuerpo~${col}`, x, y, 62, 62, (q) => bola(q, redondo(-25, -24, 50, 50, 14), sombra(col, 0.1), P.linea, 0, 0, 34, { sombra: '#8a4f10', textura: (u) => { for (const [a, b] of [[-18, -17], [18, -17], [-18, 19], [18, 19]]) { disco(u, a, b, 3.2, P.linea); disco(u, a - 0.7, b - 0.8, 1.6, '#fff0b8'); } u.fillStyle = '#146a72'; u.fill(redondo(-13, 6, 26, 17, 5)); disco(u, -6, 14, 3.4, '#8ffaff'); linea(u, [1, 11, 9, 11, 9, 18], '#8ffaff', 1.8); } }));
       for (const l of [-1, 1]) { const b = sen(t * 6 + l) * 4 + (p.e === 'feliz' ? -16 : 0) + y - 34; tubo(g, [x + l * 22, y - 8, x + l * 45, y, x + l * 41, 42 + b], '#8b90ae', P.linea, 5); disco(g, x + l * 41, 44 + b, 7, P.linea); disco(g, x + l * 41, 44 + b, 4.6, '#dfe4f8'); disco(g, x + l * 41, 47 + b, 2.4, P.linea); }
@@ -332,7 +365,7 @@ const TITERE = {
     },
     rostro(g, p) {
       parte(g, p.id, 'pantalla', p.fx * 0.7, -6 + p.fy * 0.6, 68, 34, (q) => { const m = redondo(-29, -13, 58, 27, 12); q.strokeStyle = p.P.linea; q.lineWidth = 6; q.stroke(m); q.fillStyle = '#0b3540'; q.fill(m); });
-      const c = caraDe(p.e, p.t), x = p.fx * 0.9, y = -5 + p.fy * 0.6, tono = p.e === 'furia' || p.e === 'habilidad' ? '#ff7a50' : '#63f4ff';
+      const c = p.c, x = p.fx * 0.9, y = -5 + p.fy * 0.6, tono = p.e === 'furia' || p.e === 'habilidad' ? '#ff7a50' : '#63f4ff';
       for (const l of [-1, 1]) {
         const ex = x + l * 13.5;
         if (c === 'feliz') linea(g, [ex - 7, y + 3, ex, y - 5, ex + 7, y + 3], tono, 4);
@@ -341,7 +374,7 @@ const TITERE = {
         else { halo(g, ex, y, 17, tono, 0.8); disco(g, ex + p.mx * 2.5, y + p.my * 2.5, 8.6, tono); disco(g, ex + p.mx * 4, y + p.my * 4, 4, '#08303c'); disco(g, ex + p.mx * 4 - 2.4, y + p.my * 4 - 2.6, 2.4, '#fff'); }
       }
       cejas(g, p, x, y, 10);
-      const ab = APERTURA(p.e, p.t), h = 6 + ab * 9, b = redondo(p.fx - 15, 13 + p.fy * 0.7, 30, h, 4);
+      const ab = p.ab, h = 6 + ab * 9, b = redondo(p.fx - 15, 13 + p.fy * 0.7, 30, h, 4);
       g.strokeStyle = p.P.linea; g.lineWidth = 4.6; g.stroke(b); g.fillStyle = '#eef1ff'; g.fill(b);
       for (let i = -2; i <= 2; i++) linea(g, [p.fx + i * 5.6, 13 + p.fy * 0.7, p.fx + i * 5.6, 13 + p.fy * 0.7 + h], p.P.linea, 1.5);
       linea(g, [p.fx - 15, 13 + p.fy * 0.7 + h / 2, p.fx + 15, 13 + p.fy * 0.7 + h / 2], p.P.linea, 1.5);
@@ -372,7 +405,7 @@ const TITERE = {
     },
     cabeza(g, p) { cabeza(g, p, () => pElipse(0, -1, 32, 30), 32); },
     rostro(g, p) {
-      boca(g, p.fx * 1.15, 9 + p.fy, 10.5, APERTURA(p.e, p.t) * 0.75, p.P.linea, p.e);
+      boca(g, p.fx * 1.15, 9 + p.fy, 10.5, p.ab * 0.75, p.P.linea, p.e);
       cara(g, p, 13, -6, 10.6, '#8a46e8');
       parte(g, p.id, 'collar', p.fx * 0.3, 26, 74, 30, (q) => bola(q, peludo(0, 0, 28, 9, 20, 3), '#ece4ff', p.P.linea, 0, 0, 24, { sombra: '#9a86d8', brillo: 0, borde: 4 }));
     },
@@ -381,20 +414,59 @@ const TITERE = {
 function peludo(x, y, rx, ry, n, pico) { const p = []; for (let i = 0; i < n * 2; i++) { const a = (i / (n * 2)) * TAU, k = i % 2 ? pico : -pico * 0.4; p.push(x + cos(a) * (rx + k), y + sen(a) * (ry + k)); } return pBlando(p); }
 function redondo(x, y, w, h, r) { const p = new Path2D(); p.roundRect(x, y, w, h, r); return p; }
 
-/** Pinta el títere con la cabeza en el origen del lienzo actual (ya escalado a unidades). */
-function muneco(g, id, t, pose, S) {
-  const T = TITERE[id], p = pose, lean = p.yaw * 0.13 + (p.e === 'dolor' ? sen(t * 30) * 0.06 : 0);
-  ponRuta(p.o, p.dx, p.dy, t, S);
-  T.atras(g, p);
-  g.save(); g.rotate(lean);
-  T.antenas?.(g, p);
-  T.cabeza(g, p);
-  T.rostro(g, p);
-  g.restore();
+// Caja de la capa trasera de cada uno: [distancia del centro por el cuerpo, medio lado]
+const TRASERA = { bolo: [30, 76], hilda: [18, 80], zumbo: [36, 92], perla: [62, 100], brasa: [66, 104], tictac: [10, 90], nox: [22, 92] };
+const CAJA_CARA = { hilda: [-60, -58, 120, 104], tictac: [-52, -36, 104, 80], otra: [-54, -36, 108, 84] };
+const AURA = { furia: ['#ffd23a', 96, 0.65], habilidad: [null, 80, 0.55] };
+/** Estampa el títere con la cabeza en el origen de g (ya en unidades del títere). */
+function muneco(g, id, t, p, k) {
+  const T = TITERE[id], { P, col, e } = p, vivo = p.vel > 0.5 ? 12 : 8;
+  const yaw = Math.round(p.yaw * 2) / 2, vy = Math.round(p.dy), lean = yaw * 0.13, animo = e === 'dolor' || e === 'feliz' || e === 'furia' || e === 'habilidad' ? e : '';
+  const q2 = ((t * vivo * 0.6) | 0) & 1, f3 = ((t * 6) | 0) % 3;
+  // cuerpo, detrás
+  if (id === 'mordi') {
+    ponRuta(p.o, p.dx, p.dy, t, p.S);
+    const meneo = 3 + p.vel * 5;
+    for (let i = 4; i >= 0; i--) { const [x, y] = enRuta(92 + i * 10.5, meneo * 1.6, t); capa(g, k, `bolita${i}|${P.linea}`, -28, -28, 56, 56, x, y, (q) => cuenta(q, p, i)); }
+    for (let i = 3; i >= 0; i--) {
+      const [x, y] = enRuta([30, 48, 64, 79][i], meneo, t), f = (((t * (vivo - 2)) | 0) + i) & 3;
+      capa(g, k, `anillo${i}|${col}|${f}`, -34, -34, 68, 74, x, y, (q) => anillo(q, p, i, sen((f * Math.PI) / 2) * 3));
+    }
+  } else {
+    const n = Math.round(Math.atan2(p.colaY, p.colaX) / (TAU / 8)), a = n * (TAU / 8), ux = cos(a), uy = sen(a), [d, m] = TRASERA[id];
+    const cx = Math.round(ux * d), cy = Math.round(uy * d);
+    capa(g, k, `atras|${id}|${col}|${(n + 8) % 8}|${q2}`, -m, -m, m * 2, m * 2, cx, cy, (q) => {
+      q.translate(-cx, -cy);
+      const s = { ...p, t: (q2 * Math.PI + 0.8) / 7, o: NADA, dx: -ux, dy: -uy, vel: 0.3 };
+      ponRuta(NADA, s.dx, s.dy, s.t, 1); T.atras(q, s);
+    });
+  }
+  // cabeza con antenas
+  const fx = yaw * 6.5, fy = vy * 4.5, base = { ...p, yaw, fx, fy, dx: yaw / 1.5, dy: vy };
+  capa(g, k, `cabeza|${id}|${col}|${yaw}|${vy}|${f3}|${animo}|${p.jaula ? 1 : 0}`, -78, -94, 156, 146, 0, 0, (q) => {
+    const s = { ...base, t: f3 / 3 };
+    q.rotate(lean); T.antenas?.(q, s); T.cabeza(q, s);
+  });
+  // cara: ojos, boca y lo que va por encima
+  const c = caraDe(e, t), ab = Math.round(p.ab * 4) / 4, gx = entre(Math.round(p.mx * 1.4), -1, 1), gy = entre(Math.round(p.my * 1.4), -1, 1), sudor = e === 'dolor' ? ((t * 5) | 0) % 3 : 0;
+  capa(g, k, `cara|${id}|${P.linea}|${yaw}|${vy}|${gx}|${gy}|${e}|${c}|${ab}|${sudor}`, ...(CAJA_CARA[id] || CAJA_CARA.otra), 0, 0, (q) => {
+    const s = { ...base, t: sudor / 4.8, c, ab, mx: gx * 0.75, my: gy * 0.75 };
+    q.rotate(lean); T.rostro(q, s);
+  });
 }
-function pose(id, t, o, ang, mx, my, col) {
-  const P = PERSONAJES[id], e = o.estado || 'reposo', dx = cos(ang), dy = sen(ang), yaw = entre(dx * 1.5, -1, 1);
-  return { id, t, e, o, P, col, dx, dy, yaw, fx: yaw * 6.5, fy: dy * 4.5, mx, my, vel: o.vel ?? (e === 'muerde' ? 0.7 : 0.25) };
+function cuenta(g, p, i) {
+  const r = 7.4 - i * 1.05;
+  if (i === 0) halo(g, 0, 0, r * 3.4, '#ffd95a', 0.55);
+  disco(g, 0, 0, r + 1.9, p.P.linea); disco(g, 0, 0, r, '#ffc936'); disco(g, -r * 0.25, -r * 0.3, r * 0.48, '#fff3a8');
+}
+function anillo(g, p, i, paso) {
+  const { P, col } = p, r = [27, 23.5, 20, 16.5][i];
+  for (const l of [-1, 1]) { g.fillStyle = sombra(col, 0.16); g.strokeStyle = P.linea; g.lineWidth = 2.6; const pie = pElipse(l * r * 0.55, r * 0.9 + l * paso, r * 0.22, r * 0.3, -l * 0.3); g.stroke(pie); g.fill(pie); }
+  parte(g, p.id, `cuerpo~${col}`, 0, 0, 62, 62, (q) => bola(q, pCirculo(0, 0, 26), col, P.linea, 0, 0, 26, { textura: (u) => { u.fillStyle = alfa('#ffe0e4', 0.6); u.fill(pElipse(0, 25, 24, 13)); u.strokeStyle = alfa(P.linea, 0.22); u.lineWidth = 2; u.beginPath(); u.arc(0, 4, 22, 0.45, 2.7); u.stroke(); disco(u, 13, -9, 3, '#ffe0e4'); disco(u, 18, 2, 1.8, '#ffe0e4'); } }), 0, r / 26);
+}
+function pose(id, t, o, ang, mx, my, col, S) {
+  const P = PERSONAJES[id], e = o.estado || 'reposo', dx = cos(ang), dy = sen(ang), yaw = entre(dx * 1.5, -1, 1), c0 = o.cola?.[0], hay = c0 && hyp(c0.x, c0.y) > 3;
+  return { id, t, e, o, P, col, S, dx, dy, yaw, fx: yaw * 6.5, fy: dy * 4.5, mx, my, ab: APERTURA(e, t), c: caraDe(e, t), colaX: hay ? c0.x : -dx, colaY: hay ? c0.y : -dy, vel: o.vel ?? (e === 'muerde' ? 0.7 : 0.25), jaula: false };
 }
 const CALIDOS = { mordi: 1, zumbo: 1, brasa: 1, tictac: 1 }; // los fríos no se tiñen de rojo (quedaban grises): solo se encienden
 const tinte = (P, e, t, id) => (e === 'furia' ? (CALIDOS[id] ? mezcla(P.color, ((t * 9) | 0) % 2 ? '#ff2f5e' : '#ff6a3a', ((t * 9) | 0) % 2 ? 0.32 : 0.14) : mezcla(P.color, '#ffffff', ((t * 9) | 0) % 2 ? 0.2 : 0)) : e === 'dolor' && ((t * 14) | 0) % 2 ? mezcla(P.color, '#ffffff', 0.55) : P.color);
@@ -421,17 +493,16 @@ export function personaje(g, x, y, tam, t, o = NADA) {
   let mx = cos(ang) * 0.8, my = sen(ang) * 0.8;
   if (typeof o.mira === 'number') { mx = cos(o.mira); my = sen(o.mira); }
   else if (o.mira) { const dx = o.mira.x - x, dy = o.mira.y - y, d = hyp(dx, dy) || 1; mx = dx / d; my = dy / d; }
-  g.save(); g.translate(x, y);
-  if (o.sombra !== false) sombraSuave(g, -cos(ang) * 12 * S + 5 * S, -sen(ang) * 12 * S + 9 * S, 52 * S, 48 * S, 0.32);
-  if (e === 'furia') halo(g, 0, 0, 96 * S, '#ffd23a', 0.65);
-  if (e === 'habilidad') { halo(g, 0, 0, 80 * S, P.claro, 0.55); g.scale(1.12, 1.12); }
-  g.scale(S, S);
+  const crece = e === 'habilidad' ? 1.12 : 1, m = g.getTransform(), dens = hyp(m.a, m.b) || 1;
+  const k = Math.max(0.25, Math.round(S * crece * dens * 16) / 16), u = k / dens; // tamaño exacto en píxeles: se estampa sin reescalar
+  g.save(); g.translate(x, y); g.scale(u, u);
+  if (o.sombra !== false) capa(g, k, 'sombra', -54, -50, 108, 100, -cos(ang) * 12 + 5, -sen(ang) * 12 + 9, (q) => sombraSuave(q, 0, 0, 52, 48, 0.32));
+  const A = AURA[e];
+  if (A) { const color = A[0] || P.claro; capa(g, k, `aura|${color}`, -A[1], -A[1], A[1] * 2, A[1] * 2, 0, 0, (q) => halo(q, 0, 0, A[1], color, A[2])); }
+  // vida sin reescalar: la cabeza sube, baja y tiembla
   if (e === 'dolor') g.translate(sen(t * 60) * 3, 0);
-  if (e === 'feliz') { const b = 1 + sen(t * 12) * 0.05; g.scale(b, 2 - b); }
-  else if (e === 'muerde') { const b = 1 + sen(t * 26) * 0.035; g.scale(b, 2 - b); }
-  else { const b = 1 + sen(t * 2.6) * 0.015; g.scale(2 - b, b); }
-  K = S;
-  muneco(g, id, t, pose(id, t, o, ang, mx, my, tinte(P, e, t, id)), S);
+  else g.translate(0, e === 'feliz' ? -abs(sen(t * 9)) * 5 : e === 'muerde' ? sen(t * 26) * 1.8 : sen(t * 2.6) * 1.2);
+  muneco(g, id, t, pose(id, t, o, ang, mx, my, tinte(P, e, t, id), S), k);
   g.restore();
 }
 
@@ -442,16 +513,15 @@ const POSE = {
   perla: [0.66, -7, 9, 2.3, [[30, 6], [50, -14]]], brasa: [0.6, -10, 10, 2.4, [[34, 8], [58, -14], [52, -44]]], tictac: [0.68, 0, 6, 1.6, [[6, -16]]], nox: [0.64, 0, 11, 1.62, [[2, 30]]],
 };
 const RASTRO = [{ x: 0, y: 0 }, { x: 0, y: 0 }, { x: 0, y: 0 }];
-function pintaRetrato(g, id, t, o, k) {
+function pintaRetrato(g, id, t, o) {
   const [s, x, y, ang, ruta] = POSE[id], e = o.estado || 'reposo', P = PERSONAJES[id];
   const cola = ruta.map((q, i) => { RASTRO[i].x = q[0] + sen(t * 2 + i) * 2 * i; RASTRO[i].y = q[1]; return RASTRO[i]; });
-  g.lineJoin = g.lineCap = 'round';
-  g.save(); g.translate(x, y); g.scale(s, s);
-  const b = 1 + sen(t * 2.6) * 0.015; g.scale(2 - b, b);
-  K = s * k;
-  const p = pose(id, t, { estado: e, cola, vel: 0.15 }, ang, o.mx ?? sen(t * 0.7) * 0.45, o.my ?? 0.12, tinte(P, e, t, id));
-  p.yaw = -0.12; p.fx = -1; p.fy = 0; p.dx = 0; p.dy = 0.3;
-  muneco(g, id, t, p, 1);
+  const m = g.getTransform(), dens = hyp(m.a, m.b) || 1, kk = Math.max(0.25, Math.round(s * dens * 16) / 16), u = kk / dens;
+  g.save(); g.translate(x, y); g.scale(u, u);
+  g.translate(0, sen(t * 2.6) * 1.2);
+  const p = pose(id, t, { estado: e, cola, vel: 0.15 }, ang, o.mx ?? sen(t * 0.7) * 0.45, o.my ?? 0.12, tinte(P, e, t, id), 1);
+  p.yaw = 0; p.dx = 0; p.dy = 0; p.jaula = dens * s > 1.7; // jaula solo cuando se ve grande
+  muneco(g, id, t, p, kk);
   g.restore();
 }
 /** Retrato de frente para menús. tam = lado de la caja. o: {id, estado, mx, my, fondo:true, sombra} */
@@ -467,7 +537,7 @@ export function retrato(g, x, y, tam, t, o = NADA) {
   }
   if (o.sombra !== false) sombraSuave(g, 2, 42, 34, 8, 0.4);
   if (o.estado === 'feliz') g.translate(0, -abs(sen(t * 6)) * 6);
-  pintaRetrato(g, id, t, o, (tam / 100) * (o.fondo ? 0.86 : 1));
+  pintaRetrato(g, id, t, o);
   g.restore();
 }
 
@@ -478,7 +548,7 @@ export function silueta(g, x, y, tam, t, o = NADA) {
   halo(g, x, y, tam * 0.62, mezcla(P.color, '#ffffff', 0.45), 0.7); // la despega de fondos oscuros
   if (pintada) { cabe(g, pintada, x, y, tam, tam); return; }
   const L = Math.round(tam), s = sprite(`sil|${id}|${L}`, L, L, (q) => {
-    q.save(); q.scale(L / 100, L / 100); pintaRetrato(q, id, 1.3, NADA, L / 100); q.restore();
+    q.save(); q.scale(L / 100, L / 100); pintaRetrato(q, id, 1.3, NADA); q.restore();
     q.globalCompositeOperation = 'source-atop'; q.fillStyle = 'rgba(30,10,40,.84)'; q.fillRect(-L / 2, -L / 2, L, L);
   });
   g.drawImage(s.c, x - L / 2, y - L / 2, L, L);
