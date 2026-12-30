@@ -164,7 +164,7 @@ export function creaViaje(cfg) {
         const v = valorDe(d.base, r, d.base > 1);
         if (quieto() || V.comidoAliado + v > TECHO_ALIADOS * (V.comido + v)) return false;
         V.comidoAliado += v;
-      } else if (d.atraible || d.cofre || t === ID.raro || t === ID.huevo) return false;
+      } else if (d.atraible || d.cofre || d.caja || t === ID.raro || t === ID.huevo) return false;
     }
     g.tipo[i] = ID.vacio; g.hp[i] = 0; g.tiembla[i] = 0;
     const e = mundo.estratos[g.estratoDe(r)];
@@ -190,6 +190,9 @@ export function creaViaje(cfg) {
       chispas(x, y, '#ff9ad2', 20, 10); bus.emite('sonido', 'raro'); sacude(6);
     } else if (t === ID.mineral) {
       mineral(azar() < st.mineral - 1 ? 2 : 1, x, y); chispas(x, y, mundo.mineral.color, 10, 8); J.feliz = 0.5;
+    } else if (d.caja) {                    // caja de chatarra: se abre en el sitio
+      V.chatarra = (V.chatarra || 0) + d.caja; J.feliz = 0.7; sacude(4); chispas(x, y, d.color, 18, 10);
+      texto(limite(x, 4, COLS - 4), y - 1, '+' + d.caja + ' chatarra', '#e8d8c0', 24); bus.emite('caja', d.caja, x, y); bus.emite('sonido', 'raro');
     } else if (d.cofre) {
       V.cofres.push(d.cofre); ctx.cuenta('cofres'); J.feliz = 1; sacude(6);
       chispas(x, y, '#ffe14d', 24, 11); bus.emite('cofre', d.cofre, x, y); bus.emite('sonido', 'raro'); corre('alCofre', d.cofre, x, y);
@@ -259,7 +262,8 @@ export function creaViaje(cfg) {
     V, J, st, azar, bus, COLS,
     leer: (c, r) => reg.tipos[g.ver(c, r)].id,
     celda: (c, r) => reg.tipos[g.ver(c, r)],
-    pon: (c, r, id) => { const ok = g.pon(c, r, id); if (ok) bus.emite('sucia', c | 0, r | 0); return ok; },
+    pon: (c, r, id) => { if (cfg.caja && (id === 'cofre_madera' || id === 'cofre_hierro')) id = 'caja' + id.slice(5);   // viaje sin cofre de pieza
+      const ok = g.pon(c, r, id); if (ok) bus.emite('sucia', c | 0, r | 0); return ok; },
     rompe, muerde, busca, atrae, dano, gana, mineral, chispas, texto, sacude, solida,
     emite: (ev, a, b, c) => bus.emite(ev, a, b, c),
     sonido: (n) => bus.emite('sonido', n),
@@ -506,7 +510,7 @@ export function creaViaje(cfg) {
     const premioSellos = (cfg.sellos || []).reduce((s, x) => s + (x.premio || 0), 0);
     return {
       mundo: mundo.id, presion: P, prof, gemas: Math.round((V.gan + bonoProf) * (1 + premioSellos) * (1 + 0.2 * P)), comido: V.comido, comidoAliado: V.comidoAliado, bonoProf,
-      visto: !!V.visto, mineral: mineralTotal, jornal: entero ? jornal : 0, entero, vale, desenterrado: V.mineral, fuentes: { ...V.sacado }, dur: V.dur, gano: V.gano, guardianCaido: V.guardianCaido, hallazgos: V.hallazgos.slice(), huevos: V.huevos.slice(), cofres: V.cofres.slice(),
+      visto: !!V.visto, mineral: mineralTotal, jornal: entero ? jornal : 0, entero, vale, desenterrado: V.mineral, fuentes: { ...V.sacado }, dur: V.dur, gano: V.gano, guardianCaido: V.guardianCaido, hallazgos: V.hallazgos.slice(), huevos: V.huevos.slice(), cofres: V.cofres.slice(), chatarra: V.chatarra || 0,
       cuenta: { ...V.cuenta, prof }, estrellas: V.estrellas.map((s) => s.slice()), valorPermanente: st.valorPermanente, semilla: cfg.semilla,
     };
   };

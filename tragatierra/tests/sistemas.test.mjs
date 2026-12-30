@@ -14,6 +14,7 @@ import { CONJUNTOS, PIEZAS, HUECOS, TOPES, bonosSistemas, MASCOTAS } from '../sr
 import { GARANTIA, RAREZAS, TIPOS_COFRE } from '../src/datos/cofres.js';
 import { creaViaje, PASO } from '../src/motor/viaje.js';
 import { creaAzar } from '../src/motor/azar.js';
+import { creaBot } from '../tools/bot.mjs';
 import { simula, ruletaMuestra, cofreMuestra } from '../tools/botin.mjs';
 
 const memoria = () => { const m = new Map(); return { m, getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)) }; };
@@ -362,8 +363,9 @@ test('viaje sin cofre de pieza: cajas de chatarra decididas antes de salir; lo q
     for (let s = 1; s <= 12; s++) {
       if (!caja) p.botin.ultimoCofre = 0; else p.botin.ultimoCofre = 5;
       const V = creaViaje(P.configViaje(p, datos, { semilla: s }));
-      for (let i = 0; i < 3000 && V.fase !== 'fin'; i++) { if (V.fase === 'mutacion') V.elige(0); V.J.y = Math.max(V.J.y, i / 20); V.J.e = V.J.emax; V.paso(PASO); }
-      for (let r = 0; r < V.g.filas; r++) for (let c = 0; c < 15; c++) { const id = V.reg.tipos[V.g.ver(c, r)]?.id || ''; if (/^(cofre|caja)_/.test(id)) vistos.add(id); }
+      const mira = () => { for (let r = Math.max(0, V.J.y - 2 | 0); r < V.J.y + 14; r++) for (let c = 0; c < 15; c++) { const id = V.reg.tipos[V.g.ver(c, r)]?.id || ''; if (/^(cofre|caja)_/.test(id)) vistos.add(id); } };
+      const bot = creaBot('bueno', s);
+      for (let i = 0; i < 6000 && V.fase !== 'fin'; i++) { if (V.fase === 'mutacion') { V.elige(0); continue; } bot(V); V.J.e = V.J.emax; V.paso(PASO); if (i % 10 === 0) mira(); }
     }
     assert.ok(vistos.size > 0);
     assert.ok([...vistos].every((id) => (caja ? !/cofre_(madera|hierro)/.test(id) : !id.startsWith('caja_'))), [...vistos].join());

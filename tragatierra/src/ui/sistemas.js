@@ -1,5 +1,4 @@
 // La Plaza y todo lo que cuelga de ella: armería, cofres, ruleta, mascotas, sastrería, bazar y museo.
-import * as armeria from './armeria.js';
 import * as cofre from './cofre.js';
 import * as ruleta from './ruleta.js';
 import * as plaza from './plaza.js';
@@ -7,6 +6,8 @@ import * as mascotas from './mascotas.js';
 import * as sastreria from './sastreria.js';
 import * as bazar from './bazar.js';
 import * as museo from './museo.js';
+import * as fragua from './fragua.js';
+import * as equipo from './equipo.js';
 import { puestos } from '../meta/progreso.js';
 import { lista as salas } from '../meta/museo.js';
 import { lista as logros } from '../meta/logros.js';
@@ -16,7 +17,8 @@ import { PERSONAJES } from '../arte/personajes.js';
 import { vaciar } from '../arte/materiales.js';
 
 registraConjuntos(CONJUNTOS);
-export const PANTALLAS_SISTEMAS = { plaza, armeria, cofre, ruleta, mascotas, sastreria, bazar, museo };
+export const PANTALLAS_SISTEMAS = { plaza, cofre, ruleta, mascotas, sastreria, bazar, museo, fragua,
+  armeria: { monta: (raiz, app) => equipo.monta(raiz, app, { pestana: 'objetos' }) } };
 
 export function equipoPuesto(app) {
   const eq = {};

@@ -42,26 +42,33 @@ export function creaTerreno(fija, adorna) {
   // Sello de túnel: la unión de un círculo por celda abierta, con su canto claro y su filo, y dentro el fondo.
   // Cuesta un recorte y un estampado, frente a rehacer contornos, texturas y adornos.
   function sella(t, celdas) {
-    const q = t.g, y0 = t.n * CH, camino = new Path2D(), R = C * 0.56;
+    const q = t.g, y0 = t.n * CH, camino = new Path2D(), R = C * 0.42, M = C / 2 + 0.5;   // R + medio filo = media casilla
     let cmin = 99, cmax = -1, rmin = 1e9, rmax = -1;
     const abierta = (c, r) => c >= 0 && c < COLS && r >= 2 && !lleno[V.g.ver(c, r)];
     for (let k = 0; k < celdas.length; k += 2) {
       const c = celdas[k], r = celdas[k + 1], x = (c + 0.5) * C, y = (r + 0.5 - y0) * C;
       camino.moveTo(x + R, y); camino.arc(x, y, R, 0, Math.PI * 2);
-      if (abierta(c + 1, r)) camino.rect(x, y - C / 2, C, C);
-      if (abierta(c, r + 1)) camino.rect(x - C / 2, y, C, C);
+      // medios pasillos con medio píxel de solape: en iPhone dos rectángulos a tope dentro de un recorte dejan una raya
+      const este = abierta(c + 1, r), sur = abierta(c, r + 1);
+      if (este) camino.rect(x, y - R, M, R * 2);
+      if (abierta(c - 1, r)) camino.rect(x - M, y - R, M, R * 2);
+      if (sur) camino.rect(x - R, y, R * 2, M);
+      if (abierta(c, r - 1)) camino.rect(x - R, y - M, R * 2, M);
+      if (este && sur && abierta(c + 1, r + 1)) camino.rect(x, y, C, C);
       cmin = Math.min(cmin, c); cmax = Math.max(cmax, c); rmin = Math.min(rmin, r); rmax = Math.max(rmax, r);
     }
     const col = (MUNDOS[V.mundo.id] || MUNDOS[V.mundo.base] || MUNDOS.huerto).estratos[estrato(rmin)];
     q.setTransform(dpr, 0, 0, dpr, 0, 0);
+    // nada fuera de las casillas que el dibujo fino va a repintar: si no, quedaban cantos cruzando el túnel
+    q.save(); q.beginPath(); q.rect(cmin * C, (rmin - y0) * C, (cmax - cmin + 1) * C, (rmax - rmin + 1) * C); q.clip();
     q.lineWidth = C * 0.4; q.strokeStyle = col[2]; q.stroke(camino);
     q.lineWidth = C * 0.18; q.strokeStyle = col[3]; q.stroke(camino);
     q.save(); q.clip(camino);
-    const X = Math.max(0, cmin - 1) * CP, Y = (rmin - y0 - 1) * CP, W = (Math.min(COLS, cmax + 2) - Math.max(0, cmin - 1)) * CP, A = (rmax - rmin + 3) * CP;
+    const X = Math.max(0, cmin - 1) * CP, Y = Math.max(0, rmin - y0 - 1) * CP, W = (Math.min(COLS, cmax + 2) - Math.max(0, cmin - 1)) * CP, A = (rmax - y0 + 2) * CP - Y;
     q.setTransform(1, 0, 0, 1, 0, 0);
     const sy = (y0 * CP) % alto + Y;
-    if (sy >= 0) q.drawImage(fondo, ox + X, sy, W, A, X, Y, W, A);
-    q.restore();
+    if (A > 0) q.drawImage(fondo, ox + X, sy, W, A, X, Y, W, A);
+    q.restore(); q.restore();
   }
   // pinta hasta `tiras` tiras que falten del trozo de la fila de trozos n
   function trozo(n, tiras = TIRAS) {

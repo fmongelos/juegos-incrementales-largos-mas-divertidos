@@ -2,9 +2,9 @@
 // Cada cosa conserva su condición de siempre (estrella, secreto, corazón); esto solo dice desde qué viaje puede llegar.
 // Las pantallas se abren en los viajes 1-6 (ui/guia.js). Lo que ya se tiene, no se quita nunca.
 export const DESDE = {
-  aliado: { miga: 3, pelusa: 9, conchi: 30, olfa: 58, mazo: 130, lumi: 175 },
-  personaje: { bolo: 16, hilda: 95, zumbo: 210 },
+  aliado: { miga: 3, pelusa: 9, conchi: 30, olfa: 58, mazo: 128, lumi: 172 },
+  personaje: { bolo: 16, hilda: 95, zumbo: 200 },
   mascota: { pelusa: 23, miga: 44, dudas: 80 },
-  evento: { vetas: 37, estampida: 51, luciernagas: 65, floja: 87, gigante: 110, prisa: 145, tesoro: 195, cadena: 232, calma: 262, relampago: 292 },
-  mutacion: { muelle: 73, temblor: 103, guia: 122, sifon: 138, linterna: 160, gula: 185, manadita: 202, cuernos: 220, brasa: 247, cola: 272, piel: 310 },
+  evento: { vetas: 37, estampida: 51, luciernagas: 65, floja: 87, gigante: 110, prisa: 146, tesoro: 191, cadena: 227, calma: 245, relampago: 290 },
+  mutacion: { muelle: 73, temblor: 102, guia: 119, sifon: 137, linterna: 155, gula: 164, manadita: 182, cuernos: 209, brasa: 218, cola: 236, piel: 272 },
 };

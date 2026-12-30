@@ -4,9 +4,11 @@ export const RAMAS = ['Boca', 'Cuerpo', 'Ojo', 'Manada', 'Suerte'];
 // Cada nivel cambia al menos un 12 % algo que se ve, o desbloquea algo. Las que solo dan dinero son pocas.
 // Coste del nivel n: gemas * g^n. Las puertas (récord o estrellas) suben de escalón.
 const G = 1.9;
-const n = (rama, id, nombre, desc, max, gemas, mods, efecto, extra = {}) => ({ id, rama, nombre, desc, max, gemas: gemas * 2, g: G, mods, efecto, ...extra,
+// cuánto cuesta cada rama (medido con tools/completista.mjs); las dos primeras compras quedan como estaban
+const CARO = { gemas: 10, mineral: 5 }, HUERTO = { gemas: 3, mineral: 2 };
+const n = (rama, id, nombre, desc, max, gemas, mods, efecto, extra = {}) => ({ id, rama, nombre, desc, max, gemas: gemas * 2 * (id === 'bocaza' || id === 'panza' ? 1 : HUERTO.gemas), g: G, mods, efecto, ...extra,
   // Todo pide mineral (menos las dos primeras, que se compran nada más empezar): así cada viaje da para una o dos compras.
-  ambar: id === 'bocaza' || id === 'panza' ? 0 : MINERAL[id] || (max >= 6 ? 6 : 9) });
+  ambar: id === 'bocaza' || id === 'panza' ? 0 : Math.round((MINERAL[id] || (max >= 6 ? 6 : 9)) * HUERTO.mineral) });
 const MINERAL = { manada: 25, capricho: 20, cuerno: 6, sierra: 4 };
 const pct = (v) => '+' + Math.round(v * 100) + ' %';
 const geo = (paso, l) => paso ** l;
@@ -14,7 +16,7 @@ const dec = (v) => v.toFixed(1).replace('.', ',');
 
 // Ramas de los mundos siguientes: precio base del mundo x peso; se pagan también con su mineral.
 export const rama2 = (mundo, base, lista) => lista.map(([rama, id, nombre, desc, max, peso, mods, efecto]) =>
-  ({ rama, id, nombre, desc, max, gemas: Math.round(base * peso), g: 1.75, mods, efecto, mundo, ambar: Math.round(6 + peso * 3.4) }));
+  ({ rama, id, nombre, desc, max, gemas: Math.round(base * peso * CARO.gemas), g: 1.75, mods, efecto, mundo, ambar: Math.round((6 + peso * 3.4) * CARO.mineral) }));
 
 export default [
   n('Boca', 'bocaza', 'Bocaza', 'Abre un túnel más ancho', 4, 250, (st, l) => { st.rad *= geo(1.13, l); }, (l) => pct(geo(1.13, l) - 1)),

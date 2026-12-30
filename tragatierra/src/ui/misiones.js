@@ -2,7 +2,6 @@ import { dibujoMision } from './proximo.js';
 // Misiones: tres fijadas arriba (se ven en el viaje), dificultad en colmillos y tres estrellas.
 import { ASPECTOS } from '../datos/aspectos.js';
 import { el, boton, marco, ic, hoja, barra } from './componentes.js';
-import { iconoMision } from './hud.js';
 import { MUNDOS as ARTE } from '../arte/mundos.js';
 import * as P from '../meta/progreso.js';
 
@@ -23,54 +22,69 @@ export function premio(app, pr = {}, mundoId) {
   }));
 }
 
+let vista = null;   // null = las tres de ahora; 'todas' = la lista del mundo
+
+/** Tres misiones elegidas solas: las que más avanzadas van y no piden algo que aún no tienes. */
+export function activas(app) {
+  const p = app.perfil, datos = app.datos;
+  const sig = (m) => { const e = p.misiones[m.id]?.estrellas || [false, false, false], i = e.findIndex((x) => !x); return i < 0 ? null : { m, i, s: m.estrellas[i] }; };
+  const avance = (x) => (x.s.total ? (p.misiones[x.m.id]?.total?.[x.s.cuenta] || 0) / x.s.meta : 0);
+  const sinAliados = !Object.keys(p.aliados).length;
+  const vale = (x) => x && !(sinAliados && /aliad|mascota/i.test(x.s.texto));
+  const l = datos.MISIONES.filter((m) => m.mundo === app.mundo().id).map(sig).filter(vale);
+  l.sort((a, b) => avance(b) - avance(a) || a.i - b.i || a.m.dificultad - b.m.dificultad);
+  return l.slice(0, 3).map((x) => ({ ...x, v: avance(x), va: x.s.total ? p.misiones[x.m.id]?.total?.[x.s.cuenta] || 0 : 0 }));
+}
+
 export function monta(raiz, app, pide) {
   const p = app.perfil, datos = app.datos;
+  if (pide !== undefined) vista = null;
   const pedida = datos.MISIONES.find((m) => m.id === pide?.mision);
-  mundo = pedida?.mundo || mundo || p.mundo;
   const rehaz = () => monta(raiz, app);
+  const otra = (v) => { vista = v; raiz.dataset.pantalla = ''; rehaz(); };
   const estado = (m) => p.misiones[m.id]?.estrellas || [false, false, false];
-  const fija = (id) => { app.cambia((q) => P.fijarMision(q, id)); app.suena('clic'); rehaz(); };
-  const avance = (m) => {
-    const e = estado(m), i = e.findIndex((x) => !x);
-    if (i < 0) return { i, v: 1, texto: '¡Completa!' };
-    const s = m.estrellas[i], v = s.total ? p.misiones[m.id]?.total?.[s.cuenta] || 0 : 0;
-    return { i, v: s.total ? v / s.meta : 0, texto: s.total ? `${v}/${s.meta}` : s.texto, s };
-  };
-  const estrellas = (m) => el('span', { class: 'estrellas' }, estado(m).map((x) => el('i', { class: x ? 'si' : '' }, '★')));
-  const colmillos = (n) => el('span', { class: 'colmillos', 'aria-label': 'Dificultad ' + n + ' de 5' }, '▲'.repeat(n) + '△'.repeat(5 - n));
-
+  const va = (m, s) => (s.total ? p.misiones[m.id]?.total?.[s.cuenta] || 0 : 0);
   const detalle = (m) => {
-    const e = estado(m), fijada = p.fijadas.includes(m.id);
-    hoja(raiz, [ic(iconoMision(m), 72), el('h2', {}, m.nombre), el('div', { class: 'fila' }, TIPO[m.tipo], colmillos(m.dificultad || 1)),
-      m.estrellas.map((s, i) => el('div', { class: 'tarjeta ' + (e[i] ? 'gema' : 'arena') }, el('span', { class: 'estrellota' + (e[i] ? ' si' : '') }, '★'),
-        el('div', { class: 'datos' }, el('strong', {}, s.texto), premio(app, s.premio, m.mundo), s.total && !e[i] ? barra(avance(m).i === i ? avance(m).v : (p.misiones[m.id]?.total?.[s.cuenta] || 0) / s.meta, `${p.misiones[m.id]?.total?.[s.cuenta] || 0}/${s.meta}`) : null)))],
-    boton(fijada ? 'QUITAR DEL VIAJE' : 'FIJAR PARA EL VIAJE', () => { fija(m.id); }, 'principal'));
+    const i = estado(m).findIndex((x) => !x), s = m.estrellas[i < 0 ? 2 : i];
+    hoja(raiz, [dibujoMision(m, Math.max(0, i), 110), el('h2', {}, m.nombre), el('p', {}, i < 0 ? '¡Completa!' : s.texto),
+      el('div', { class: 'estrellas' }, estado(m).map((x) => el('i', { class: x ? 'si' : '' }, '★'))),
+      i >= 0 && s.total ? barra(va(m, s) / s.meta, `${va(m, s)}/${s.meta}`) : null, i < 0 ? null : premio(app, s.premio, m.mundo)]);
+  };
+  const fila = (m, i) => {
+    const s = i < 0 ? null : m.estrellas[i];
+    return boton([dibujoMision(m, Math.max(0, i), 56), el('div', { class: 'datos' }, el('strong', {}, s ? s.texto : m.nombre),
+      s ? (s.total ? barra(va(m, s) / s.meta, `${va(m, s)}/${s.meta}`) : premio(app, s.premio, m.mundo)) : el('small', {}, '¡Completa!'))], () => detalle(m), 'quieta alta');
   };
 
-  const tarjeta = (m, fijada) => {
-    const a = avance(m);
-    return boton([dibujoMision(m, a.i, 76),
-      el('div', { class: 'datos' }, el('div', { class: 'fila-t' }, el('strong', { class: 'datos' }, m.nombre), estrellas(m)), el('small', {}, a.i < 0 ? a.texto : a.s.texto), a.s?.total ? barra(a.v, a.texto) : null,
-        a.s ? premio(app, a.s.premio, m.mundo) : null),
-    ], () => detalle(m), 'tarjeta ' + (fijada ? 'oro' : m.tipo === 'historia' ? 'madera' : ''));
-  };
-
-  const fijadas = p.fijadas.map((id) => datos.MISIONES.find((m) => m.id === id)).filter(Boolean);
-  const abiertos = datos.MUNDOS.filter((m) => P.mundoAbierto(p, datos, m.id));
-  const lista = datos.MISIONES.filter((m) => m.mundo === mundo).sort((a, b) => (estado(a).every(Boolean) - estado(b).every(Boolean)) || a.dificultad - b.dificultad);
+  if (vista === 'todas') {
+    const lista = datos.MISIONES.filter((m) => m.mundo === app.mundo().id).sort((a, b) => (estado(a).every(Boolean) - estado(b).every(Boolean)) || a.dificultad - b.dificultad);
+    marco(raiz, app, { titulo: 'Misiones', clase: 'calma-tablon', monedas: ['gemas', 'fichas'], volver: () => otra(null),
+      cuerpo: [el('h2', { class: 'rotulo-s' }, ARTE[app.mundo().id]?.nombre || ''), ...lista.map((m) => fila(m, estado(m).findIndex((x) => !x)))] });
+    return;
+  }
+  // lo cumplido se celebra una vez, con un toque (el premio ya está cobrado)
+  const fiesta = p.ajustes.celebrar?.[0];
+  if (fiesta) {
+    const m = datos.MISIONES.find((x) => x.id === fiesta.id), s = m?.estrellas[fiesta.i];
+    if (s) return void marco(raiz, app, { titulo: 'Misiones', clase: 'calma-tablon', monedas: ['gemas', 'fichas'],
+      cuerpo: [el('div', { class: 'destacado' }, dibujoMision(m, fiesta.i, 170), el('h2', {}, '¡Misión cumplida!'), el('p', {}, s.texto), el('div', { class: 'fila premio-g' }, premio(app, s.premio, m.mundo)))],
+      principal: { texto: '¡BIEN!', onclick: () => { app.cambia((q) => { q.ajustes.celebrar = q.ajustes.celebrar.slice(1); }); app.suena('premio'); rehaz(); } } });
+    app.cambia((q) => { q.ajustes.celebrar = q.ajustes.celebrar.slice(1); });
+  }
+  const tres = activas(app);
+  // las tres se siguen solas durante el viaje
+  const ids = tres.map((x) => x.m.id);
+  if (ids.join() !== p.fijadas.join()) app.cambia((q) => { q.fijadas = ids; });
+  const [uno, ...otras] = tres;
   marco(raiz, app, {
-    titulo: 'Misiones', clase: 'f-misiones', monedas: ['gemas', 'fichas'],
-    cuerpo: [
-      el('div', { class: 'seccion' }, el('h2', {}, 'Fijadas'), `${fijadas.length}/3`),
-      ...fijadas.map((m) => tarjeta(m, true)),
-      ...(fijadas.length < 3 ? [el('div', { class: 'casilla vacia hueco-mision' }, 'Toca una misión para fijarla')] : []),
-      el('div', { class: 'seccion' }, el('h2', {}, ARTE[mundo]?.nombre || mundo), `${P.estrellasTotales(p)} ★`),
-      ...lista.filter((m) => !p.fijadas.includes(m.id)).map((m) => tarjeta(m)),
-    ],
-    pestanas: el('div', { class: 'pestanas' }, datos.MUNDOS.map((m) => {
-      const ab = abiertos.includes(m);
-      return el('button', { type: 'button', 'aria-selected': String(m.id === mundo), onclick: () => { if (!ab) return app.avisa('Cerrado: míralo en Planetas'); mundo = m.id; raiz.dataset.pantalla = ''; rehaz(); } }, ic(ab ? ({ huerto: 'ambar', cristal: 'cuarzo', panal: 'cera' })[m.id] : 'est_candado', 26), el('span', {}, (ARTE[m.id]?.nombre || m.id).replace(/^El | de Cristal$/g, '')));
-    })),
+    titulo: 'Misiones', clase: 'calma-tablon', monedas: ['gemas', 'fichas'],
+    cuerpo: uno ? [
+      el('div', { class: 'destacado' }, dibujoMision(uno.m, uno.i, innerHeight < 640 ? 110 : 200), el('h2', {}, uno.s.texto),
+        uno.s.total ? barra(uno.v, `${uno.va}/${uno.s.meta}`) : null, el('div', { class: 'fila' }, el('small', {}, 'Ganas'), premio(app, uno.s.premio, uno.m.mundo))),
+      ...otras.map((x) => fila(x.m, x.i)),
+      boton('Ver todas', () => otra('todas'), 'quieta corta'),
+    ] : [el('div', { class: 'destacado' }, ic('est_hecho', 120), el('h2', {}, '¡Todas cumplidas aquí!'))],
+    lanzar: !uno, principal: uno ? { texto: 'IR A POR ELLA', onclick: () => app.viajar() } : null,
   });
   if (pedida) detalle(pedida);
 }

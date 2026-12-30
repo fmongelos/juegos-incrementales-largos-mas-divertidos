@@ -532,7 +532,7 @@ function pintaRetrato(g, id, t, o) {
   g.save(); g.translate(x, y); g.scale(u, u);
   g.translate(0, sen(t * 2.6) * 1.2);
   const p = pose(id, t, { estado: e, cola, vel: 0.15 }, ang, o.mx ?? sen(t * 0.7) * 0.45, o.my ?? 0.12, tinte(P, e, t, id), 1);
-  p.yaw = 0; p.dx = 0; p.dy = 0; p.jaula = dens * s > 1.7; // jaula solo cuando se ve grande
+  p.retrato = true; p.yaw = 0; p.dx = 0; p.dy = 0; p.jaula = dens * s > 1.7; // jaula solo cuando se ve grande
   muneco(g, id, t, p, kk);
   g.restore();
 }

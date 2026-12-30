@@ -1,5 +1,5 @@
-// Las reglas de claridad, comprobadas en cada pantalla a 390 y 320 con partida nueva, a medias y llena.
-//   node tools/reglas.mjs [390|320|todo] [nuevo|medio|lleno|todo] [carpetaCapturas]
+// Las reglas de claridad, comprobadas en cada pantalla a 440, 390 y 320 con partida nueva, a medias y llena.
+//   node tools/reglas.mjs [440|390|320|todo] [nuevo|medio|lleno|todo] [carpetaCapturas]
 import http from 'node:http';
 import { readFile, mkdir } from 'node:fs/promises';
 import { createRequire } from 'node:module';
@@ -56,6 +56,8 @@ function mira() {
   for (const n of toca) { const b = n.getBoundingClientRect(); if (b.width < 47.5 || b.height < 47.5) r.push(`pequeño ${nombre(n)} ${b.width | 0}x${b.height | 0}`); }
   const rosas = [...document.querySelectorAll('button.principal')].filter((n) => visible(n) && (!hoja || hoja.contains(n)) && !n.classList.contains('apagado'));
   if (rosas.length > 1) r.push('dos botones grandes: ' + rosas.map(nombre).join(' | '));
+  // bajo la pestaña de la app de Claude (esquina de arriba a la derecha) no puede quedar nada
+  for (const n of document.querySelectorAll('#ui header .chip, #ui header button, .subpestanas button, .quieta.meta, .esquina')) { const b = n.getBoundingClientRect(); if (b.width && b.top < 96 && b.right > W * 0.94 + 1) r.push('tapado por la pestaña de la app: ' + nombre(n)); }
   if (document.querySelectorAll('header .chip').length > 2) r.push('más de 2 monedas');
   if (document.querySelectorAll('.nav .punto').length > 1) r.push('más de un aviso');
   if (document.querySelectorAll('.manita').length > 1) r.push('dos manos');
@@ -65,10 +67,17 @@ function mira() {
   return { r, caja: !!caja };
 }
 
-for (const [w, h] of [[390, 844], [320, 568]].filter(([w]) => ANCHO === 'todo' || ANCHO === String(w))) {
+for (const [w, h] of [[440, 868], [390, 844], [320, 568]].filter(([w]) => ANCHO === 'todo' || ANCHO === String(w))) {
   for (const partida of Object.keys(PARTIDAS).filter((k) => PARTIDA === 'todo' || PARTIDA === k)) {
     const ctx = await nav.newContext({ viewport: { width: w, height: h }, isMobile: true, hasTouch: true, deviceScaleFactor: 1 });
-    await ctx.route(/fonts\.(googleapis|gstatic)/, (r) => r.abort());
+    // TT_FUENTES=carpeta con f.css y 1.ttf, 2.ttf… para medir con la letra de verdad (sin ella, la del sistema)
+    const F = process.env.TT_FUENTES;
+    await ctx.route(/fonts\.(googleapis|gstatic)/, async (r) => {
+      if (!F) return r.abort();
+      const u = r.request().url(), css = await readFile(F + '/f.css', 'utf8');
+      if (u.includes('googleapis')) return r.fulfill({ contentType: 'text/css', body: css });
+      r.fulfill({ contentType: 'font/ttf', headers: { 'access-control-allow-origin': '*' }, body: await readFile(`${F}/${[...css.matchAll(/https:[^)]*/g)].findIndex((m) => m[0] === u) + 1}.ttf`) });
+    });
     const p = await ctx.newPage(), quien = `${w} ${partida}`;
     p.on('pageerror', (e) => fallos.push(`${quien}: ${e.message}`));
     await p.goto(`http://localhost:${srv.address().port}/index.html#debug`); await p.waitForFunction(() => window.__tt);

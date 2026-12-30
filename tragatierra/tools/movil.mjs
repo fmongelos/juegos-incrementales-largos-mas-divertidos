@@ -1,5 +1,5 @@
 // Prueba en móvil simulado: partidas reales con dedo, capturas, guardado y medida de fotograma con CPU x4.
-//   node tools/movil.mjs [carpetaCapturas] [390|320|cpu|ui]   (CHROME=/ruta opcional)
+//   node tools/movil.mjs [carpetaCapturas] [440|390|320|cpu|ui]   (CHROME=/ruta opcional)
 import http from 'node:http';
 import { readFile, mkdir } from 'node:fs/promises';
 import { createRequire } from 'node:module';
@@ -49,7 +49,7 @@ const foto = (p, n) => p.screenshot({ path: `${SAL}/${n}.png` });
 const estado = (p) => p.evaluate(() => { const e = window.__tt.estado; return { pantalla: e.pantalla, viajes: e.perfil.viajes, gemas: e.perfil.gemas, fase: e.viaje?.fase, prof: e.viaje?.prof | 0, gan: e.viaje?.gan | 0 }; });
 
 const QUE = process.argv[3] || 'todo';
-for (const [w, h] of [[390, 844], [320, 568]].filter(([w]) => QUE === 'todo' || QUE === String(w))) {
+for (const [w, h] of [[440, 868], [390, 844], [320, 568]].filter(([w]) => QUE === 'todo' || QUE === String(w))) {
   const t = `${w}x${h}`, { p, ctx, cdp } = await movil(w, h);
   await p.waitForTimeout(400); await foto(p, `${t}-01-inicio`);
   console.log(t, 'arranque', await estado(p));
@@ -68,11 +68,11 @@ for (const [w, h] of [[390, 844], [320, 568]].filter(([w]) => QUE === 'todo' || 
   await foto(q, `${t}-04-madriguera`);
   await q.evaluate(() => window.__tt.dar('gemas', 2000));
   await q.evaluate(() => window.__tt.abrir('mejoras')); await foto(q, `${t}-05-mejoras`);
-  await q.waitForTimeout(450); await q.locator('.nodo.comprable').first().tap(); await q.waitForTimeout(450); await q.locator('.hoja .principal').tap();
+  await q.waitForTimeout(450); await q.locator('footer .principal').tap();
   const g1 = (await estado(q)).gemas;
   await q.reload(); await q.waitForFunction(() => window.__tt);
   console.log(t, 'recarga tras comprar conserva', g1, '->', (await estado(q)).gemas, await q.evaluate(() => window.__tt.estado.perfil.arbol));
-  for (const n of ['madriguera', 'mapa', 'equipo', 'misiones', 'plaza', 'armeria', 'ruleta', 'mascotas', 'sastreria', 'bazar', 'museo', 'previo', 'diario', 'ajustes']) { await q.evaluate((x) => window.__tt.abrir(x), n); await foto(q, `${t}-06-${n}`); }
+  for (const n of ['madriguera', 'mapa', 'equipo', 'misiones', 'plaza', 'armeria', 'ruleta', 'mascotas', 'sastreria', 'bazar', 'fragua', 'museo', 'previo', 'diario', 'ajustes']) { await q.evaluate((x) => window.__tt.abrir(x), n); await foto(q, `${t}-06-${n}`); }
   // segundo viaje entero, acelerado
   await q.evaluate(() => { const T = window.__tt; T.semilla(3); T.mandos.viajar(); T.mandos.apunta(7, 8); });
   for (let i = 0; i < 80; i++) {
@@ -110,7 +110,7 @@ if (QUE === 'todo' || QUE === 'ui') {
   for (const reducedMotion of ['reduce', 'no-preference']) {
     const { p, ctx } = await movil(390, 844);
     await p.emulateMedia({ reducedMotion }); await p.reload(); await p.waitForFunction(() => window.__tt);
-    await p.evaluate(() => { const T = window.__tt; T.estado.perfil.ajustes.historia = true; T.estado.perfil.viajes = 14; T.dar('fichas', 3); T.abrir('ruleta'); });
+    await p.evaluate(() => { const T = window.__tt; T.estado.perfil.ajustes.historia = true; T.estado.perfil.ajustes.nav = 'todo'; T.estado.perfil.viajes = 14; T.dar('fichas', 3); T.abrir('ruleta'); });
     await p.waitForTimeout(500); await p.locator('footer .principal').tap();
     await p.waitForTimeout(reducedMotion === 'reduce' ? 500 : 3200);
     comprueba(await p.locator('.hoja').count() === 1, `ruleta (${reducedMotion}): sale el premio`);
@@ -123,7 +123,7 @@ if (QUE === 'todo' || QUE === 'ui') {
     }
     await p.evaluate(() => { const b = window.__tt; b.abrir('mapa'); });
     await p.evaluate(() => { window.__tt.abrir('misiones'); }); await p.waitForTimeout(500);
-    await p.locator('.cuerpo button.tarjeta').first().tap(); await p.waitForTimeout(500);
+    await p.locator('.cuerpo button.quieta.alta').first().tap(); await p.waitForTimeout(500);
     comprueba(!(await p.evaluate(() => document.body.innerText.includes('[object'))), 'ficha de misión sin «[object»');
     await ctx.close();
   }

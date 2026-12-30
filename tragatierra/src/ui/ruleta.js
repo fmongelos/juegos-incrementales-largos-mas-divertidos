@@ -1,7 +1,7 @@
 import { imagen } from '../arte/imagenes.js';
 // Ruleta del Topo: cada sector mide exactamente su probabilidad de este giro.
 // El premio se decide y se guarda antes de girar; tocar la rueda salta la animación.
-import { el, boton, marco, pic, ic, hoja, chip, barra, estaQuieto, repinta } from './componentes.js';
+import { el, boton, marco, pic, ic, hoja, conPrecio, estaQuieto, repinta } from './componentes.js';
 import { PREMIOS } from '../arte/ruleta.js';
 import { icono } from '../arte/iconos.js';
 import { pieza, pCirculo, TINTA, disco, sombraSuave } from '../arte/materiales.js';
@@ -12,7 +12,7 @@ const ICONO = { gemas: 'gema', mineral: 'ambar', mutacion: 'mandibula', especial
 
 export function monta(raiz, app) {
   const p = app.perfil, tabla = R.tabla(p), c = R.contador(p), precio = R.precioFicha(p);
-  const L = Math.min(innerWidth - 24, innerHeight < 640 ? 220 : 320);
+  const L = Math.min(innerWidth - 24, innerHeight < 640 ? 210 : 340);
   let ang = 0, giro = null;
   const tramos = []; let a = 0;
   for (const s of tabla) { const w = (s.ahora / 100) * TAU; if (w) tramos.push({ s, a, w }); a += w; }
@@ -63,16 +63,19 @@ export function monta(raiz, app) {
   };
   rueda.style.pointerEvents = 'auto'; rueda.onclick = gira;
 
+  const premios = () => hoja(raiz, [el('h2', {}, 'Premios'),
+    el('div', { class: 'leyenda' }, tabla.map((s) => el('div', {}, el('i', { style: 'background:' + PREMIOS[s.sector].color }), ic(ICONO[s.sector], 22), el('span', {}, s.nombre), el('b', {}, PCT(s.ahora))))),
+    c.faltan ? el('p', {}, c.faltan === 1 ? '¡Especial seguro en este giro!' : `Especial seguro en ${c.faltan} giros`) : null]);
+  const cambia = !p.fichas && p.chatarra >= precio;
   marco(raiz, app, {
-    titulo: 'Ruleta del Topo', volver: 'plaza', monedas: ['fichas', 'chatarra'], escena: rueda,
+    titulo: 'Ruleta del Topo', volver: 'plaza', monedas: ['fichas', 'chatarra'], clase: 'calma-plaza',
     cuerpo: [
-      c.mineralPendiente ? el('div', { class: 'tarjeta oro columna-t' }, el('strong', {}, 'Elige el mineral que ganaste'), el('div', { class: 'fila' }, R.opcionesMineral(p).map((m) => boton(m.nombre, () => { app.haz(R.elegirMineral(p, m.id)); monta(raiz, app); }, 'peq verde')))) : null,
-      el('div', { class: 'leyenda' }, tabla.map((s) => el('div', {}, el('i', { style: 'background:' + PREMIOS[s.sector].color }), ic(ICONO[s.sector], 22), el('span', {}, s.nombre), el('b', {}, PCT(s.ahora)), el('small', {}, `media ${PCT(s.real)}`)))),
-      c.faltan ? el('div', { class: 'tarjeta madera' }, ic('estrellaPremio', 36), el('div', { class: 'datos' }, el('strong', {}, c.faltan === 1 ? '¡Especial seguro en este giro!' : `Especial seguro en ${c.faltan} giros`), barra(c.sinEspecial / (c.cada - 1)))) : el('p', { class: 'nota' }, 'Ya tienes todos los especiales: su parte va a las gemas.'),
-      el('div', { class: 'tarjeta' }, ic('ficha', 36), el('div', { class: 'datos' }, el('strong', {}, 'Cambiar chatarra'), el('small', {}, 'Una ficha')),
-        boton(chip(app.datos, 'chatarra', precio), () => { app.haz(R.comprarFicha(p)); monta(raiz, app); }, p.chatarra >= precio ? 'verde' : 'apagado')),
-      el('p', { class: 'nota' }, 'Las fichas se ganan jugando: secretos, guardianes y misiones.'),
+      el('div', { class: 'destacado' }, rueda, el('h2', {}, p.fichas === 1 ? 'Tienes 1 ficha' : p.fichas ? `Tienes ${p.fichas} fichas` : 'Sin fichas'),
+        p.fichas || cambia ? null : el('p', {}, 'Se ganan con las misiones y excavando.')),
+      c.mineralPendiente ? el('div', { class: 'fila' }, R.opcionesMineral(p).map((m) => boton(m.nombre, () => { app.haz(R.elegirMineral(p, m.id)); monta(raiz, app); }, 'quieta corta'))) : null,
+      boton([ic('estrellaPremio', 24), el('span', {}, 'Premios y probabilidades')], premios, 'quieta corta'),
+      p.fichas && p.chatarra >= precio ? boton(el('span', {}, conPrecio(app, 'Otra ficha', { chatarra: precio })), () => { app.haz(R.comprarFicha(p)); monta(raiz, app); }, 'quieta corta') : null,
     ],
-    principal: { texto: p.fichas ? 'GIRAR' : 'Sin fichas', icono: 'ficha', onclick: gira, apagado: !p.fichas },
+    principal: p.fichas ? { texto: 'GIRAR', icono: 'ficha', onclick: gira } : cambia ? { texto: conPrecio(app, 'UNA FICHA', { chatarra: precio }), onclick: () => { app.haz(R.comprarFicha(p)); monta(raiz, app); } } : { texto: 'VIAJAR', onclick: () => app.viajar() },
   });
 }

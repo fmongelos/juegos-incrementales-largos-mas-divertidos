@@ -1,4 +1,4 @@
-// A 12 fotogramas por segundo, lo mordido tiene que verse en el mismo fotograma: compara la rejilla con los
+// A 12 fotogramas por segundo (y a ráfagas de un segundo entre dos), lo mordido tiene que verse en el mismo fotograma: compara la rejilla con los
 // píxeles de los trozos de terreno que se acaban de pintar en pantalla (sin criatura delante).
 //   node tools/tunel.mjs      (CHROME=/ruta, TT_RAIZ=/otra/copia). Sale con 1 si falta túnel.
 import http from 'node:http';
@@ -44,10 +44,12 @@ for (const [w, h] of [[390, 844], [320, 568]]) {
     const abiertas = new Set(['vacio', 'gas', 'agua', 'burbuja', 'corriente']);
     ev('pointerdown', innerWidth / 2, innerHeight * 0.7);
     let miradas = 0, tapadas = 0, peor = 0, primera = null;
-    for (let i = 0; i < 180; i++) {
+    // 180 fotogramas jugando y 20 ráfagas de un segundo de juego entre fotograma y fotograma (máquina ahogada)
+    for (let i = 0; i < 200; i++) {
       const V = T.V; if (V.fase === 'mutacion') T.mandos.elige(0);
       V.J.e = V.J.emax;
       ev('pointermove', innerWidth / 2 + Math.sin(i / 8) * innerWidth * 0.38, innerHeight * 0.72);
+      if (i >= 180) { T.mandos.apunta(7.5 + Math.sin(i * 1.7) * 6, V.J.y + 4); V.mueveDedo(); T.avanzar(1); }
       await window.__cuadro();
       if (V.fase !== 'juego' || !window.__trozos.length) continue;
       let faltan = 0;

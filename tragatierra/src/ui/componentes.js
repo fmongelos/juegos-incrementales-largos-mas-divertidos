@@ -3,6 +3,7 @@ import { alCargar } from '../arte/imagenes.js';
 import { fmt } from '../meta/numeros.js';
 import { fondoCSS, superficie, TINTA } from '../arte/materiales.js';
 import { icono, MINERAL_DE } from '../arte/iconos.js';
+import { abierta, faltaPara, visita, punto } from './guia.js';
 
 export function el(tag, props = {}, ...hijos) {
   const n = document.createElement(tag);
@@ -76,7 +77,8 @@ export const chip = (datos, k, n, clase = '') => el('span', { class: 'chip ' + c
 /** Como mucho tres monedas a la vista. */
 export function monedas(app, claves) {
   const p = app.perfil, m = app.mundo().mineral.id;
-  return el('div', { class: 'monedas' }, (claves || ['gemas', m, 'fichas']).slice(0, 3).map((k) => chip(app.datos, k === 'mineral' ? m : k, saldo(p, k === 'mineral' ? m : k))));
+  // como mucho dos, y una moneda no sale hasta que se ha ganado
+  return el('div', { class: 'monedas' }, (claves || ['gemas', m]).map((k) => (k === 'mineral' ? m : k)).filter((k) => k === 'gemas' || saldo(p, k) > 0).slice(0, 2).map((k) => chip(app.datos, k, saldo(p, k))));
 }
 export function precio(app, coste, falta) {
   return el('span', { class: 'precio' }, Object.entries(coste || {}).filter(([, n]) => n).map(([k, n]) => el('span', { class: 'parte' + (falta?.[k] ? ' falta' : '') }, ic(iconoMoneda(app.datos, k), 20, nombreMoneda(app.datos, k)), fmt(n), k === 'gemas' || k === 'fichas' || k === 'chatarra' ? null : el('i', {}, nombreMoneda(app.datos, k)))));
@@ -88,28 +90,63 @@ export function barra(v, texto, clase = '') {
 }
 export const candado = (falta, avance) => el('div', { class: 'candado' }, ic('est_candado', 26), el('div', {}, el('span', {}, falta), avance === undefined ? null : barra(avance, Math.round(avance * 100) + ' %')));
 
+// ---------- hijos seguros ----------
+const limpios = (hijos) => hijos.flat(Infinity).filter((h) => h !== null && h !== undefined && h !== false && h !== '');
+/** replaceChildren y append sin que un «null» o «false» acabe escrito en pantalla. */
+export const pon = (nodo, ...hijos) => nodo.replaceChildren(...limpios(hijos));
+export const mete = (nodo, ...hijos) => nodo.append(...limpios(hijos));
+
+// ---------- el botón grande ----------
+/** {texto (cadena o nodos), onclick, icono, apagado, mano} */
+export function botonGrande(o) {
+  return boton([el('span', { class: 'rotulo' }, o.icono ? ic(o.icono, 28) : null, o.texto), o.mano ? manoEncima() : null], o.onclick, 'principal' + (o.apagado ? ' apagado' : ''));
+}
+export const manoEncima = () => pic(46, 50, manita, { vivo: true, clase: 'manita' });
+/** «VERBO · 320» con el dibujo de cada moneda: el precio va dentro del botón. */
+export const conPrecio = (app, verbo, coste) => [el('span', {}, verbo), ...Object.entries(coste || {}).filter(([, n]) => n).map(([k, n]) => el('span', { class: 'enboton' }, ic(iconoMoneda(app.datos, k), 24, nombreMoneda(app.datos, k)), fmt(n)))];
+
 // ---------- marco de pantalla ----------
+const BARRA = [['mejoras', 'Mejoras', 'rama_boca'], ['equipo', 'Equipo', 'caparazon'], ['viajar', 'Viajar', 'mision_bajar'], ['misiones', 'Misiones', 'estrellaPremio'], ['plaza', 'Plaza', 'ficha']];
+function manita(g, w, h, t) {   // un dedo índice que señala hacia abajo
+  g.translate(w / 2 - 2, h / 2 + Math.abs(Math.sin(t * 4)) * 6 - 4); g.fillStyle = '#ffd9b8'; g.strokeStyle = '#1d0926'; g.lineWidth = 3.5; g.lineJoin = 'round';
+  const trozos = [[-6, -4, 11, 29, 5.5], [-15, -20, 32, 22, 9], [4, -6, 8, 14, 4], [11, -9, 8, 14, 4], [-19, -13, 9, 17, 4.5]];
+  for (const m of [() => g.stroke(), () => g.fill()]) for (const r of trozos) { g.beginPath(); g.roundRect(...r); m(); }
+}
+function barraNav(app, aqui, lanzar) {
+  const p = app.perfil, punto_ = punto(app, aqui);
+  return el('nav', { class: 'nav' }, BARRA.map(([id, texto, icono]) => {
+    const casa = id === 'viajar', ab = casa || abierta(p, id), lanza = casa && lanzar;
+    return el('button', {
+      type: 'button', class: (casa ? 'centro' : '') + (lanza ? ' principal viajar' : '') + (ab ? '' : ' cerrada') + (aqui === id ? ' aqui' : ''),
+      'aria-current': aqui === id ? 'page' : null, 'data-nav': id,
+      onclick: () => { if (!ab) return app.avisa(faltaPara(p, id)); if (lanza || (casa && aqui === 'viajar')) return app.viajar(); app.abrir(casa ? 'madriguera' : id, {}); },
+    }, ic(ab ? icono : 'est_candado', casa ? 40 : 30), el('span', {}, lanza ? 'VIAJAR' : texto),
+      punto_ === id ? el('i', { class: 'punto', 'aria-label': 'Hay algo listo' }) : null);
+  }));
+}
 /**
- * o: {titulo, monedas:[claves], escena: nodo (dibujo de cabecera), cuerpo:[nodos], pestanas: nodo,
- *     principal: {texto, onclick, apagado, icono}, volver: id de pantalla | false, clase}
- * Sin `principal`, el botón grande es VIAJAR. Con él, VIAJAR queda al lado: siempre a un toque.
+ * o: {titulo, seccion: pestaña de la barra, monedas:[claves], escena, cuerpo:[nodos], pestanas: nodo (sub-pestañas, arriba),
+ *     principal: {texto, onclick, apagado, icono}, volver: fn | id de pantalla, arriba: [botones pequeños], clase}
  */
+const SECCION = { 'Mejoras': 'mejoras', 'Equipo': 'equipo', 'Misiones': 'misiones', 'La Plaza': 'plaza', 'Madriguera': 'viajar', 'Armería': 'equipo', 'Mascotas': 'equipo', 'Sastrería': 'plaza', 'Bazar viajero': 'plaza', 'Ruleta del Topo': 'plaza', 'Fragua': 'plaza' };
+const RAIZ = ['Mejoras', 'Equipo', 'Misiones', 'La Plaza', 'Madriguera'];
 export function marco(raiz, app, o) {
   if (raiz.dataset.pantalla !== o.titulo || raiz.querySelector('.velo')) bloquea();
   const foco = raiz.contains(document.activeElement) ? document.activeElement.textContent : null;
   const antes = raiz.querySelector('.cuerpo'), y = antes && raiz.dataset.pantalla === o.titulo ? antes.scrollTop : 0;
   raiz.dataset.pantalla = o.titulo;
-  const viaja = () => app.viajar();
+  const aqui = o.seccion || SECCION[o.titulo] || null;
+  if (aqui) visita(app.perfil, aqui);
+  const volver = o.volver === false || (o.volver === undefined && RAIZ.includes(o.titulo)) ? null : o.volver || SECCION[o.titulo] || 'madriguera';
   const pie = el('footer', {},
-    o.pestanas || null,
-    el('div', { class: 'acciones' },
-      o.volver === false ? null : boton(ic('est_subir', 30, 'Volver'), () => app.abrir(o.volver || 'madriguera'), 'cuadrado volver'),
-      o.principal ? boton(el('span', { class: 'rotulo' }, o.principal.icono ? ic(o.principal.icono, 28) : null, o.principal.texto), o.principal.onclick, 'principal' + (o.principal.apagado ? ' apagado' : ''))
-        : boton(el('span', { class: 'rotulo' }, 'VIAJAR'), viaja, 'principal viajar'),
-      o.principal && o.viajar !== false ? boton(el('span', {}, ic('mision_bajar', 26, 'Viajar'), el('small', {}, 'Viajar')), viaja, 'cuadrado irse') : null));
+    volver || o.principal ? el('div', { class: 'acciones' },
+      volver ? boton(ic('est_subir', 30, 'Volver'), () => (typeof volver === 'function' ? volver() : app.abrir(volver === 'viajar' ? 'madriguera' : volver, {})), 'cuadrado volver') : null,
+      o.principal ? botonGrande(o.principal) : null) : null,
+    barraNav(app, aqui, o.lanzar));
   const cuerpo = el('div', { class: 'cuerpo' }, o.cuerpo);
   raiz.replaceChildren(el('section', { class: 'pantalla ' + (o.clase || '') },
-    el('header', {}, el('h1', {}, o.titulo), monedas(app, o.monedas)),
+    el('header', {}, el('h1', {}, o.titulo), monedas(app, o.monedas), o.arriba || null),
+    o.pestanas || null,
     o.escena ? el('div', { class: 'escena' }, o.escena) : null,
     cuerpo, pie));
   cuerpo.scrollTop = y;

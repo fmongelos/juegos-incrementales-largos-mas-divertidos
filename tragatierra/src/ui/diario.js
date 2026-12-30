@@ -1,26 +1,21 @@
-// Al volver tras un tiempo: qué estabas haciendo y qué toca. Nada se ha perdido.
-import { paraCuantas } from './metas.js';
+// Al volver tras un tiempo: dónde ibas y un solo botón. Nada se ha perdido.
 import { el, boton, marco, pic, ic, barra } from './componentes.js';
 import { planeta } from './dibujos.js';
 import { personaje } from '../arte/personajes.js';
-import { tarjetasProximo } from './proximo.js';
-import { avisos } from './sistemas.js';
-import * as P from '../meta/progreso.js';
 import { cofresPendientes } from '../meta/botin.js';
+import { abierta } from './guia.js';
 
 export function monta(raiz, app) {
-  const p = app.perfil, datos = app.datos, mundo = app.mundo(), rm = p.mundos[mundo.id];
-  const escena = pic(Math.min(360, innerWidth - 24), innerHeight < 640 ? 130 : 200, (g, w, h, t) => { planeta(g, w * 0.68, h * 0.5, h * 0.34, t, mundo.id, { despierto: rm?.corazon }); personaje(g, w * 0.26, h * 0.55 + Math.sin(t * 2) * 4, h * 0.34, t, { id: p.personaje, ang: -0.2, estado: 'feliz' }); }, { vivo: true });
-  const cofres = cofresPendientes(p).total, mejoras = paraCuantas(app), puede = mejoras.n;
+  const p = app.perfil, mundo = app.mundo(), rm = p.mundos[mundo.id], chica = innerHeight < 640;
+  const cofres = abierta(p, 'equipo') ? cofresPendientes(p).total : 0;
   marco(raiz, app, {
-    titulo: '¡Has vuelto!', volver: false, escena,
+    titulo: '¡Has vuelto!', volver: false, clase: 'calma-cueva', monedas: ['gemas', 'mineral'],
     cuerpo: [
-      el('div', { class: 'tarjeta arena' }, ic('mision_bajar', 40), el('div', { class: 'datos' }, el('strong', {}, `Ibas por ${mundo.nombre}`), el('small', {}, `Récord ${rm?.record || 0} de ${mundo.profundo} m`), barra((rm?.record || 0) / mundo.profundo))),
-      ...tarjetasProximo(app),
-      cofres ? boton([ic('mision_cofre', 44), el('div', { class: 'datos' }, el('strong', {}, `${cofres} cofre${cofres > 1 ? 's' : ''} sin abrir`))], () => app.abrir('cofre'), 'tarjeta oro') : null,
-      puede ? boton([ic('rama_boca', 44), el('div', { class: 'datos' }, el('strong', {}, mejoras.texto))], () => app.abrir('mejoras'), 'tarjeta gema') : null,
-      avisos(app).museo ? boton([ic('estrellaPremio', 44), el('div', { class: 'datos' }, el('strong', {}, 'Premios por recoger en el Museo'))], () => app.abrir('museo'), 'tarjeta magenta') : null,
-      boton('Ir a la Madriguera', () => app.abrir('madriguera')),
+      el('div', { class: 'destacado' }, pic(chica ? 220 : 320, chica ? 160 : 260, (g, w, h, t) => { planeta(g, w * 0.68, h * 0.5, h * 0.34, t, mundo.id, { despierto: rm?.corazon }); personaje(g, w * 0.26, h * 0.55 + Math.sin(t * 2) * 4, h * 0.34, t, { id: p.personaje, ang: -0.2, estado: 'feliz' }); }, { vivo: true }),
+        el('h2', {}, `Ibas por ${mundo.nombre}`), el('div', { class: 'ancha' }, barra((rm?.record || 0) / mundo.profundo, `${Math.min(mundo.profundo, rm?.record || 0)} de ${mundo.profundo} m`))),
+      cofres ? boton([ic('mision_cofre', 44), el('div', { class: 'datos' }, el('strong', {}, cofres === 1 ? '1 cofre sin abrir' : `${cofres} cofres sin abrir`))], () => app.abrir('cofre'), 'quieta lista') : null,
+      boton('Ir a la Madriguera', () => app.abrir('madriguera'), 'quieta corta'),
     ],
+    principal: { texto: 'VIAJAR', onclick: () => app.viajar() },
   });
 }

@@ -2,7 +2,7 @@
 import { rama2 } from './arbol.js';
 const pct = (v) => '+' + Math.round(v * 100) + ' %';
 const geo = (p, l) => p ** l;
-export default rama2('mar', 1400000, [
+export default rama2('mar', 160000, [
   ['Boca', 'pico-loro', 'Pico de loro', 'Muerde todo más deprisa', 5, 1, (st, l) => { st.fuerza *= geo(1.18, l); st.dura *= geo(1.08, l); }, (l) => pct(geo(1.18, l) - 1)],
   ['Boca', 'rompeolas', 'Rompeolas', 'Las rocas ceden y pagan', 4, 1.3, (st, l) => { st.roca *= geo(1.25, l); st.rocaGana += 8 * l; }, (l) => pct(geo(1.25, l) - 1)],
   ['Cuerpo', 'vejiga', 'Vejiga natatoria', 'Más energía', 6, 0.8, (st, l) => { st.energia = Math.round(st.energia * geo(1.12, l)); }, (l) => pct(geo(1.12, l) - 1)],

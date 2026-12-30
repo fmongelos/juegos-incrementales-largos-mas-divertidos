@@ -209,7 +209,7 @@ export function creaRender(cv) {
       const x = X(e.x), y = Y(e.y), r = e.r * C;
       if (y < -r * 2 || y > vista.H + r * 2) continue;
       if (PELIGRO.has(e.def.id)) marca(g, x, y, r * 1.35);
-      if (e.tipo === 'guardian') W.guardian(g, x, y, r * 2.5, t, { mundo: id, estado: e.inv > 0 ? 'herido' : e.vida === 1 && e.vidaMax > 1 ? 'furioso' : 'activo', vida: e.vida, vidaMax: e.vidaMax });
+      if (e.tipo === 'guardian') W.guardian(g, x, y, r * 2.5, t, { mundo: V.mundo.base || id, estado: e.inv > 0 ? 'herido' : e.vida === 1 && e.vidaMax > 1 ? 'furioso' : 'activo', vida: e.vida, vidaMax: e.vidaMax });
       else if (W.ENEMIGOS.some((q) => q.id === e.def.id)) W.enemigo(g, x, y, r * 2.3, t, { id: e.def.id, vx: e.vx, botin: e.botin });
       else e.def.dibuja?.(g, x, y, r * 2, t, e);
     }
@@ -266,7 +266,7 @@ export function creaRender(cv) {
     for (const i of V.fis.temblando) if (i >= 0 && gr.tipo[i] === ID.roca) { const r = gr.filaDe[(i / COLS) | 0], c = i % COLS; W.pintaCelda(g, id, 'roca', X(c + 0.5) + Math.sin(t * 60) * 2.5, Y(r + 0.5), C, t, 0); }
     for (const q of V.fis.rocas) if (q.v) W.pintaCelda(g, id, 'roca', X(q.c + 0.5), Y(q.y + 0.5), C, t, 0);
     carteles(X, Y);
-    if (J.y > gr.fondo - 45) W.corazon(g, X(COLS / 2), Y(gr.fondo + 1) - C * 2.4, C * 8, t, { mundo: id, despierto: V.fase === 'gloria' || V.fase === 'fin' });
+    if (J.y > gr.fondo - 45) W.corazon(g, X(COLS / 2), Y(gr.fondo + 1) - C * 2.4, C * 8, t, { mundo: V.mundo.base || id, despierto: V.fase === 'gloria' || V.fase === 'fin' });
     entidades(X, Y);
     let mira;
     if (dedo.activo) mira = Math.atan2(dedo.ay - Y(J.y), dedo.ax - ox - X(J.x));
@@ -280,7 +280,10 @@ export function creaRender(cv) {
     }
     if (mascotaId) mascota(g, X(pet.x), Y(pet.y), C * 1.1, t, { id: mascotaId, estado: 'viaje' });
     // se recorre lo andado hacia atrás y se deja un punto cada TRAMO casillas
-    for (let k = 0, i = 0, px = J.x, py = J.y, falta = TRAMO; k < ANILLOS; ) {
+    // la cabeza va interpolada: las huellas que aún le quedan por delante no cuentan (la cola temblaba)
+      let i0 = 0;
+      while (i0 < 3 && huellas[i0] && (huellas[i0].x - J.x) * Math.cos(J.ang) + (huellas[i0].y - J.y) * Math.sin(J.ang) > 0) i0++;
+      for (let k = 0, i = i0, px = J.x, py = J.y, falta = TRAMO; k < ANILLOS; ) {
       const h = huellas[i];
       if (!h) { cola[k].x = X(px) - X(J.x); cola[k].y = Y(py) - Y(J.y); k++; continue; }
       const d = Math.hypot(h.x - px, h.y - py);

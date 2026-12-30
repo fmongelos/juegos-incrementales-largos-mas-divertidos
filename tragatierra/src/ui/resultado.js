@@ -1,10 +1,14 @@
 // Fin del viaje: cuánto, qué se ha cumplido y qué toca ahora. Viajar otra vez es el botón grande.
-import { el, boton, marco, pic, ic, hoja, iconoMoneda } from './componentes.js';
+import { el, boton, marco, pic, ic, hoja, pon, barra, manoEncima } from './componentes.js';
+import { fmt } from '../meta/numeros.js';
+import { leccion } from './leccion.js';
+import { icoPieza, rareza } from './armeria.js';
+import { recomendada, iconoNodo } from './mejoras.js';
+import { abierta, visita, visitado } from './guia.js';
+import { cofre } from '../arte/equipo.js';
 import { monta as historia } from './historia.js';
 import { NO_CUENTA } from './salir.js';
-import { premio } from './misiones.js';
 import { equipoPuesto } from './sistemas.js';
-import { siguienteMeta, conjuntoCasi, bajada, paraCuantas } from './metas.js';
 import { icono } from '../arte/iconos.js';
 import { planeta } from './dibujos.js';
 import { retrato } from '../arte/personajes.js';
@@ -12,11 +16,8 @@ import { retratoEquipado } from '../arte/equipo.js';
 import { aliado } from '../arte/aliados.js';
 import { mascota } from '../arte/mascotas.js';
 import { MASCOTAS } from '../datos/mascotas.js';
-import { ASPECTOS } from '../datos/aspectos.js';
-import { tendero, IDS_TENDEROS } from '../arte/tenderos.js';
-import { tarjetasProximo } from './proximo.js';
 import * as P from '../meta/progreso.js';
-import { cofresPendientes, piezas } from '../meta/botin.js';
+import { cofresPendientes, piezas, abrirCofre, equipar } from '../meta/botin.js';
 
 export function monta(raiz, app, i) {
   if (!i) return app.abrir('madriguera');
@@ -31,7 +32,7 @@ export function monta(raiz, app, i) {
   const capa = (m) => mundo.estratos.filter((e) => e.d <= m).length;
   const gesta = i.record && i.antes > 0 && (i.prof >= i.antes * 1.1 || capa(i.prof) > capa(i.antes));
   const titulo = i.noCuenta ? 'Saliste pronto' : i.gano ? '¡Corazón despierto!' : gesta ? '¡Nuevo récord!' : '¡Buen viaje!';
-  const escena = pic(Math.min(360, innerWidth - 24), innerHeight < 640 ? 110 : 170, (g, w, h, t) => {
+  const escena = pic(Math.min(360, innerWidth - 24), innerHeight < 640 ? 80 : 170, (g, w, h, t) => {
     if (i.gano) planeta(g, w * 0.76, h * 0.5, h * 0.3, t, mundo.id, { despierto: true });
     retratoEquipado(g, i.gano ? w * 0.34 : w / 2, h * 0.52, h * 0.82, t, { id: p.personaje, equipo: equipoPuesto(app), estado: 'feliz' });
     if (i.gano || gesta) for (let k = 0; k < 24; k++) { const u = (t * 0.4 + k * 0.137) % 1; icono(g, 'gema', (k * 47 % 100) / 100 * w + Math.sin(t * 2 + k) * 8, u * h, 8 + (k % 3) * 3); }
@@ -39,61 +40,83 @@ export function monta(raiz, app, i) {
   const gem = el('b', {}, '0'), min = el('b', {}, '0');
   const cuenta = () => { if (!gem.isConnected) return; gem.textContent = sube(i.gemas); min.textContent = sube(i.mineral); if (performance.now() - t0 < 950) requestAnimationFrame(cuenta); else { gem.textContent = i.gemas; min.textContent = i.mineral; } };
 
+  const linea = (icono, ...texto) => el('div', { class: 'linea-q' }, ic(icono, 30), el('span', {}, ...texto));
+  const mineralIc = ({ huerto: 'ambar', cristal: 'cuarzo', panal: 'cera' })[mundo.id] || 'ambar';
+  // lo cumplido se celebra con un toque en Misiones, aunque se abran más tarde
+  if (i.estrellas.length && !i.celebrado) { i.celebrado = true; app.cambia((q) => { q.ajustes.celebrar = [...(q.ajustes.celebrar || []), ...i.estrellas.map((s) => ({ id: s.mision, i: s.i }))].slice(-3); }); }
+  const paso = el('div', { class: 'siguiente' }), notas = [];
+  if (i.noCuenta) notas.push(linea('est_peligro', NO_CUENTA));
+  for (const s of i.estrellas.slice(0, 1)) notas.push(linea('estrellaPremio', el('b', {}, '¡Misión cumplida! '), s.texto));
+  // cada moneda se presenta la primera vez que se gana, en una frase
+  const vistas = p.ajustes.monedas || {};
+  const nueva = i.mineral > 0 && !vistas.mineral ? ['mineral', mineralIc, `El ${mundo.mineral.nombre.toLowerCase()} paga las mejoras grandes.`]
+    : p.fichas > 0 && !vistas.fichas ? ['fichas', 'ficha', 'Las fichas hacen girar la Ruleta.'] : p.chatarra > 0 && !vistas.chatarra ? ['chatarra', 'chatarra', 'La chatarra sirve para fabricar piezas.'] : null;
+  if (nueva) { notas.push(linea(nueva[1], nueva[2])); app.cambia((q) => { q.ajustes.monedas = { ...q.ajustes.monedas, [nueva[0]]: 1 }; }); }
+  if (i.nuevos.some((n) => n.tipo === 'huevo')) notas.push(linea('huevo', 'Hay un huevo enterrado: recógelo en tu próximo viaje.'));
+
+  const cofres = abierta(p, 'equipo') ? cofresPendientes(p).total : 0;
+  const enseña = cofres ? null : leccion(app);
+  const otraVezQuieto = boton([ic('mision_bajar', 28), el('span', {}, 'Otra vez')], () => app.viajar(), 'quieta corta otra');
   const cuerpo = [
-    el('div', { class: 'totales' }, el('div', {}, ic('gema', 40, 'gemas'), gem, el('small', {}, 'gemas')), el('div', {}, ic(({ huerto: 'ambar', cristal: 'cuarzo', panal: 'cera' })[mundo.id] || 'ambar', 40, mundo.mineral.nombre), min, el('small', {}, mundo.mineral.nombre.toLowerCase())), el('div', {}, ic('mision_bajar', 40, 'profundidad'), el('b', {}, i.prof + ' m'), el('small', {}, 'hondo'))),
+    el('div', { class: 'totales' }, el('div', {}, ic('gema', 40, 'gemas'), gem, el('small', {}, 'gemas')), el('div', {}, ic(mineralIc, 40, mundo.mineral.nombre), min, el('small', {}, mundo.mineral.nombre.toLowerCase())), el('div', {}, ic('mision_bajar', 40, 'profundidad'), el('b', {}, i.prof + ' m'), el('small', {}, 'hondo'))),
+    paso, ...notas.slice(0, 2),
   ];
-  // el marcador solo cuenta lo comido: aquí se ve de dónde sale el resto
-  if (i.hondo > 0 && i.hondo < i.gemas) cuerpo.push(el('div', { class: 'desglose' }, el('span', {}, `${i.gemas - i.hondo} comiendo`), '+', el('span', {}, `${i.hondo} por llegar hondo`)));
-  if (i.noCuenta) cuerpo.push(el('div', { class: 'tarjeta entero' }, ic('est_peligro', 40), el('div', { class: 'datos' }, el('strong', {}, 'Este viaje no cuenta'), el('small', {}, NO_CUENTA))));
-  if (i.antiguo) { const viejo = datos.MUNDOS.find((m) => m.mineral.id === i.antiguo.id); cuerpo.push(el('div', { class: 'desglose' }, ic(iconoMoneda(datos, i.antiguo.id), 22), el('span', {}, `+${i.antiguo.n} ${viejo?.mineral.nombre.toLowerCase() || ''} de ${viejo?.nombre || 'antes'}`.replace('de El ', 'del ')))); }
-  if (i.retoMineral || i.retoFichas) cuerpo.push(el('div', { class: 'desglose' }, 'Por tus retos:', i.retoMineral ? el('span', {}, `+${i.retoMineral} ${mundo.mineral.nombre.toLowerCase()}`) : null, i.retoFichas ? el('span', {}, `+${i.retoFichas} ficha${i.retoFichas > 1 ? 's' : ''}`) : null));
-  if (i.regalo) cuerpo.push(el('div', { class: 'tarjeta oro' }, ic('estrellaPremio', 36), el('div', { class: 'datos' }, `Regalo de bienvenida: +${i.regalo} gemas`)));
-  // primero lo que se puede hacer ahora, a la vista sin desplazar
-  const cofres = cofresPendientes(p).total;
-  const mejoras = paraCuantas(app), puede = mejoras.n;
-  if (puede) cuerpo.push(boton([ic('rama_boca', 40), el('div', { class: 'datos' }, el('strong', {}, mejoras.texto))], () => app.abrir('mejoras'), 'tarjeta gema'));
-  if (cofres) cuerpo.push(boton([ic('mision_cofre', 44), el('div', { class: 'datos' }, el('strong', {}, cofres === 1 ? 'Abrir tu cofre' : `Abrir ${cofres} cofres`))], () => app.abrir('cofre'), 'tarjeta arena'));
-  if (i.estrellas.length) cuerpo.push(el('div', { class: 'tarjeta oro columna-t' }, i.estrellas.map((s) => el('div', { class: 'logro' }, ic('estrellaPremio', 34), el('div', { class: 'datos' }, el('strong', {}, s.nombre), el('small', {}, s.texto)), premio(app, s.premio, mundo.id)))));
-  const ev = P.eventoDe(p, datos);
-  if (ev) cuerpo.push(el('div', { class: 'tarjeta oro' }, ic('estrellafugaz', 36), el('div', { class: 'datos' }, el('small', {}, 'En tu próximo viaje'), el('strong', {}, ev.nombre), el('small', {}, ev.desc))));
-  // cada pocos viajes, en lugar de la meta suelta, lo que está a punto de salir
-  if (p.viajes % 4 === 0) cuerpo.push(...tarjetasProximo(app));
-  else if (!cofres && !puede) cuerpo.push(...[bajada(app) || siguienteMeta(app)].filter(Boolean));
-  else cuerpo.push(...[siguienteMeta(app) || conjuntoCasi(app)].filter(Boolean));
-  marco(raiz, app, { titulo, escena, cuerpo, clase: 'f-cueva' });
-  raiz.querySelector('.principal .rotulo').textContent = 'OTRA VEZ';
+  if (enseña || cofres) cuerpo.push(otraVezQuieto);
+  marco(raiz, app, { titulo, escena, cuerpo, clase: 'calma-cueva', seccion: null, volver: false, monedas: [], principal: enseña || { texto: 'OTRA VEZ', onclick: () => app.viajar() } });
   cuenta();
-  estrenos(raiz, app, i);
+  const principal = () => raiz.querySelector('footer .principal');
+  const manda = (texto, fn, mano) => { const b = principal(); b.querySelector('.rotulo').textContent = texto; b.onclick = fn; b.querySelector('.manita')?.remove(); if (mano) b.append(manoEncima()); };
+  const otraVez = () => { otraVezQuieto.remove(); manda('OTRA VEZ', () => app.viajar()); };
+
+  // cuánto falta para la siguiente mejora: que cada viaje se note
+  const rec = recomendada(app);
+  if (!cofres && rec) {
+    const tengo = (k) => (k === 'gemas' || k === 'fichas' || k === 'chatarra' ? p[k] : p.minerales[k] || 0);
+    const v = Math.min(...Object.entries(rec.coste).map(([k, n]) => Math.min(1, tengo(k) / n)));
+    const falta = Object.entries(rec.falta || {}).filter(([, n]) => n);
+    const tarjeta = [ic(iconoNodo(rec.id, rec.rama), 64), el('div', { class: 'datos' }, el('strong', {}, rec.nombre),
+      barra(v, Math.round(v * 100) + ' %'),
+      el('small', {}, falta.length ? 'Te faltan ' + falta.map(([k, n]) => `${fmt(n)} ${k === 'gemas' ? 'gemas' : mundo.mineral.nombre.toLowerCase()}`).join(' y ') : '¡Ya puedes comprarla!'))];
+    pon(paso, el('div', { class: 'meta-r' }, tarjeta));
+  }
+
+  // el cofre se abre aquí mismo y la pieza se puede poner sin salir
+  const abre = () => {
+    const pend = cofresPendientes(p);
+    const r = abrirCofre(p, pend[0].tipo);
+    if (!app.haz(r, 'cofre')) return;
+    visita(p, 'equipo'); visita(p, 'objetos');
+    const o = r.piezas[0], q = o && piezas(p).find((x) => x.id === o.id);
+    if (!q) { pon(paso, linea('chatarra', `Chatarra: +${r.chatarra}`)); return otraVez(); }
+    pon(paso, el('div', { class: 'destacado aparece pieza-r' }, el('div', { class: 'fila' }, icoPieza(q, 80), el('div', { class: 'datos' }, el('strong', {}, q.nombre), rareza(q.rareza))), el('p', { class: 'bueno' }, 'Sirve para: ' + q.desc), el('p', { class: 'malo' }, '▼ ' + q.contra)));
+    if (q.puesta) return otraVez();
+    manda('PONÉRMELO', () => { if (app.haz(equipar(p, q.id), 'premio')) { paso.querySelector('.destacado').append(el('strong', { class: 'bueno' }, '¡Puesto!')); otraVez(); } }, !Object.keys(p.puesto).length);
+  };
+  if (cofres) {
+    pon(paso, boton([pic(innerHeight < 640 ? 100 : 190, innerHeight < 640 ? 70 : 150, (g, w, h, t) => cofre(g, w / 2, h * 0.62, w * 0.7, t, { tipo: cofresPendientes(p)[0]?.tipo || 'madera', estado: 'tiembla' }), { vivo: true }), el('strong', {}, '¡Un cofre!')], abre, 'llano cofre-r'));
+    manda('ABRIR COFRE', abre, !visitado(p, 'objetos'));
+  }
+  estrenos(raiz, app, i, !!(enseña || cofres));
 }
 
-export const PUESTO = { nidal: ['El Nidal', ['equipo', { pestana: 'aliados' }]], armeria: ['La Armería', ['armeria']], ruleta: ['La Ruleta del Topo', ['ruleta']], mascotas: ['Las Mascotas', ['mascotas']], bazar: ['El Bazar viajero', ['bazar']], sastreria: ['La Sastrería', ['sastreria']] };
+export const PUESTO = { nidal: ['El Nidal', ['equipo', { pestana: 'aliados' }]], armeria: ['La Armería', ['equipo', { pestana: 'objetos' }]], ruleta: ['La Ruleta del Topo', ['ruleta']], mascotas: ['Las Mascotas', ['mascotas']], bazar: ['El Bazar viajero', ['bazar']], sastreria: ['La Sastrería', ['sastreria']] };
 
-// Lo nuevo se presenta de uno en uno, con su nombre y un botón que lleva allí.
-function estrenos(raiz, app, i) {
+// Una novedad cada vez, con su momento y su dibujo. Si ya se está enseñando algo, espera al próximo viaje.
+function estrenos(raiz, app, i, ocupado) {
   if (i.visto) return;
   i.visto = true;
   const datos = app.datos, busca = (l, id) => l.find((x) => x.id === id)?.nombre;
-  const cola = [];
-  // un solo puesto nuevo por viaje (los demás esperan su turno) y va el primero
-  if (PUESTO[i.sistema]) cola.push(['Se ha abierto', PUESTO[i.sistema][0], IDS_TENDEROS.includes(i.sistema) ? pic(150, 130, (g, w, h, t) => tendero(g, 75, 72, 120, t, { id: i.sistema }), { vivo: true }) : ic('ficha', 100), PUESTO[i.sistema][1]]);
-  for (const n of i.nuevos) {
-    if (n.tipo === 'aliado') cola.push(['Nuevo aliado', busca(datos.ALIADOS, n.id), pic(120, 120, (g, w, h, t) => aliado(g, 60, 64, 100, t, { id: n.id, ang: Math.PI / 2, estado: 'feliz' }), { vivo: true }), ['equipo', { pestana: 'aliados' }]]);
-    else if (n.tipo === 'personaje') cola.push(['Nuevo personaje', busca(datos.PERSONAJES, n.id), pic(120, 120, (g) => retrato(g, 60, 64, 110, 1, { id: n.id })), ['equipo', { pestana: 'personajes' }]]);
-    else if (n.tipo === 'mascota') cola.push(['Nueva mascota', busca(MASCOTAS, n.id), pic(120, 120, (g, w, h, t) => mascota(g, 60, 64, 105, t, { id: n.id, estado: 'feliz' }), { vivo: true }), ['mascotas']]);
-    else if (n.tipo === 'huevo') cola.push(['Has encontrado', 'Un huevo', ic('huevo', 100), ['equipo', { pestana: 'aliados' }]]);
-    else if (n.tipo === 'pieza') cola.push(['Pieza nueva', piezas(app.perfil).find((q) => q.id === n.id)?.nombre || 'Una pieza', ic('caparazon', 100), ['armeria']]);
-    else if (n.tipo === 'aspecto') cola.push(['Nuevo aspecto', busca(ASPECTOS, n.id) || 'Para tu criatura', ic('estrellaPremio', 100), ['sastreria']]);
-  }
-  for (const a of i.abiertos || []) {
-    const [tipo, id] = a.split(':');
-    if (tipo === 'mundo') cola.push(['Planeta abierto', busca(datos.MUNDOS, id), ic('estrellafugaz', 100), ['mapa']]);
-  }
-  const sigue = () => {
-    const x = cola.shift();
-    if (!x) return;
-    const [antes, nombre, dibujo, destino] = x;
-    const cierra = hoja(raiz, [dibujo, el('small', {}, '¡' + antes + '!'), el('h2', {}, nombre || '')],
-      [boton('SEGUIR', () => { cierra(); sigue(); }, ''), boton('VER', () => app.abrir(...destino), 'principal')], { sinX: true });
-  };
-  sigue();
+  const nuevas = i.nuevos.filter((n) => ['aliado', 'personaje', 'mascota'].includes(n.tipo)).map((n) => [n.tipo, n.id]);
+  for (const a of i.abiertos || []) { const [t, id] = a.split(':'); if (t === 'mundo') nuevas.push(['mundo', id]); }
+  const cola = [...(app.perfil.ajustes.presentar || []), ...nuevas];
+  const x = ocupado ? null : cola.shift();
+  if (cola.length || app.perfil.ajustes.presentar?.length) app.cambia((q) => { q.ajustes.presentar = cola.slice(-6); });
+  if (!x) return;
+  const [tipo, id] = x;
+  const [antes, nombre, dibujo, destino] = tipo === 'aliado' ? ['Nuevo aliado', busca(datos.ALIADOS, id), pic(200, 200, (g, w, h, t) => aliado(g, 100, 108, 164, t, { id, ang: Math.PI / 2, estado: 'feliz' }), { vivo: true }), ['equipo', { pestana: 'aliados' }]]
+    : tipo === 'personaje' ? ['Nuevo personaje', busca(datos.PERSONAJES, id), pic(200, 200, (g) => retrato(g, 100, 106, 184, 1, { id })), ['equipo', { pestana: 'personajes' }]]
+      : tipo === 'mascota' ? ['Nueva mascota', busca(MASCOTAS, id), pic(200, 200, (g, w, h, t) => mascota(g, 100, 108, 170, t, { id, estado: 'feliz' }), { vivo: true }), ['mascotas']]
+        : ['Planeta abierto', busca(datos.MUNDOS, id), pic(200, 200, (g, w, h, t) => planeta(g, 100, 100, 72, t, id), { vivo: true }), ['mapa']];
+  const cierra = hoja(raiz, [el('div', { class: 'destacado' }, el('p', {}, '¡' + antes + '!'), dibujo, el('h2', {}, nombre || ''))],
+    [boton('LUEGO', () => cierra(), 'quieta corta'), boton('VER', () => app.abrir(...destino), 'principal')], { sinX: true });
 }

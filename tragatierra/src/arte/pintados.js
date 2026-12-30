@@ -2,6 +2,7 @@
 // personajes.js dibuja la versión por código.
 import { RECORTES } from './recortes-datos.js';
 import { imagen } from './imagenes.js';
+import { ESQUELETOS, hojaEsqueleto, pintaEsqueleto } from './esqueleto.js';
 import { TAU, TINTA, mezcla, disco, linea, halo, pElipse } from './materiales.js';
 
 const sen = Math.sin, cos = Math.cos, abs = Math.abs, max = Math.max, min = Math.min;
@@ -44,7 +45,7 @@ function pieza(g, img, d, nombre, dx = 0, dy = 0) {
 function en(g, px, py, ang, sx, sy, fn) { g.save(); g.translate(px, py); g.rotate(ang); g.scale(sx, sy); g.translate(-px, -py); fn(); g.restore(); }
 
 // ---------- gestos sobre la pintura ----------
-function parpado(g, x, y, rx, ry, piel, lin, como, lado) {
+export function parpado(g, x, y, rx, ry, piel, lin, como, lado) {
   g.fillStyle = piel; g.fill(pElipse(x, y, rx * 1.08, ry * 1.08));
   g.strokeStyle = lin; g.lineWidth = max(3, rx * 0.24); g.lineCap = g.lineJoin = 'round'; g.beginPath();
   if (como === 'feliz') { g.moveTo(x - rx * 0.8, y + ry * 0.2); g.quadraticCurveTo(x, y - ry * 0.75, x + rx * 0.8, y + ry * 0.2); }
@@ -52,11 +53,11 @@ function parpado(g, x, y, rx, ry, piel, lin, como, lado) {
   else { g.moveTo(x - rx * 0.85, y); g.quadraticCurveTo(x, y + ry * 0.55, x + rx * 0.85, y); }
   g.stroke();
 }
-function cejas(g, ojos, lin) {
+export function cejas(g, ojos, lin) {
   ojos.forEach(([x, y, rx, ry], i) => { const l = i ? -1 : 1; linea(g, [x - rx * l, y - ry * 1.45, x + rx * 0.8 * l, y - ry * 0.95], lin, max(4, rx * 0.34)); });
 }
 /** Bocado: boca grande con lengua y dientes, a la manera de la pintura. w = medio ancho; el labio queda en y. */
-function mordisco(g, x, y, w, ab, lin) {
+export function mordisco(g, x, y, w, ab, lin) {
   if (w <= 0 || ab < 0.2) return;
   const h = w * (0.45 + ab * 1.05), p = new Path2D();
   p.moveTo(x - w, y - h * 0.08); p.bezierCurveTo(x - w * 0.45, y + h * 0.12, x + w * 0.45, y + h * 0.12, x + w, y - h * 0.08);
@@ -156,13 +157,13 @@ function cajaDe(d) { if (!d.caja) return [-68, -66, 156, 110]; const [x, y, w, h
 const HOJAS = new Map(); // id|color -> {q, …}; las menos usadas salen primero
 function lienzo(w, h) { const c = typeof document === 'undefined' ? new OffscreenCanvas(w, h) : document.createElement('canvas'); c.width = w; c.height = h; return c; }
 /** Sprite de lo que pinte `fn` en la caja (x,y,w,h), a q píxeles por unidad. */
-function hornea(q, x, y, w, h, fn) {
+export function hornea(q, x, y, w, h, fn) {
   const c = lienzo(max(1, Math.ceil(w * q)), max(1, Math.ceil(h * q))), g = c.getContext('2d');
   g.imageSmoothingQuality = 'high'; g.scale(q, q); g.translate(-x, -y); fn(g);
   return { c, x, y, w: c.width / q, h: c.height / q };
 }
-const pon = (g, s, dx = 0, dy = 0) => g.drawImage(s.c, s.x + dx, s.y + dy, s.w, s.h);
-function tenir(g, color) { g.save(); g.globalCompositeOperation = 'source-atop'; g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = color; g.fillRect(0, 0, g.canvas.width, g.canvas.height); g.restore(); }
+export const pon = (g, s, dx = 0, dy = 0) => g.drawImage(s.c, s.x + dx, s.y + dy, s.w, s.h);
+export function tenir(g, color) { g.save(); g.globalCompositeOperation = 'source-atop'; g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = color; g.fillRect(0, 0, g.canvas.width, g.canvas.height); g.restore(); }
 
 /** El iris pintado, corrido dentro de su ojo (gx, gy de -1 a 1): la mirada va hacia donde va el dedo. */
 function mirar(g, img, d, gx, gy) {
@@ -226,12 +227,12 @@ function hojaMordi(img, d, q, col) { // q: píxeles por unidad del títere
   return H;
 }
 /** La hoja del personaje a la resolución pedida (se rehace solo si hace falta bastante más). */
-function hoja(img, d, id, col, q) {
-  const clave = id + col;
+function hoja(img, d, id, col, q, retrato) {
+  const rig = ESQUELETOS[id] && !retrato, clave = id + col + (rig ? '' : '|p');
   let H = HOJAS.get(clave);
-  if (!H || H.img !== img || H.q * 1.05 < min(q, id === 'mordi' ? 1 / d.escala : 1)) {
+  if (!H || H.img !== img || H.q * 1.05 < min(q, rig ? 4 : id === 'mordi' ? 1 / d.escala : 1)) {
     const tam = id === 'mordi' ? min(q * 1.6, 1 / d.escala) : min(q * 1.6, 1);
-    H = id === 'mordi' ? hojaMordi(img, d, tam, col) : hojaFigura(img, d, id, tam);
+    H = id === 'mordi' ? hojaMordi(img, d, tam, col) : rig ? hojaEsqueleto(img, d, id, col, min(q * 1.3, 4), PROPIO[id]) : hojaFigura(img, d, id, tam);
     H.img = img; HOJAS.delete(clave); HOJAS.set(clave, H);
     if (HOJAS.size > 4) HOJAS.delete(HOJAS.keys().next().value);
   }
@@ -275,8 +276,9 @@ export function pintaJuego(g, img, H, p, k) {
   const { id, t, e } = p, d = RECORTES[id], col = p.color || '';
   const va = p.vel > 0.15, m = direccion(p, d.mira || 1), parp = (t % 3.4) > 3.24 && e !== 'furia';
   const muerde = e === 'muerde' || e === 'furia' || e === 'habilidad', ab = entre(p.ab, 0, 1.2);
+  if (ESQUELETOS[id] && !p.retrato) { estela(g, p, d, va); pintaEsqueleto(g, hoja(img, d, id, col, k), d, id, p, m); return; }
   if (id !== 'mordi') {
-    const h = hoja(img, d, id, col, k * d.escala), s = d.mira ? aplana(m.s) : 1, volteo = d.mira ? s / d.mira : 1;
+    const h = hoja(img, d, id, col, k * d.escala, p.retrato), s = d.mira ? aplana(m.s) : 1, volteo = d.mira ? s / d.mira : 1;
     // nunca cabeza abajo: se inclina hacia el rumbo (hasta ~55°) y se lanza hacia él
     const inclina = !va ? 0 : d.mira ? m.s * Math.atan2(m.dy, abs(m.dx) + 0.12) * 0.62 + m.dx * 0.12 : m.dx * 0.5 * (m.dy > 0.3 ? 0.85 : 1);
     const lanza = va ? 3 + ab * (muerde ? 9 : 3) : 0, estira = va ? 0.05 + (muerde ? ab * 0.07 : 0) : 0, rumbo = Math.atan2(m.dy, m.dx);

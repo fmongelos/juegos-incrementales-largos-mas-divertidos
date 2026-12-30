@@ -1,42 +1,30 @@
-// Antes de viajar (opcional): con quién, con qué riesgo y desde dónde. «Viajar» nunca depende de pasar por aquí.
-import { el, boton, marco, pic, ic, barra } from './componentes.js';
+// Antes de viajar (opcional): con quién y con qué riesgo. «Viajar» nunca depende de pasar por aquí.
+import { el, boton, marco, pic, ic, hoja } from './componentes.js';
 import { retrato } from '../arte/personajes.js';
-import { aliado } from '../arte/aliados.js';
+import { planeta } from './dibujos.js';
 import * as P from '../meta/progreso.js';
 
 export function monta(raiz, app) {
   const p = app.perfil, datos = app.datos, mundo = app.mundo(), rehaz = () => monta(raiz, app);
-  const y = raiz.querySelector('.cuerpo')?.scrollTop || 0;
-  const despierto = !!p.mundos[mundo.id]?.corazon, record = p.mundos[mundo.id]?.record || 0;
-  const ev = P.eventoDe(p, datos);   // va por número de viajes, no por el reloj: te espera
-  const nivel = despierto ? P.presionDe(p, mundo.id) : 0, retos = P.retos(p, datos), mineral = mundo.mineral.nombre.toLowerCase();
-  const mas = 15 * nivel;
-  const fila = (icono, titulo, sub, extra, onclick, clase = '') => boton([icono, el('div', { class: 'datos' }, el('strong', {}, titulo), sub ? el('small', {}, sub) : null), extra], onclick, 'tarjeta ' + clase);
-  const cuanto = (riesgo, premio) => el('div', { class: 'cuanto' }, el('span', { class: 'riesgo' }, ic('est_peligro', 22, 'Riesgo'), riesgo), el('span', { class: 'gana' }, ic('estrellaPremio', 22, 'Premio'), premio));
+  const despierto = !!p.mundos[mundo.id]?.corazon, ev = P.eventoDe(p, datos);
+  const nivel = despierto ? P.presionDe(p, mundo.id) : 0, retos = P.retos(p, datos), activos = retos.filter((r) => r.activo).length;
+  const chica = innerHeight < 640, lado = chica ? 90 : 170;
+  const fila = (dibujo, titulo, sub, fn) => boton([dibujo, el('div', { class: 'datos' }, el('strong', {}, titulo), el('small', {}, sub))], fn, 'quieta');
+  const presion = () => hoja(raiz, [el('h2', {}, 'Presión'), el('p', {}, 'Más golpes a cambio de más gemas.'),
+    el('div', { class: 'volumen' }, ...[['−', -1], ['+', 1]].flatMap(([s, d], i) => [boton(s, () => { app.haz(P.elegirPresion(p, Math.max(0, Math.min(P.PRESION_MAX, P.presionDe(p, mundo.id) + d))), 'clic'); rehaz(); presion(); }, 'paso'), i ? null : el('b', {}, `${P.presionDe(p, mundo.id)}/${P.PRESION_MAX}`)])),
+    el('p', {}, P.presionDe(p, mundo.id) ? `Golpes +${15 * P.presionDe(p, mundo.id)} %, gemas +${20 * P.presionDe(p, mundo.id)} %` : 'Sin riesgo extra')]);
+  const verRetos = (desde = 0) => hoja(raiz, [el('h2', {}, 'Retos'), el('p', {}, 'Se cobran si llegas a la mitad de tu récord.'),
+    ...retos.slice(desde, desde + 3).map((s) => boton([ic(s.activo ? 'est_hecho' : 'est_peligro', 36), el('div', { class: 'datos' }, el('strong', {}, s.nombre), el('small', {}, `${s.desc}. Paga ${s.paga}`))], () => { app.haz(P.alternarSello(p, datos, s.id), 'clic'); rehaz(); verRetos(desde); }, 'quieta' + (s.activo ? ' lista' : ''))),
+    retos.length > 3 ? boton('Más retos', () => verRetos(desde + 3 >= retos.length ? 0 : desde + 3), 'quieta corta') : null]);
   marco(raiz, app, {
-    titulo: 'Preparar viaje', monedas: ['gemas', 'mineral'],
+    titulo: 'Preparar viaje', volver: 'madriguera', monedas: ['gemas', 'mineral'], clase: 'calma-cueva',
     cuerpo: [
-      fila(ic('mision_bajar', 44), mundo.nombre, 'Mineral: ' + mineral, null, () => app.abrir('mapa'), 'madera'),
-      fila(pic(56, 56, (g) => retrato(g, 28, 30, 52, 1, { id: p.personaje })), datos.PERSONAJES.find((x) => x.id === p.personaje)?.nombre, 'Cambiar de personaje', null, () => app.abrir('equipo', { pestana: 'personajes' })),
-      fila(p.equipo.length ? pic(56, 56, (g) => p.equipo.slice(0, 3).forEach((id, i, l) => aliado(g, 28 + (i - (l.length - 1) / 2) * 16, 32, 36, 1, { id, ang: Math.PI / 2, nivel: p.aliados[id]?.nivel, formas: p.aliados[id]?.formas }))) : ic('huevo', 48), 'Aliados', p.equipo.length ? 'Cambiar quién te sigue' : 'Todavía ninguno', null, () => app.abrir('equipo', { pestana: 'aliados' })),
-      ev ? el('div', { class: 'tarjeta oro' }, ic('estrellafugaz', 44), el('div', { class: 'datos' }, el('small', {}, 'Sorpresa de este viaje'), el('strong', {}, ev.nombre), el('small', {}, ev.desc))) : null,
-      ...(mundo.atajos || []).map((a) => {
-        const tengo = p.atajos[a.id], usa = tengo && p.atajoActivo;
-        if (tengo) return fila(ic('mision_tiempo', 44), a.nombre, usa ? `Sales desde ${a.r} m` : 'Sales desde la superficie', ic(usa ? 'est_hecho' : 'est_cerrar', 30), () => { app.cambia((q) => { q.atajoActivo = !q.atajoActivo; }); rehaz(); });
-        const falta = record < a.record;
-        return fila(ic('est_candado', 40), a.nombre, falta ? `Atajo: llega a ${a.record} m aquí` : 'Atajo: cómpralo en el Taller', null, () => (falta ? app.avisa(`Tu récord aquí es ${record} m de ${a.record}`) : app.abrir('mejoras')), 'apag');
-      }),
-      el('div', { class: 'seccion' }, el('h2', {}, 'Presión')),
-      despierto ? el('div', { class: 'tarjeta columna-t' },
-        el('div', { class: 'niveles' }, [0, 1, 2, 3, 4, 5].map((n) => boton(String(n), () => { app.haz(P.elegirPresion(p, n), 'clic'); rehaz(); }, 'peq' + (nivel === n ? ' verde' : '')))),
-        nivel ? [cuanto(`Golpes +${15 * nivel} %, gasto +${8 * nivel} %, más bichos`, `Gemas +${20 * nivel} %`), el('small', {}, `Y ${mineral} +${mas} %, solo si llegas al corazón.`)] : cuanto('Sin riesgo extra', 'Premio normal'))
-        : el('div', { class: 'tarjeta columna-t apag' }, el('div', { class: 'fila-t' }, ic('est_candado', 30), el('strong', { class: 'datos' }, `Despierta ${mundo.nombre}`)),
-          barra(record / mundo.profundo, `${record} de ${mundo.profundo} m`), cuanto('Hasta +75 % golpes', 'Hasta +100 % gemas'), el('small', {}, `Y hasta +75 % de ${mineral} si llegas al corazón.`)),
-      el('div', { class: 'seccion' }, el('h2', {}, 'Retos')),
-      el('small', {}, 'Cobras el reto si llegas al menos a la mitad de tu récord.'),
-      ...retos.map((s) => fila(ic(s.activo ? 'est_hecho' : 'est_peligro', 40), s.nombre, s.desc, el('b', { class: 'premio-reto' }, s.paga), () => { app.haz(P.alternarSello(p, datos, s.id), 'clic'); rehaz(); }, 'reto ' + (s.activo ? 'magenta' : ''))),
-      p.fijadas.length ? el('div', { class: 'seccion' }, el('h2', {}, 'En el viaje'), ...P.configViaje(p, datos, { semilla: 1 }).misiones.filter((m) => p.fijadas.includes(m.def.id)).map((m) => el('small', {}, m.def.nombre))) : null,
+      el('div', { class: 'destacado' }, pic(lado, lado, (g, w, h, t) => planeta(g, w / 2, h / 2, w * 0.29, t, mundo.id, { despierto }), { vivo: true }), el('h2', {}, mundo.nombre), ev ? el('p', {}, `${ev.nombre}: ${ev.desc}`) : null),
+      fila(pic(48, 48, (g) => retrato(g, 24, 26, 46, 1, { id: p.personaje })), datos.PERSONAJES.find((x) => x.id === p.personaje)?.nombre, 'Cambiar criatura', () => app.abrir('equipo', { pestana: 'personajes' })),
+      despierto ? fila(ic('est_peligro', 40), 'Presión ' + nivel, nivel ? 'Más riesgo, más premio' : 'Sin riesgo extra', presion) : null,
+      despierto ? fila(ic('estrellaPremio', 40), 'Retos', activos ? `${activos} activos` : 'Ninguno', () => verRetos()) : null,
+      ...(mundo.atajos || []).filter((a) => p.atajos[a.id]).slice(0, 1).map((a) => fila(ic('mision_tiempo', 40), a.nombre, p.atajoActivo ? `Sales desde ${a.r} m` : 'Sales desde la superficie', () => { app.cambia((q) => { q.atajoActivo = !q.atajoActivo; }); rehaz(); })),
     ],
+    principal: { texto: 'VIAJAR', onclick: () => app.viajar() },
   });
-  raiz.querySelector('.cuerpo').scrollTop = y;
 }
