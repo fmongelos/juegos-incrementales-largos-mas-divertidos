@@ -86,3 +86,21 @@ Presión 10, viaje **Sin Fondo** (infinito, con récord) y **Planeta Mezclado** 
 7. **El museo abre cosas de verdad:** completar un conjunto da una mutación, un talento o una entrada secreta.
 8. **Los aliados ayudan, no juegan solos:** aportan como máximo un 35 % de lo comido, medido con bots. Con el dedo quieto, el viaje rinde muy poco.
 9. **Fusiones secretas** de mutaciones: se insinúan en el museo y se descubren probando.
+
+## Ampliación v1.2: tiendas, equipo, mascotas y ruleta (petición del usuario)
+**Todo se consigue jugando.** Sin dinero real, anuncios, energía que se recarga con el reloj, ofertas que caducan ni rachas diarias.
+
+**La Plaza** (sitio de la Madriguera, crece al despertar corazones). Cada puesto tiene un tendero con carácter y vende algo distinto:
+1. **Taller:** mejoras permanentes (el árbol).
+2. **Nidal:** aliados: incubar huevos, alimentar, evolucionar, formar parejas.
+3. **Mascotas:** compañeros pequeños que no excavan ni dan ingresos: dan una comodidad (aviso de secretos, un segundo intento al elegir mutación, luz) y cariño; reaccionan en la Madriguera y durante el viaje.
+4. **Armería:** equipo en 4 huecos (dientes, coraza, linterna, amuleto). Unas 40 piezas; cada una **cambia cómo se juega**, no solo una cifra. Se fabrican y mejoran con minerales y hallazgos; 6 conjuntos.
+5. **Sastrería:** aspectos y estelas, solo estética.
+6. **Bazar viajero:** surtido que cambia **tras cada 3 viajes**, no con el reloj; nada exclusivo se pierde: lo no comprado vuelve.
+
+**Ruleta del Topo:** se gira con fichas ganadas en misiones, jefes y secretos.
+- Siempre se gana algo útil; probabilidades a la vista; sin repetidos en premios únicos; premio especial asegurado cada 10 giros como mucho.
+- Las fichas **no** se compran con gemas, para no invitar a gastar todo ahí. Nada imprescindible sale solo de la ruleta: cada premio tiene otra vía.
+- El resultado se decide antes de girar: sin «casi lo consigues» fingidos.
+
+**Orden de aparición:** Taller desde el inicio, Nidal en el primer huevo, Armería y Ruleta en el Mundo 1, Mascotas y Bazar en el 2, Sastrería en el 3. Todos los puestos se ven desde el principio como obras con cartel de lo que falta.
