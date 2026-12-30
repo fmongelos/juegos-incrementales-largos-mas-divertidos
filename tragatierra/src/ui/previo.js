@@ -8,6 +8,7 @@ export function monta(raiz, app) {
   const p = app.perfil, datos = app.datos, mundo = app.mundo(), rehaz = () => monta(raiz, app);
   const y = raiz.querySelector('.cuerpo')?.scrollTop || 0;
   const despierto = !!p.mundos[mundo.id]?.corazon, record = p.mundos[mundo.id]?.record || 0;
+  const ev = P.eventoDe(p, datos);   // va por número de viajes, no por el reloj: te espera
   const nivel = despierto ? P.presionDe(p, mundo.id) : 0, retos = P.retos(p, datos), mineral = mundo.mineral.nombre.toLowerCase();
   const mas = 15 * nivel;
   const fila = (icono, titulo, sub, extra, onclick, clase = '') => boton([icono, el('div', { class: 'datos' }, el('strong', {}, titulo), sub ? el('small', {}, sub) : null), extra], onclick, 'tarjeta ' + clase);
@@ -18,6 +19,7 @@ export function monta(raiz, app) {
       fila(ic('mision_bajar', 44), mundo.nombre, 'Mineral: ' + mineral, null, () => app.abrir('mapa'), 'madera'),
       fila(pic(56, 56, (g) => retrato(g, 28, 30, 52, 1, { id: p.personaje })), datos.PERSONAJES.find((x) => x.id === p.personaje)?.nombre, 'Cambiar de personaje', null, () => app.abrir('equipo', { pestana: 'personajes' })),
       fila(p.equipo.length ? pic(56, 56, (g) => p.equipo.slice(0, 3).forEach((id, i, l) => aliado(g, 28 + (i - (l.length - 1) / 2) * 16, 32, 36, 1, { id, ang: Math.PI / 2, nivel: p.aliados[id]?.nivel, formas: p.aliados[id]?.formas }))) : ic('huevo', 48), 'Aliados', p.equipo.length ? 'Cambiar quién te sigue' : 'Todavía ninguno', null, () => app.abrir('equipo', { pestana: 'aliados' })),
+      ev ? el('div', { class: 'tarjeta oro' }, ic('estrellafugaz', 44), el('div', { class: 'datos' }, el('small', {}, 'Sorpresa de este viaje'), el('strong', {}, ev.nombre), el('small', {}, ev.desc))) : null,
       ...(mundo.atajos || []).map((a) => {
         const tengo = p.atajos[a.id], usa = tengo && p.atajoActivo;
         if (tengo) return fila(ic('mision_tiempo', 44), a.nombre, usa ? `Sales desde ${a.r} m` : 'Sales desde la superficie', ic(usa ? 'est_hecho' : 'est_cerrar', 30), () => { app.cambia((q) => { q.atajoActivo = !q.atajoActivo; }); rehaz(); });

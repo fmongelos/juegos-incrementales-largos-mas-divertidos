@@ -366,3 +366,19 @@ html.reposo .globo,html.reposo button.viajar,html.reposo .casa *{animation-play-
 .cuerpo button.proximo{flex:none;align-self:center;margin:2px 0;display:flex;align-items:center;gap:6px;width:max-content;max-width:96%;min-height:48px;padding:4px 10px;background:#14052ae0;border:2px solid #ffe14d;border-image:none;border-radius:99px;font:400 .9rem var(--tit)}
 .proximo>*{margin:0}
 .cuerpo .tarjeta.reto .datos>small{-webkit-line-clamp:4}
+.bajocasa{display:flex;justify-content:center;gap:6px;padding:0 4px;flex:none}
+.bajocasa>.proximo{min-width:0}
+.fragua-arte{display:flex;flex-direction:column;align-items:center;text-align:center;background:linear-gradient(#3a1a14,#6a2a14);border:3px solid var(--tinta);border-radius:18px;padding:4px 8px 10px}
+.fragua-arte>*{margin:0}
+.cambio-fragua{display:grid;grid-template-columns:1fr auto 1.4fr;align-items:center;text-align:center;gap:6px}
+.cambio-fragua>div{display:flex;flex-direction:column;align-items:center;background:#14052a80;border-radius:12px;padding:4px}
+.cambio-fragua .recibes{border:2px solid #ffe14d}
+.cambio-fragua b{font:400 1.15rem var(--tit);color:#ffe14d}
+.fragua-bt{border-color:#ff9a3d}
+.hitos{display:flex;flex-direction:column;gap:2px;font-size:.9rem}
+.hitos>div{display:flex;align-items:center;gap:6px;opacity:.75}
+.hitos>div.si{opacity:1;color:#ffe9b0}
+.hitos b{flex:none}
+.bajocasa .proximo:not(:only-child)>span:first-child:not(:last-child){display:none}
+.cuerpo .bajocasa>button.proximo{flex:0 1 auto;min-width:0;white-space:nowrap;overflow:hidden;max-width:100%}
+.cuerpo .bajocasa>button.proximo>canvas:first-child+span{overflow:hidden;text-overflow:ellipsis}

@@ -1,5 +1,6 @@
 // Fin del viaje: cuánto, qué se ha cumplido y qué toca ahora. Viajar otra vez es el botón grande.
-import { el, boton, marco, pic, ic, hoja } from './componentes.js';
+import { el, boton, marco, pic, ic, hoja, iconoMoneda } from './componentes.js';
+import { NO_CUENTA } from './salir.js';
 import { premio } from './misiones.js';
 import { equipoPuesto } from './sistemas.js';
 import { siguienteMeta, conjuntoCasi, bajada, paraCuantas } from './metas.js';
@@ -23,7 +24,7 @@ export function monta(raiz, app, i) {
   // el récord solo se celebra si es de verdad: un 10 % más hondo o una capa nueva
   const capa = (m) => mundo.estratos.filter((e) => e.d <= m).length;
   const gesta = i.record && i.antes > 0 && (i.prof >= i.antes * 1.1 || capa(i.prof) > capa(i.antes));
-  const titulo = i.gano ? '¡Corazón despierto!' : gesta ? '¡Nuevo récord!' : '¡Buen viaje!';
+  const titulo = i.noCuenta ? 'Saliste pronto' : i.gano ? '¡Corazón despierto!' : gesta ? '¡Nuevo récord!' : '¡Buen viaje!';
   const escena = pic(Math.min(360, innerWidth - 24), innerHeight < 640 ? 110 : 170, (g, w, h, t) => {
     if (i.gano) planeta(g, w * 0.76, h * 0.5, h * 0.3, t, mundo.id, { despierto: true });
     retratoEquipado(g, i.gano ? w * 0.34 : w / 2, h * 0.52, h * 0.82, t, { id: p.personaje, equipo: equipoPuesto(app), estado: 'feliz' });
@@ -37,6 +38,8 @@ export function monta(raiz, app, i) {
   ];
   // el marcador solo cuenta lo comido: aquí se ve de dónde sale el resto
   if (i.hondo > 0 && i.hondo < i.gemas) cuerpo.push(el('div', { class: 'desglose' }, el('span', {}, `${i.gemas - i.hondo} comiendo`), '+', el('span', {}, `${i.hondo} por llegar hondo`)));
+  if (i.noCuenta) cuerpo.push(el('div', { class: 'tarjeta reto' }, ic('est_peligro', 40), el('div', { class: 'datos' }, el('strong', {}, 'Este viaje no cuenta'), el('small', {}, NO_CUENTA))));
+  if (i.antiguo) { const viejo = datos.MUNDOS.find((m) => m.mineral.id === i.antiguo.id); cuerpo.push(el('div', { class: 'desglose' }, ic(iconoMoneda(datos, i.antiguo.id), 22), el('span', {}, `+${i.antiguo.n} ${viejo?.mineral.nombre.toLowerCase() || ''} de ${viejo?.nombre || 'antes'}`.replace('de El ', 'del ')))); }
   if (i.retoMineral || i.retoFichas) cuerpo.push(el('div', { class: 'desglose' }, 'Por tus retos:', i.retoMineral ? el('span', {}, `+${i.retoMineral} ${mundo.mineral.nombre.toLowerCase()}`) : null, i.retoFichas ? el('span', {}, `+${i.retoFichas} ficha${i.retoFichas > 1 ? 's' : ''}`) : null));
   if (i.regalo) cuerpo.push(el('div', { class: 'tarjeta oro' }, ic('estrellaPremio', 36), el('div', { class: 'datos' }, `Regalo de bienvenida: +${i.regalo} gemas`)));
   // primero lo que se puede hacer ahora, a la vista sin desplazar
@@ -45,6 +48,8 @@ export function monta(raiz, app, i) {
   if (puede) cuerpo.push(boton([ic('rama_boca', 40), el('div', { class: 'datos' }, el('strong', {}, mejoras.texto))], () => app.abrir('mejoras'), 'tarjeta gema'));
   if (cofres) cuerpo.push(boton([ic('mision_cofre', 44), el('div', { class: 'datos' }, el('strong', {}, cofres === 1 ? 'Abrir tu cofre' : `Abrir ${cofres} cofres`))], () => app.abrir('cofre'), 'tarjeta arena'));
   if (i.estrellas.length) cuerpo.push(el('div', { class: 'tarjeta oro columna-t' }, i.estrellas.map((s) => el('div', { class: 'logro' }, ic('estrellaPremio', 34), el('div', { class: 'datos' }, el('strong', {}, s.nombre), el('small', {}, s.texto)), premio(app, s.premio, mundo.id)))));
+  const ev = P.eventoDe(p, datos);
+  if (ev) cuerpo.push(el('div', { class: 'tarjeta oro' }, ic('estrellafugaz', 36), el('div', { class: 'datos' }, el('small', {}, 'En tu próximo viaje'), el('strong', {}, ev.nombre), el('small', {}, ev.desc))));
   // cada pocos viajes, en lugar de la meta suelta, lo que está a punto de salir
   if (p.viajes % 4 === 0) cuerpo.push(...tarjetasProximo(app));
   else if (!cofres && !puede) cuerpo.push(...[bajada(app) || siguienteMeta(app)].filter(Boolean));

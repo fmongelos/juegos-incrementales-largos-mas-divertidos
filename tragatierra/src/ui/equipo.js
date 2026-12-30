@@ -88,6 +88,8 @@ export function monta(raiz, app, extra) {
       el('div', { class: 'fila-t' },
         pic(72, 72, (g, w, h, t) => aliado(g, 36, 38, 58, t, { id: def.id, ang: Math.PI / 2, nivel: r.nivel, formas: r.formas, estado: (t % 4) > 3 ? 'feliz' : 'reposo' }), { vivo: true }),
         el('div', { class: 'datos' }, el('strong', {}, `${def.nombre} · nivel ${r.nivel}`), barra(r.nivel / 10, r.nivel < 5 ? 'forma al 5' : r.nivel < 10 ? 'forma al 10' : 'máximo'))),
+      // qué hace de nuevo a nivel 3 y 7
+      el('div', { class: 'hitos' }, (def.hitos || []).map((h) => el('div', { class: r.nivel >= h.nivel ? 'si' : '' }, ic(r.nivel >= h.nivel ? 'est_hecho' : 'est_candado', 22, r.nivel >= h.nivel ? 'Ya lo hace' : 'Aún no'), el('b', {}, 'Nv ' + h.nivel), el('span', {}, h.desc)))),
       el('div', { class: 'fila-t' },
         boton(lleva ? 'Deja' : 'Lleva', () => { app.cambia((q) => P.equipar(q, datos, def.id)); app.suena('clic'); rehaz(); }, lleva ? '' : 'verde'),
         pend ? boton([ic('est_nuevo', 24), 'Elige forma'], () => formas(def, pend), 'verde crece') : nivel('aliado', def.id))));

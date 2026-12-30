@@ -2,6 +2,7 @@
 import { el, boton, marco, pic, ic, hoja, precio, candado } from './componentes.js';
 import { puesto, mostrador, tendero, TENDEROS } from '../arte/tenderos.js';
 import { RAMA_DE, ICONOS } from '../arte/iconos.js';
+import { seccionFragua } from './fragua.js';
 import * as P from '../meta/progreso.js';
 
 const ICONO_NODO = { bocaza: 'mandibula', mordisco: 'dientes', sierra: 'trituradora', cuerno: 'taladro', racha: 'mision_racha', panza: 'estomago', patas: 'patas', fotosintesis: 'energia', cascara: 'caparazon', cintura: 'rebote', iman: 'iman', brillo: 'joyero', vetas: 'olfato', resina: 'ambar', trasto: 'hallazgo', mimos: 'est_vida', trote: 'patas', alcance: 'brujula', manada: 'nido', silbido: 'ritmo', furor: 'rayo', geodas: 'cuarzo', joyero: 'joyero', brote: 'huevo', capricho: 'estrellaPremio', 'veta-ambar': 'ambar' };
@@ -31,6 +32,7 @@ export function monta(raiz, app) {
   const todos = P.catalogo(p, datos).filter((a) => a.tipo === 'arbol');
   const def = (id) => datos.ARBOL.find((n) => n.id === id), de = (a) => def(a.id).mundo || 'huerto';
   const planetas = ['huerto', 'cristal', 'panal'].filter((m) => m === 'huerto' || p.mundos.huerto?.corazon || p.mundo === m);
+  const enFragua = planetaArbol === 'fragua';
   const planeta = planetas.includes(planetaArbol) ? planetaArbol : planetas.includes(p.mundo) ? p.mundo : 'huerto';
   const nodos = todos.filter((a) => a.rama === rama && de(a) === planeta);
   const prof = (id) => (def(id).req ? 1 + prof(def(id).req) : 0);
@@ -60,18 +62,17 @@ export function monta(raiz, app) {
 
   const hijos = [el('div', { class: 'fila planetas' }, ['huerto', 'cristal', 'panal'].map((m) => {
     const si = planetas.includes(m);
-    return boton([si ? null : ic('est_candado', 18), NOMBRE_PLANETA[m]], () => { if (!si) return app.avisa(m === 'cristal' ? 'Despierta el Huerto para abrir sus mejoras' : 'Despierta las Grutas para abrir sus mejoras'); planetaArbol = m; raiz.dataset.pantalla = ''; monta(raiz, app); }, 'peq' + (m === planeta ? ' verde' : si ? '' : ' apagado'));
-  }))];
-  niveles.forEach((fila, i) => {
+    return boton([si ? null : ic('est_candado', 18), NOMBRE_PLANETA[m]], () => { if (!si) return app.avisa(m === 'cristal' ? 'Despierta el Huerto para abrir sus mejoras' : 'Despierta las Grutas para abrir sus mejoras'); planetaArbol = m; raiz.dataset.pantalla = ''; monta(raiz, app); }, 'peq' + (m === planeta && !enFragua ? ' verde' : si ? '' : ' apagado'));
+  }), boton([ic('gema', 20), 'Fragua'], () => { planetaArbol = 'fragua'; raiz.dataset.pantalla = ''; monta(raiz, app); }, 'peq' + (enFragua ? ' verde' : ' fragua-bt')))];
+  if (enFragua) hijos.push(...seccionFragua(app, () => monta(raiz, app)));
+  else niveles.forEach((fila, i) => {
     if (i) hijos.push(el('div', { class: 'ramal' }));
     hijos.push(el('div', { class: 'filanodos' }, fila.map(nodo)));
   });
-  // hueco para el sumidero de gemas que prepara Contenido
-  hijos.push(el('div', { class: 'tarjeta arena' }, ic('gema', 36), el('div', { class: 'datos' }, el('strong', {}, 'Fragua de gemas'), el('small', {}, 'Pronto: para las gemas que te sobren'))));
   marco(raiz, app, {
-    titulo: 'Taller', monedas: ['gemas', 'mineral'], escena: innerHeight >= 700 ? cabeceraPuesto('taller') : null,
+    titulo: 'Taller', monedas: enFragua ? ['gemas', 'fichas'] : ['gemas', 'mineral'], escena: innerHeight >= 700 && !enFragua ? cabeceraPuesto('taller') : null,
     cuerpo: hijos,
-    pestanas: el('div', { class: 'pestanas', role: 'tablist' }, datos.RAMAS.map((r) => {
+    pestanas: enFragua ? null : el('div', { class: 'pestanas', role: 'tablist' }, datos.RAMAS.map((r) => {
       const n = todos.filter((a) => a.rama === r && a.estado === 'comprable').length;
       return el('button', { type: 'button', role: 'tab', 'aria-selected': String(r === rama), onclick: () => { rama = r; raiz.dataset.pantalla = ''; monta(raiz, app); } }, ic(RAMA_DE[r], 30), el('span', {}, r), n ? el('b', { class: 'cuantas' }, n) : null);
     })),

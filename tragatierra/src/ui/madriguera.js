@@ -34,7 +34,7 @@ export function monta(raiz, app) {
   const puedes = (tipos) => P.catalogo(p, datos).filter((a) => a.estado === 'comprable' && tipos.includes(a.tipo)).length;
   const extra = avisos(app);
   marco(raiz, app, { titulo: 'Madriguera', volver: false, clase: 'madriguera', cuerpo: [] });
-  const cuerpo = raiz.querySelector('.cuerpo'), W = cuerpo.clientWidth, cinta = cintaProximo(raiz, app), H = cuerpo.clientHeight - (cinta ? 52 : 0);
+  const cuerpo = raiz.querySelector('.cuerpo'), W = cuerpo.clientWidth, hoy = P.eventoDe(p, datos), cinta = cintaProximo(raiz, app), H = cuerpo.clientHeight - (cinta || hoy ? 52 : 0);
 
   fondo = pic(W, H, (g) => {
     const img = imagen('madriguera');
@@ -82,7 +82,8 @@ export function monta(raiz, app) {
       icono(g, 'hallazgo', w * 0.36, h * 0.5, w * 0.3); icono(g, 'estrellaPremio', w * 0.66, h * 0.5 + Math.sin(t * 2) * 2, w * 0.28);
     }, extra.museo),
   ));
-  if (cinta) cuerpo.append(cinta);
+  if (cinta || hoy) cuerpo.append(el('div', { class: 'bajocasa' }, cinta,
+    hoy ? boton([ic('estrellafugaz', 26), el('span', {}, hoy.nombre)], () => app.abrir('previo'), 'proximo') : null));
   const acciones = raiz.querySelector('.acciones');
   const ajustes = boton(pic(32, 32, engranaje), () => app.abrir('ajustes'), 'cuadrado');
   ajustes.setAttribute('aria-label', 'Ajustes');
