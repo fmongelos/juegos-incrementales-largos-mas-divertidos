@@ -7,7 +7,6 @@ export function fmt(n) {
   if (v < 10000) return s + v;
   let i = 0;
   while (v >= 1000) { v /= 1000; i++; }
-  if (v >= 999.5) { v /= 1000; i++; }
   const suf = SUF[i] ?? L[Math.floor((i - 5) / 26) % 26] + L[(i - 5) % 26];
   return s + (v < 100 ? (Math.floor(v * 10) / 10).toString().replace('.', ',') : Math.floor(v)) + ' ' + suf;
 }

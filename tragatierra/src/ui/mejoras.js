@@ -63,7 +63,7 @@ export function monta(raiz, app) {
   const hijos = [el('div', { class: 'fila planetas' }, ['huerto', 'cristal', 'panal'].map((m) => {
     const si = planetas.includes(m);
     return boton([si ? null : ic('est_candado', 18), NOMBRE_PLANETA[m]], () => { if (!si) return app.avisa(m === 'cristal' ? 'Despierta el Huerto para abrir sus mejoras' : 'Despierta las Grutas para abrir sus mejoras'); planetaArbol = m; raiz.dataset.pantalla = ''; monta(raiz, app); }, 'peq' + (m === planeta && !enFragua ? ' verde' : si ? '' : ' apagado'));
-  }), boton([ic('gema', 20), 'Fragua'], () => { planetaArbol = 'fragua'; raiz.dataset.pantalla = ''; monta(raiz, app); }, 'peq' + (enFragua ? ' verde' : ' fragua-bt')))];
+  }), boton('Fragua', () => { planetaArbol = 'fragua'; raiz.dataset.pantalla = ''; monta(raiz, app); }, 'peq' + (enFragua ? ' verde' : ' fragua-bt')))];
   if (enFragua) hijos.push(...seccionFragua(app, () => monta(raiz, app)));
   else niveles.forEach((fila, i) => {
     if (i) hijos.push(el('div', { class: 'ramal' }));

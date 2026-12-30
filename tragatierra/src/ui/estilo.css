@@ -382,3 +382,18 @@ html.reposo .globo,html.reposo button.viajar,html.reposo .casa *{animation-play-
 .bajocasa .proximo:not(:only-child)>span:first-child:not(:last-child){display:none}
 .cuerpo .bajocasa>button.proximo{flex:0 1 auto;min-width:0;white-space:nowrap;overflow:hidden;max-width:100%}
 .cuerpo .bajocasa>button.proximo>canvas:first-child+span{overflow:hidden;text-overflow:ellipsis}
+.planetas button{padding:0 1px;border-width:6px;font-size:.82rem;white-space:nowrap}
+.cuerpo .bajocasa>button.proximo{white-space:normal;line-height:1.1;text-align:center}
+.cuerpo .tarjeta.entero .datos>small{display:block!important;-webkit-line-clamp:unset!important;overflow:visible!important}
+/* nada de texto cortado: las tarjetas crecen y los precios pasan a otra línea */
+.cuerpo .tarjeta .datos>small,.grande .cuerpo .tarjeta:not(.columna-t) .datos>small{display:block!important;-webkit-line-clamp:unset!important;overflow:visible!important}
+.precio{flex-wrap:wrap;justify-content:center;min-width:0;max-width:100%;row-gap:0}
+.nodo .precio i{display:none}
+.fila-t>button{min-width:0;flex-wrap:wrap;padding-left:2px;padding-right:2px}
+.proximos>div{height:auto;min-height:34px;flex-wrap:wrap;row-gap:2px}
+.proximos .barra{flex:1 1 12em;height:auto;min-height:18px}
+.proximos .barra span{position:relative;display:block;white-space:normal;overflow:visible;line-height:1.15;padding:1px 4px}
+button.principal .rotulo{flex-wrap:wrap;justify-content:center;white-space:normal;line-height:1.1}
+.grande button.principal{font-size:1.15rem;padding-left:2px;padding-right:2px}
+.cuerpo .bajocasa>button.proximo:first-child:not(:only-child){flex:none;gap:3px;padding:4px 6px}
+.cuerpo .bajocasa>button.proximo+button.proximo{flex:1 1 0}
