@@ -9,6 +9,7 @@ const cola = (V) => (V.res ||= { q: [], n: 0, t: 0 });
 
 function resuena(ctx, c, r, id) {
   const res = cola(ctx.V);
+  if (!res.n) res.tono = id;
   for (const [dx, dy] of VECINAS) if (ctx.leer(c + dx, r + dy) === id) res.q.push(c + dx, r + dy);
   res.n++; ctx.maximo('resonancia', res.n);
   if (res.n >= 6) for (let i = 0; i < 4; i++) { const [dx, dy] = VECINAS[i]; if (ctx.leer(c + dx, r + dy) === 'dura') ctx.rompe(c + dx, r + dy, 'lejos'); }
@@ -60,7 +61,7 @@ function alcanza(ctx, c, r, g) {
 }
 
 const geoda = {
-  id: 'geoda', nombre: 'La Geoda', r: 2, filas: 24, energia: 20, vida: 3,
+  id: 'geoda', nombre: 'La Geoda', r: 2, filas: 24, energia: 9, vida: 3,
   genera(gen, ini, suelo) {
     const cy = suelo - 10;
     BRAZOS.forEach((b, i) => brota(gen.pon, cy, i, COLORES[i % 3], () => true));
@@ -88,7 +89,7 @@ const geoda = {
   hiere(ctx, e) {
     if (e.inv > 0 || !e.vivo) return;
     e.vida--; e.inv = 2;
-    ctx.energia(6); ctx.sacude(12); ctx.chispas(e.x, e.y, '#8ffaff', 34, 14); ctx.sonido('guardian'); ctx.emite('guardian_golpe', e.vida);
+    ctx.energia(2 * (ctx.V.mundo.estratos[ctx.J.estrato].gasto || 1)); ctx.sacude(12); ctx.chispas(e.x, e.y, '#8ffaff', 34, 14); ctx.sonido('guardian'); ctx.emite('guardian_golpe', e.vida);
     ctx.texto(e.x, e.y - 3, e.vida ? '¡canta! ' + (e.vidaMax - e.vida) + '/' + e.vidaMax : '¡SE ABRE!', '#8ffaff', 34);
     if (e.vida <= 0) { e.vivo = false; ctx.V.guardian = null; ctx.tiraGuardian(); }
   },
@@ -112,7 +113,7 @@ function veta(gen, c, r, n, color) {
 }
 
 export default {
-  id: 'cristal', nombre: 'Grutas de Cristal', despierta: 41, profundo: 520, bifurca: true, premioCorazon: 9000, requiere: { corazon: 'huerto' },
+  id: 'cristal', nombre: 'Grutas de Cristal', recomienda: 55, elite: 'esquirla', profundo: 520, bifurca: true, premioCorazon: 9000, requiere: { corazon: 'huerto' },
   lema: 'Del mismo color, se parten juntos', musica: 'cristal',
   mineral: { id: 'prisma', nombre: 'Prisma', color: '#c9a2ff' },
   hallazgos: ['diapasón', 'lupa empañada', 'copo de cuarzo'],
@@ -123,8 +124,8 @@ export default {
   estratos: [
     { d: 0, n: 'Antesala', tierra: ['#4656a8', '#3d4c96', '#384488'], dura: '#2a2f66', hondo: '#14163e', gema: '#59f3ff', g2: '#ff8df0', val: 4, hp: 3, gasto: 3, rocas: 0.6, vetas: 0.8, geoda: 0.3, mineral: 0.9, cantos: 4.5, picos: 1.2, negros: 0, esquirlas: 0 },
     { d: 100, n: 'Coral de cuarzo', tierra: ['#4a429c', '#40388c', '#38317e'], dura: '#2c2466', hondo: '#1c1248', gema: '#c5a6ff', g2: '#ff8df0', val: 4.6, hp: 6.4, gasto: 4.6, rocas: 1, vetas: 0.8, geoda: 0.3, mineral: 1.1, cantos: 5, picos: 2.4, negros: 0.8, esquirlas: 0.25 },
-    { d: 230, n: 'Bosque de agujas', tierra: ['#57388a', '#4b307a', '#40296c'], dura: '#321c58', hondo: '#22103c', gema: '#ff9ee8', g2: '#8ffaff', val: 5.2, hp: 4.6, gasto: 6.6, rocas: 1, vetas: 0.8, geoda: 0.3, mineral: 1.3, cantos: 5.5, picos: 3.8, negros: 1.6, esquirlas: 0.45 },
-    { d: 370, n: 'La Caja de Música', tierra: ['#2f3470', '#292d62', '#232656'], dura: '#171942', hondo: '#0a0b24', gema: '#59f3ff', g2: '#ffe14d', val: 6, hp: 8.5, gasto: 8.6, rocas: 1, vetas: 1, geoda: 0.4, mineral: 1.6, cantos: 6, picos: 3.4, negros: 2.4, esquirlas: 0.65 },
+    { d: 230, n: 'Bosque de agujas', tierra: ['#57388a', '#4b307a', '#40296c'], dura: '#321c58', hondo: '#22103c', gema: '#ff9ee8', g2: '#8ffaff', val: 5.2, hp: 4.6, gasto: 6.8, rocas: 1, vetas: 0.8, geoda: 0.3, mineral: 1.3, cantos: 5.5, picos: 3.8, negros: 1.6, esquirlas: 0.45 },
+    { d: 370, n: 'La Caja de Música', tierra: ['#2f3470', '#292d62', '#232656'], dura: '#171942', hondo: '#0a0b24', gema: '#59f3ff', g2: '#ffe14d', val: 6, hp: 8.5, gasto: 9, rocas: 1, vetas: 1, geoda: 0.4, mineral: 1.6, cantos: 6, picos: 3.4, negros: 2.4, esquirlas: 0.65 },
   ],
   celdas: {
     cristal_r: cristal('cristal_r'), cristal_v: cristal('cristal_v'), cristal_a: cristal('cristal_a'),
@@ -146,10 +147,15 @@ export default {
       const res = cola(ctx.V);
       if (!res.q.length) {
         // acorde final: la veta paga más cuanto más larga, y las grandes devuelven tiempo
-        if (res.n >= 6) {
-          const J = ctx.J, seg = Math.min(4, res.n / 8);
-          ctx.energia(seg); ctx.gana(Math.min(res.n, 30) ** 2 / 14, Math.floor(J.x), Math.floor(J.y), '#8ffaff');
-          ctx.texto(J.x, J.y - 2.2, 'acorde x' + res.n + ' +' + Math.max(1, Math.round(seg)) + ' s', '#8ffaff', 26); ctx.emite('acorde', res.n);
+        if (res.n >= 5) {
+          const J = ctx.J, seg = Math.min(5, res.n / 5);
+          ctx.mineral(Math.min(3, Math.floor(res.n / 7)), J.x, J.y - 1.5, 'regla');
+          // arpegio: encadenar vetas grandes de colores distintos multiplica el premio
+          const arp = res.ultimo && res.ultimo !== res.tono ? Math.min(3, (res.arpegio || 1) + 1) : 1;
+          res.arpegio = arp; res.ultimo = res.tono; ctx.maximo('arpegio', arp);
+          if (arp > 1) { ctx.gana((arp - 1) * Math.min(res.n, 30) ** 2 / 6, Math.floor(J.x), Math.floor(J.y), '#fff27a'); ctx.texto(J.x, J.y - 3.4, '¡arpegio x' + arp + '!', '#fff27a', 26); ctx.emite('arpegio', arp); }
+          ctx.tiempo(seg * (0.3 + 0.15 * arp)); ctx.gana(Math.min(res.n, 30) ** 2 / 8 + res.n, Math.floor(J.x), Math.floor(J.y), '#8ffaff');
+          ctx.texto(J.x, J.y - 2.2, 'acorde x' + res.n + ' +' + Math.max(1, Math.round(seg * 0.45)) + ' s', '#8ffaff', 26); ctx.emite('acorde', res.n);
         }
         res.n = 0; return;
       }

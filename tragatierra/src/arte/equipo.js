@@ -1,6 +1,6 @@
 // Equipo modular: hueco (forma base) x material x motivo x colores x rareza. También sobre el personaje, y los cofres.
 import { TAU, TINTA, mezcla, alfa, sombra, luz, hash, pieza, destello, disco, linea, halo, sombraSuave, sprite, estampa, pCirculo, pElipse, pPoli, pBlando, estrella } from './materiales.js';
-import { personaje, retrato } from './personajes.js';
+import { personaje, retrato, anclas } from './personajes.js';
 
 const sen = Math.sin, cos = Math.cos, NADA = {};
 export const HUECOS = ['dientes', 'coraza', 'linterna', 'amuleto'];
@@ -218,24 +218,27 @@ export function dibujaPieza(g, x, y, tam, conjunto, hueco) {
  */
 export function personajeEquipado(g, x, y, tam, t, o) {
   const eq = o.equipo || NADA, id = (h) => { const v = eq[h]?.conjunto || eq[h]; return v && conjuntoDe(v); };
-  const a = o.ang || 0, fx = cos(a), fy = sen(a), px = -fy, py = fx, r = tam / 2;
+  const a = o.ang || 0, r = tam / 2, A = anclas(tam, a, o.id);
   const am = id('amuleto'), li = id('linterna'), co = id('coraza'), di = id('dientes');
   if (li) { // farolillo que flota a un lado
-    const c = CONJUNTOS[li], lx = x - px * r * 1.75 - fx * r * 0.3, ly = y - py * r * 1.75 - fy * r * 0.3 + sen(t * 3) * r * 0.15;
-    linea(g, [x - px * r * 0.7, y - py * r * 0.7, lx, ly - r * 0.3], alfa(TINTA, 0.7), r * 0.12);
-    halo(g, lx, ly, r * 1.6, c.color, 0.7); dibujaPieza(g, lx, ly, r * 1.15, li, 'linterna');
+    const c = CONJUNTOS[li], lx = x + A.costado.x * 1.12, ly = y - r * 0.55 + sen(t * 3) * r * 0.15;
+    linea(g, [x + A.costado.x * 0.55, y, lx, ly - r * 0.3], alfa(TINTA, 0.7), r * 0.1);
+    halo(g, lx, ly, r * 1.6, c.color, 0.7); dibujaPieza(g, lx, ly, r * 1.1, li, 'linterna');
   }
   personaje(g, x, y, tam, t, o);
-  if (co) { // montura sobre el lomo, girada con el cuerpo, detrás de los ojos
-    g.save(); g.translate(x - fx * r * 0.72, y - fy * r * 0.72); g.rotate(a + Math.PI / 2); dibujaPieza(g, 0, 0, r * 1.3, co, 'coraza'); g.restore();
+  if (co) { // montura sobre el lomo, detrás de la cabeza (sigue al cuerpo, sin ponerse nunca cabeza abajo)
+    const c0 = o.cola?.[0], d = c0 && Math.hypot(c0.x, c0.y) > 3 ? Math.hypot(c0.x, c0.y) : 0;
+    const lx = d ? (c0.x / d) * Math.hypot(A.lomo.x, A.lomo.y) : A.lomo.x, ly = d ? (c0.y / d) * Math.hypot(A.lomo.x, A.lomo.y) : A.lomo.y;
+    dibujaPieza(g, x + lx, y + ly, r * 1.15, co, 'coraza');
   }
-  if (am) { const sx = x + px * r * 0.95 - fx * r * 0.45, sy = y + py * r * 0.95 - fy * r * 0.45 + sen(t * 7) * r * 0.08; dibujaPieza(g, sx, sy, r * 0.95, am, 'amuleto'); }
-  if (di) { // fundas en los colmillos
-    const c = CONJUNTOS[di], m = MATERIALES_EQ[c.material], ap = 0.3 + Math.abs(sen(t * 13)) * (o.estado === 'muerde' ? 0.45 : 0.1);
-    for (const s of [-1, 1]) { const u = a + s * ap, R = r * 1.02;
-      const p = pPoli([x + cos(u - s * 0.02) * R * 1.22, y + sen(u - s * 0.02) * R * 1.22, x + cos(u + s * 0.26) * R, y + sen(u + s * 0.26) * R, x + cos(u - s * 0.3) * R * 0.86, y + sen(u - s * 0.3) * R * 0.86]);
-      pieza(g, p, { color: c.material === 'hueso' ? c.color : m[1], contorno: mezcla(m[0], TINTA, 0.7), grosor: Math.max(1, r * 0.09), d: r * 0.12 }); disco(g, x + cos(u) * R * 0.98, y + sen(u) * R * 0.98, r * 0.09, c.color); }
+  g.save(); g.translate(x, y); g.rotate(A.inclina);
+  if (di && o.estado !== 'dolor') { // fundas de diente sobre los dos colmillos de arriba
+    const c = CONJUNTOS[di], m = MATERIALES_EQ[c.material], W = A.boca.w;
+    for (const s of [-1, 1]) { const cx = A.boca.x * 1.15 + s * W * 0.55, cy = A.boca.y + W * 0.04, an = W * 0.22, L = W * 0.5;
+      pieza(g, pPoli([cx - an, cy, cx + an, cy, cx, cy + L]), { color: c.material === 'hueso' ? c.color : m[1], contorno: mezcla(m[0], TINTA, 0.7), grosor: Math.max(1, r * 0.07), d: r * 0.1 }); disco(g, cx, cy + L * 0.25, Math.max(1, r * 0.07), c.color); }
   }
+  if (am) dibujaPieza(g, A.cuello.x, A.cuello.y + sen(t * 7) * r * 0.05, r * 0.8, am, 'amuleto'); // colgado del cuello
+  g.restore();
 }
 /** Retrato de menú con el equipo puesto alrededor. */
 export function retratoEquipado(g, x, y, tam, t, o) {

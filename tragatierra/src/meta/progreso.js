@@ -2,6 +2,7 @@
 import { statsBase, PASO } from '../motor/viaje.js';
 import { aplicaBonos, sumaBonos } from '../motor/bonos.js';
 import { PIEZAS, CONJUNTOS, MASCOTAS, SALAS, PERMANENTE, FUENTES_BONOS } from '../datos/sistemas.js';
+import { accion, si, no } from './comun.js';
 import { CORAZON_CADA, FICHA, HIERRO_ASEGURADO } from '../datos/cofres.js';
 
 export const VERSION = 2;
@@ -17,7 +18,7 @@ export const nuevoPerfil = () => ({
   personajes: { mordi: { nivel: 1, talentos: [] } }, personaje: 'mordi',
   aliados: {}, equipo: [], huevos: [{ id: 'miga', desde: 16, viaje: 3 }],   // primer aliado asegurado en el tercer viaje
   misiones: {}, fijadas: [], mundos: {}, mundo: 'huerto', atajos: {}, atajoActivo: true, album: [], logros: [], sellos: [],
-  ajustes: { mudo: false, relativo: false }, enCurso: null,
+  ajustes: { mudo: false, relativo: false }, presion: {}, enCurso: null,
 });
 
 const por = (lista, id) => lista.find((x) => x.id === id);
@@ -75,6 +76,23 @@ export function formasPendientes(p, datos, id) {
   return [5, 10].filter((n) => r.nivel >= n && !r.formas[n]).map((n) => ({ nivel: n, opciones: (def.formas || []).filter((f) => f.nivel === n) }));
 }
 
+// ---------- reto elegido: Presión 1-5 por mundo despierto y sellos voluntarios ----------
+export const PRESION_MAX = 5;
+export const presionDe = (p, mundo = p.mundo) => Math.max(0, Math.min(PRESION_MAX, (p.presion?.[mundo] ?? p.ajustes.presion ?? 0) | 0));
+export const elegirPresion = (p, n, mundo = p.mundo) => accion((q) => {
+  if (!Number.isInteger(n) || n < 0 || n > PRESION_MAX) return no(`La Presión va de 0 a ${PRESION_MAX}`);
+  if (n && !q.mundos[mundo]?.corazon) return no('La Presión se abre al despertar este planeta');
+  q.presion[mundo] = n;
+  return si({ presion: n });
+})(p);
+export const retos = (p, datos) => datos.SELLOS.map((s) => ({ id: s.id, nombre: s.nombre, desc: s.desc, premio: s.premio, activo: p.sellos.includes(s.id) }));
+export const alternarSello = (p, datos, id) => accion((q) => {
+  if (!datos.SELLOS.some((s) => s.id === id)) return no('Ese reto no existe');
+  const activo = !q.sellos.includes(id);
+  q.sellos = activo ? [...q.sellos, id] : q.sellos.filter((x) => x !== id);
+  return si({ activo });
+})(p);
+
 // Todo lo que necesita creaViaje.
 export function configViaje(p, datos, opciones = {}) {
   const mundo = mundoDe(datos, opciones.mundo || p.mundo) || datos.MUNDOS[0];
@@ -90,7 +108,7 @@ export function configViaje(p, datos, opciones = {}) {
     })).filter((a) => a.def),
     mejoras: datos.ARBOL.filter((n) => p.arbol[n.id]).map((n) => ({ def: n, nivel: p.arbol[n.id] })),
     piezas: extrasViaje(p, datos),
-    mascota: p.mascota, record: p.mundos[mundo.id]?.record || 0, recordPrevio: p.mundos[mundo.id]?.record || 0, presion: p.mundos[mundo.id]?.corazon ? opciones.presion ?? p.ajustes.presion ?? 0 : 0,
+    mascota: p.mascota, record: p.mundos[mundo.id]?.record || 0, recordPrevio: p.mundos[mundo.id]?.record || 0, presion: p.mundos[mundo.id]?.corazon ? opciones.presion ?? presionDe(p, mundo.id) : 0,
     bonos: bonosDe(p, datos),
     mutaciones: datos.MUTACIONES.filter((m) => m.id !== p.ruleta.mutacion), evoluciones: datos.EVOLUCIONES,
     misiones: datos.MISIONES.filter((m) => m.mundo === mundo.id).map((m) => {
@@ -203,9 +221,9 @@ export function puestos(p) {
 export function recuperaViaje(p, datos) { return p.enCurso ? aplicaViaje(p, datos, p.enCurso) : null; }
 
 // ---------- compras ----------
-function cumple(p, cond) {
+function cumple(p, cond, mundo = null) {   // los récords de un atajo son los de su mundo
   if (!cond) return null;
-  if (cond.record && (p.mundos.huerto?.record || 0) < cond.record) return `Baja ${cond.record} m`;
+  if (cond.record && (p.mundos[mundo?.id || 'huerto']?.record || 0) < cond.record) return `Baja ${cond.record} m` + (mundo?.nombre ? ` en ${mundo.nombre}` : '');
   if (cond.estrellas && estrellasTotales(p) < cond.estrellas) return `Consigue ${cond.estrellas} estrellas`;
   return null;
 }
@@ -243,7 +261,7 @@ export function catalogo(p, datos) {
   }
   for (const m of datos.MUNDOS) for (const a of m.atajos || []) {
     const nivel = p.atajos[a.id] ? 1 : 0;
-    l.push(articulo(p, { tipo: 'atajo', id: a.id, nombre: a.nombre, desc: `Empieza a ${a.r} m (lo saltado paga menos)`, nivel, max: 1, coste: a.coste, condicion: cumple(p, { record: a.record }), ahora: '0 m', despues: a.r + ' m' }));
+    l.push(articulo(p, { tipo: 'atajo', id: a.id, nombre: a.nombre, desc: `Empieza a ${a.r} m (lo saltado paga menos)`, nivel, max: 1, coste: a.coste, condicion: cumple(p, { record: a.record }, m), ahora: '0 m', despues: a.r + ' m' }));
   }
   return l;
 }

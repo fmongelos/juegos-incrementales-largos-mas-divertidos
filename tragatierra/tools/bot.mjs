@@ -7,14 +7,20 @@ const VALOR = { gema: 1, gorda: 5, luz: 7, raro: 14, mineral: 9, huevo: 40, raiz
   cofre_madera: 25, cofre_hierro: 30, cofre_cristal: 40, cristal_r: 1, cristal_v: 1, cristal_a: 1, cristal_negro: -4, estalactita: -1.5, miel: -0.3, cera: -0.25 };
 const CRISTAL = /^cristal_[rva]$/;
 
-// Tamaño (hasta 30) de la veta de un color que empieza en (c,r).
-function veta(nombre, c, r, id, vistas) {
-  const q = [c, r]; let n = 0; vistas.add(c + r * 99);
-  while (q.length && n < 30) {
-    const y = q.pop(), x = q.pop(); n++;
-    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const k = x + dx + (y + dy) * 99; if (!vistas.has(k) && nombre(x + dx, y + dy) === id) { vistas.add(k); q.push(x + dx, y + dy); } }
+// Tamaño (hasta 30) de la veta de cada cristal cercano; cada veta se recorre una sola vez.
+function vetas(nombre, desde, hasta) {
+  const de = new Map();
+  for (let r = desde; r <= hasta; r++) for (let c = 0; c < 15; c++) {
+    const id = nombre(c, r);
+    if (!CRISTAL.test(id) || de.has(c + r * 99)) continue;
+    const q = [c, r], suyas = [c + r * 99]; de.set(c + r * 99, 0);
+    while (q.length && suyas.length < 30) {
+      const y = q.pop(), x = q.pop();
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const k = x + dx + (y + dy) * 99; if (!de.has(k) && nombre(x + dx, y + dy) === id) { de.set(k, 0); suyas.push(k); q.push(x + dx, y + dy); } }
+    }
+    for (const k of suyas) de.set(k, suyas.length);
   }
-  return n;
+  return de;
 }
 
 // ciego=true: juega igual en todos los mundos, sin hacer caso de la regla (para medir cuánto pesa la regla).
@@ -27,14 +33,16 @@ function bueno(V, ciego) {
     [ox, oy] = G.def.pista(V.ctx, G);
   } else {
     let mejor = -1e9;
+    const tam = ciego ? null : vetas(nombre, Math.floor(J.y) - 3, Math.floor(J.y) + 9);
     for (let r = Math.floor(J.y) - 3; r <= J.y + 9; r += 1) for (let c = 0; c < 15; c++) {
       let v = 0;
       for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) v += (ciego && nombre(c + dx, r + dy) === 'raiz' ? 0 : VALOR[nombre(c + dx, r + dy)] || 0) * (dx || dy ? 0.35 : 1);
       const id = nombre(c, r), miel = id === 'miel';
+      if (!ciego && V.res?.q.length && CRISTAL.test(id)) continue;      // ya está sonando
       if (!ciego && !(miel && r < J.y)) {
         // cristal: apuntar a la veta grande. miel: merece la pena con poca energía o con abejas detrás
-        if (CRISTAL.test(id)) v += veta(nombre, c, r, id, new Set()) ** 2 * 0.04;
-        if (miel) v += g.hp[g.idx(c, r)] > 0 ? (J.e < J.emax * 0.5 ? 3 : 1.2) : 0;
+        if (CRISTAL.test(id)) v += Math.min(20, tam.get(c + r * 99) || 0) * (r < J.y ? 0.05 : 0.22) * (V.res?.ultimo && V.res.ultimo !== id ? 1.6 : 1);
+        if (miel) v += (g.hp[g.idx(c, r)] > 0 ? (J.e < J.emax * 0.5 ? 3 : 1.2) : 0) + (V.azucar > 0 && V.azucar < 1.8 && !V.enMiel ? 4 : 0);
         if (miel && V.ents.some((e) => e.tipo === 'abeja' && !e.pegada && Math.abs(e.y - J.y) < 9)) v += 3;
       } else if (CRISTAL.test(id) || miel) v = CRISTAL.test(id) ? v : 0;
       if (v <= 0.3) continue;
@@ -62,8 +70,8 @@ export function creaBot(tipo, semilla = 1, ciego = false) {
     n++;
     if (tipo === 'nada') { if (V.fase === 'listo') { V.apunta(J.x, J.y + 4); } V.suelta(); return; }
     if (tipo === 'quieto') { V.apunta(J.x, J.y + 4); return; }
-    if (tipo === 'normal') {   // reacciona a ~0,35 s, con la puntería algo suelta y alguna distracción
-      if (n % 21 === 1) { meta = bueno(V, ciego).map((v) => v + azar.entre(-1.2, 1.2)); if (!V.guardian && azar() < 0.12) meta = [azar.entre(1, 14), J.y + azar.entre(1, 7)]; V.mueveDedo(); }
+    if (tipo === 'normal') {   // reacciona a ~0,5 s, con la puntería suelta y una de cada cuatro veces sin plan
+      if (n % 30 === 1) { meta = bueno(V, ciego).map((v) => v + azar.entre(-2, 2)); if (!V.guardian && azar() < 0.25) meta = [azar.entre(1, 14), J.y + azar.entre(1, 7)]; V.mueveDedo(); }
       if (V.carga >= 1 && azar() < 0.05) V.usaHabilidad();
     } else if (tipo === 'bueno') {
       if (n % 9 === 1) { meta = bueno(V, ciego); V.mueveDedo(); }
@@ -104,12 +112,14 @@ export function juega(cfg, tipo, ciego = false, gustos = ['mandibula', 'olfato',
 if (import.meta.url === `file://${process.argv[1]}` && process.argv[2] === 'regla') {
   const { default: datos } = await import('../src/datos/index.js');
   const { nuevoPerfil, configViaje } = await import('../src/meta/progreso.js');
-  const id = process.argv[3] || 'cristal', nivel = +process.argv[4] || { huerto: 1, cristal: 2, panal: 2 }[id];
+  const id = process.argv[3] || 'cristal', nivel = process.argv[4] !== undefined ? +process.argv[4] : 1;
   for (const ciego of [false, true]) {
     let g = 0, d = 0, t = 0, extra = 0, N = 40;
     for (let i = 1; i <= N; i++) {
       const p = nuevoPerfil(); p.huevos = [];
-      for (const n of datos.ARBOL) if (!n.mundo || (id === 'panal' && n.mundo === 'cristal')) p.arbol[n.id] = Math.min(n.max, nivel);
+      // los mundos anteriores, ya mejorados (3 niveles); el propio, al nivel pedido
+      const orden = ['huerto', 'cristal', 'panal'];
+      for (const n of datos.ARBOL) { const k = orden.indexOf(n.mundo || 'huerto'), aqui = orden.indexOf(id); if (k <= aqui) p.arbol[n.id] = Math.min(n.max, k < aqui ? 3 : nivel); }
       const r = juega(configViaje(p, datos, { mundo: id, semilla: i }), 'bueno', ciego);
       g += r.gemas; d += r.prof; t += r.dur; extra += { huerto: r.cuenta.impulsos, cristal: r.cuenta.resonancia, panal: r.cuenta.miel }[id];
     }

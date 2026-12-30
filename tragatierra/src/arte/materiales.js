@@ -71,14 +71,19 @@ export function estampaGirada(g, s, x, y, ang, sx = 1, sy = sx) {
 }
 
 // ---------- trazados ----------
-export function pCirculo(x, y, r, p = new Path2D()) { p.moveTo(x + r, y); p.arc(x, y, r, 0, TAU); return p; }
-export function pElipse(x, y, rx, ry, a = 0, p = new Path2D()) { p.moveTo(x + Math.cos(a) * rx, y + Math.sin(a) * rx); p.ellipse(x, y, rx, ry, a, 0, TAU); return p; }
+/** Apunta en el trazo su caja [x0,y0,x1,y1], para poder sombrearlo con volumen. */
+function caja(p, x0, y0, x1, y1) { const c = p.caja; if (!c) p.caja = [x0, y0, x1, y1]; else { c[0] = Math.min(c[0], x0); c[1] = Math.min(c[1], y0); c[2] = Math.max(c[2], x1); c[3] = Math.max(c[3], y1); } }
+function cajaPuntos(p, pts) { for (let i = 0; i < pts.length; i += 2) caja(p, pts[i], pts[i + 1], pts[i], pts[i + 1]); }
+export function pCirculo(x, y, r, p = new Path2D()) { caja(p, x - r, y - r, x + r, y + r); p.moveTo(x + r, y); p.arc(x, y, r, 0, TAU); return p; }
+export function pElipse(x, y, rx, ry, a = 0, p = new Path2D()) { const R = a ? Math.max(rx, ry) : 0; caja(p, x - (R || rx), y - (R || ry), x + (R || rx), y + (R || ry)); p.moveTo(x + Math.cos(a) * rx, y + Math.sin(a) * rx); p.ellipse(x, y, rx, ry, a, 0, TAU); return p; }
 export function pPoli(pts, p = new Path2D()) {
+  cajaPuntos(p, pts);
   for (let i = 0; i < pts.length; i += 2) p[i ? 'lineTo' : 'moveTo'](pts[i], pts[i + 1]);
   p.closePath(); return p;
 }
 /** Curva cerrada y suave que pasa por los puntos medios del polígono. */
 export function pBlando(pts, p = new Path2D()) {
+  cajaPuntos(p, pts);
   const n = pts.length / 2;
   const mx = (i) => (pts[2 * (i % n)] + pts[2 * ((i + 1) % n)]) / 2, my = (i) => (pts[2 * (i % n) + 1] + pts[2 * ((i + 1) % n) + 1]) / 2;
   p.moveTo(mx(n - 1), my(n - 1));

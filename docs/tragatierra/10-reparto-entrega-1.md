@@ -33,10 +33,12 @@ Mundos 1-3 completos con guardián; Mordi, Bolo, Hilda y Zumbo; 6 aliados con su
 ## Avisos de Contenido (motor y datos de los mundos 2 y 3)
 
 ### Para Pantallas
-- **Eventos nuevos del bus:** `cofre_aparece(tipo,x,y,guardado)`, `cofre(tipo,x,y)`, `guardian_duerme(faltan)`, `resuena(c,r,n)`, `acorde(n)`, `miel(c,r)`, `cera_cierra(c,r)`, `rebote(x,y)`, `se_rompe(c,r,id)`, `olfa(c,r)`, `red(x,y)`, `enjambre(obreras)`.
+- **Eventos nuevos del bus:** `cofre_aparece(tipo,x,y,guardado)`, `cofre(tipo,x,y)`, `resuena(c,r,n)`, `acorde(n)`, `miel(c,r)`, `cera_cierra(c,r)`, `rebote(x,y)`, `se_rompe(c,r,id)`, `olfa(c,r)`, `red(x,y)`, `enjambre(obreras)`.
 - **Celdas nuevas** (mismos ids que `arte.pintaCelda`): `cristal_r|v|a`, `cristal_negro`, `estalactita`, `miel`, `cera`, `cofre_*`. **Enemigos:** `esquirla`, `abeja` (`e.pegada > 0` = atrapada). **Guardianes:** dibujar por `mundo.id`; puntos de vida con `e.vida` y `e.vidaMax` (ya no siempre 3); Reina pegada: `e.pegada > 0`.
 - Lo que cae (`V.fis.rocas`, temblores) trae `q.id`: `roca` o `estalactita`.
-- `V.despertar = {pide, llevas}`: barra «el guardián despierta con N mejoras de este mundo» (también `mundo.despierta`).
+- Al guardián se le puede retar siempre. `V.fuerza = {pide, llevas, verde}` (y `mundo.recomienda`): mostrar «fuerza recomendada» en mapa/preparar; evento `guardian_llega(pide, llevas)`.
+- La energía de `J.e` son unidades: los segundos reales son `J.e / (estrato.gasto * st.gastoMult)` (ya corregido en `ui/hud.js`). En `render.js` corregí `vidaMax: e.vidaMax`.
+- Eventos `elite(e)` (`e.elite`: dibujarlo dorado), `arpegio(n)`, `subidon(n)`.
 - El enjambre de Zumbo está en `yo.obreras` del personaje (se entrega en el evento). `V.mascota` es el id de la mascota.
 - El resumen trae `jornal` (mineral por jugar), `desenterrado` y `mineral` (el total abonado), `presion`, `cofres`.
 - `guardian.pista(V.ctx, guardian)` devuelve a dónde ir: sirve para una flecha de ayuda.

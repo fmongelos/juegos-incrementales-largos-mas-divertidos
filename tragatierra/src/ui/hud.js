@@ -57,9 +57,11 @@ export function creaHud(raiz, app) {
       const ahora = performance.now();
       if (ahora - ultimo < 50 && V.fase === 'juego') return;   // el DOM a 20 Hz basta
       ultimo = ahora;
-      const J = V.J, fondo = V.g.fondo, poca = J.e < 6 && V.fase === 'juego';
+      const J = V.J, fondo = V.g.fondo;
+      const seg = J.e / ((V.mundo.estratos[J.estrato].gasto || 1) * (V.st.gastoMult || 1));   // la energía se gasta más deprisa en lo hondo: se enseñan segundos reales
+      const poca = seg < 6 && V.fase === 'juego';
       pon('e', Math.round(Math.max(0, Math.min(1, J.e / J.emax)) * 200), (v) => { relleno.style.transform = `scaleX(${v / 200})`; });
-      pon('s', Math.max(0, Math.ceil(J.e)), (v) => { textoE.textContent = v + ' s'; });
+      pon('s', Math.max(0, Math.ceil(seg)), (v) => { textoE.textContent = v + ' s'; });
       pon('clase', 'energia' + (J.furia > 0 ? ' furia' : poca ? ' poca' : ''), (v) => { energia.className = v; });
       pon('g', Math.floor(V.gan), (v) => { nGemas.lastChild.textContent = fmt(v); });
       pon('m', V.mineral, (v) => { nMineral.lastChild.textContent = v; nMineral.hidden = !v; });

@@ -6,7 +6,7 @@ export const RAMAS = ['Boca', 'Cuerpo', 'Ojo', 'Manada', 'Suerte'];
 const G = 1.9;
 const n = (rama, id, nombre, desc, max, gemas, mods, efecto, extra = {}) => ({ id, rama, nombre, desc, max, gemas: gemas * 2, g: G, mods, efecto, ...extra,
   // Todo pide mineral (menos las dos primeras, que se compran nada más empezar): así cada viaje da para una o dos compras.
-  ambar: id === 'bocaza' || id === 'panza' ? 0 : MINERAL[id] || (max >= 6 ? 2 : 3) });
+  ambar: id === 'bocaza' || id === 'panza' ? 0 : MINERAL[id] || (max >= 6 ? 4 : 6) });
 const MINERAL = { manada: 25, capricho: 20, cuerno: 6, sierra: 4 };
 const pct = (v) => '+' + Math.round(v * 100) + ' %';
 const geo = (paso, l) => paso ** l;
@@ -14,7 +14,7 @@ const dec = (v) => v.toFixed(1).replace('.', ',');
 
 // Ramas de los mundos siguientes: precio base del mundo x peso; se pagan también con su mineral.
 const rama2 = (mundo, base, lista) => lista.map(([rama, id, nombre, desc, max, peso, mods, efecto]) =>
-  ({ rama, id, nombre, desc, max, gemas: Math.round(base * peso), g: 1.75, mods, efecto, mundo, ambar: Math.round(2 + peso * 1.5) }));
+  ({ rama, id, nombre, desc, max, gemas: Math.round(base * peso), g: 1.75, mods, efecto, mundo, ambar: Math.round(4 + peso * 2.4) }));
 
 export default [
   n('Boca', 'bocaza', 'Bocaza', 'Abre un túnel más ancho', 4, 250, (st, l) => { st.rad *= geo(1.13, l); }, (l) => pct(geo(1.13, l) - 1)),
@@ -63,6 +63,10 @@ export default [
     ['Manada', 'trio', 'Trío', 'Lleva un aliado más', 1, 12, (st, l) => { st.aliados += l; }, (l) => '+' + l],
     ['Suerte', 'diapason', 'Diapasón', 'La racha dura más', 4, 1, (st, l) => { st.combo += 0.25 * l; }, (l) => '+' + dec(0.25 * l) + ' s'],
     ['Suerte', 'eclosion', 'Eclosión', 'Tu habilidad se carga antes', 3, 1.4, (st, l) => { st.carga += 0.15 * l; }, (l) => pct(0.15 * l)],
+    ['Cuerpo', 'cuarzobazo', 'Corazón de cuarzo', 'Aún más energía', 4, 1.8, (st, l) => { st.energia = Math.round(st.energia * geo(1.13, l)); }, (l) => pct(geo(1.13, l) - 1)],
+    ['Cuerpo', 'destello', 'Destello', 'La energía que encuentras dura más', 3, 1.2, (st, l) => { st.luz += 0.7 * l; }, (l) => '+' + dec(0.7 * l) + ' s'],
+    ['Boca', 'esmeril', 'Esmeril', 'Muerde más deprisa en lo hondo', 4, 2, (st, l) => { st.fuerza *= geo(1.15, l); }, (l) => pct(geo(1.15, l) - 1)],
+    ['Suerte', 'veta-prisma', 'Cantera', 'Más prisma enterrado', 3, 1.4, (st, l) => { st.minerales += 0.3 * l; }, (l) => pct(0.3 * l)],
   ]),
   // ---- El Panal (cuestan jalea) ----
   ...rama2('panal', 250000, [
@@ -76,6 +80,10 @@ export default [
     ['Ojo', 'catador', 'Catador', 'A veces la jalea sale doble', 3, 1.5, (st, l) => { st.mineral += 0.2 * l; }, (l) => 20 * l + ' %'],
     ['Manada', 'colmena', 'Colmena', 'Tus aliados muerden y corren más', 5, 0.9, (st, l) => { st.aliadoFuerza *= geo(1.2, l); st.aliadoVel *= geo(1.08, l); }, (l) => pct(geo(1.2, l) - 1)],
     ['Suerte', 'zumbido', 'Zumbido', 'El frenesí dura más', 4, 1, (st, l) => { st.frenesi += 0.5 * l; }, (l) => '+' + dec(0.5 * l) + ' s'],
+    ['Cuerpo', 'panzal', 'Buche de obrera', 'Aún más energía', 4, 1.8, (st, l) => { st.energia = Math.round(st.energia * geo(1.13, l)); }, (l) => pct(geo(1.13, l) - 1)],
+    ['Cuerpo', 'brillo-miel', 'Luz de miel', 'La energía que encuentras dura más', 3, 1.2, (st, l) => { st.luz += 0.8 * l; }, (l) => '+' + dec(0.8 * l) + ' s'],
+    ['Boca', 'sierra-cera', 'Sierra de cera', 'La cera y la piedra ceden antes', 4, 2, (st, l) => { st.fuerza *= geo(1.15, l); st.dura *= geo(1.1, l); }, (l) => pct(geo(1.15, l) - 1)],
+    ['Suerte', 'panalillo', 'Panalillo', 'Más jalea enterrada', 3, 1.4, (st, l) => { st.minerales += 0.3 * l; }, (l) => pct(0.3 * l)],
     ['Suerte', 'nectar', 'Néctar', 'Más geodas', 4, 1.6, (st, l) => { st.geoda += 0.12 * l; }, (l) => pct(0.12 * l)],
   ]),
 ];

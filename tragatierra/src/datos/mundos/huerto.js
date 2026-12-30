@@ -46,7 +46,7 @@ const topo = {
 // Raíces que rodean al guardián y vuelven a brotar.
 const BROTES = [[-5, -6], [4, -6], [-6, 0], [5, 1], [-3, 5], [2, 5]];
 const nabo = {
-  id: 'nabo', nombre: 'Don Nabo', r: 2, filas: 24, energia: 14, vida: 3,
+  id: 'nabo', nombre: 'Don Nabo', r: 2, filas: 24, energia: 7, vida: 3,
   genera(gen, ini, suelo) {
     const cy = suelo - 10;
     for (const [dx, dy] of BROTES) gen.linea(7 + dx, cy + dy, 3, 0.7, 0.7, 'raiz');
@@ -77,7 +77,7 @@ const nabo = {
   },
   hiere(ctx, e) {
     e.vida--; e.inv = 1;
-    ctx.energia(5); ctx.sacude(12); ctx.chispas(e.x, e.y, '#ffd0ea', 30, 14); ctx.sonido('guardian'); ctx.emite('guardian_golpe', e.vida);
+    ctx.energia(2 * (ctx.V.mundo.estratos[ctx.J.estrato].gasto || 1)); ctx.sacude(12); ctx.chispas(e.x, e.y, '#ffd0ea', 30, 14); ctx.sonido('guardian'); ctx.emite('guardian_golpe', e.vida);
     ctx.texto(e.x, e.y - 3, e.vida ? '¡toma! ' + (e.vidaMax - e.vida) + '/' + e.vidaMax : '¡KO!', '#fff27a', 34);
     if (e.vida <= 0) { e.vivo = false; ctx.V.guardian = null; ctx.tiraGuardian(); }
   },
@@ -94,7 +94,7 @@ const nabo = {
 };
 
 export default {
-  id: 'huerto', nombre: 'El Huerto', despierta: 66, profundo: 480, bifurca: true, premioCorazon: 2000,
+  id: 'huerto', nombre: 'El Huerto', recomienda: 70, elite: 'topo', profundo: 480, bifurca: true, premioCorazon: 2000,
   lema: 'Las raíces elásticas te lanzan', musica: 'huerto', paleta: { cielo: ['#2b1d6e', '#e8679b', '#ffc56b'], colinas: ['#6b3b8f', '#3f8f52'], cesped: ['#6fdc3c', '#4bb52a'] },
   mineral: { id: 'ambar', nombre: 'Ámbar', color: '#ffb02e' },
   hallazgos: ['regadera', 'llave vieja', 'dedal'],
@@ -116,8 +116,10 @@ export default {
         tensa(ctx, c, r);
         ctx.V.cadena = ctx.V.t - (ctx.V.ultimaRaiz ?? -9) < 1.8 ? ctx.V.cadena + 1 : 1; ctx.V.ultimaRaiz = ctx.V.t;
         ctx.cuenta('impulsos'); ctx.maximo('cadena', ctx.V.cadena);
-        if (ctx.V.cuenta.impulsos <= 20) ctx.energia(1);        // tensar raíces alarga el viaje: merece desviarse
-        if (ctx.V.cadena >= 2) ctx.gana(4 * Math.min(5, ctx.V.cadena), c, r, '#d6ff4a');   // y encadenarlas paga
+        if (ctx.V.cuenta.impulsos <= 24) ctx.tiempo(0.45);        // tensar raíces alarga el viaje: merece desviarse
+        if (ctx.V.cadena >= 2) {                                   // y encadenarlas paga, también en ámbar
+          ctx.gana(10 * Math.min(6, ctx.V.cadena), c, r, '#d6ff4a'); ctx.mineral(1, ctx.J.x, ctx.J.y - 1, 'regla');
+        }
         ctx.impulsa({ seg: 0.7, vel: 2.2, rad: 0.35, fuerza: 8 });
         ctx.sonido('raiz'); ctx.sacude(4); ctx.chispas(ctx.J.x, ctx.J.y, '#d6ff4a', 10, 9);
         return true;
@@ -137,7 +139,10 @@ export default {
   },
   enemigos: [topo],
   guardian: nabo,
-  regla: {},
+  regla: {
+    // tirachinas: lo que comes volando paga doble
+    alGema(ctx, yo, c, r, base) { if (ctx.V.impulsos[0].t > 0) ctx.gana(base, c, r, '#d6ff4a'); },
+  },
   primera(gen) { // primera pantalla: veta guiada, una raíz y unas piedras para aprender sin leer
     for (const [c, r] of [[7, 4], [7, 5], [7, 6], [8, 7], [8, 8], [9, 9], [8, 10], [7, 11], [6, 11], [5, 12], [5, 13]]) gen.pon(c, r, 'gema');
     gen.pon(5, 14, 'gorda');

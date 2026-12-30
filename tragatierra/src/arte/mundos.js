@@ -313,6 +313,14 @@ function azulejoCompleto(id, w) {
   const M = MUNDOS[id], foto = imagen(`fondo_${id}`);
   if (!foto) return sprite(`fondoT|${id}`, FW, FH, (q) => {
     q.translate(-FW / 2, -FH / 2); q.fillStyle = mezcla(M.hondo[0], M.hondo[1], 0.55); q.fillRect(0, 0, FW, FH);
+    for (let i = 0; i < 4; i++) { // bocas de cueva en hondura, como en las pinturas: borde iluminado arriba y centro negro
+      const x = 40 + hash(i, M.n) * (FW - 80), y = 55 + i * 92, rx = 40 + hash(i, 61) * 34, ry = rx * 1.05;
+      for (const [k, c, al] of [[1.3, mezcla(M.hondo[0], '#ffd9b0', 0.14), 0.5], [1.12, M.hondo[0], 0.9], [0.86, mezcla(M.hondo[1], '#000000', 0.25), 1], [0.55, mezcla(M.hondo[1], '#000000', 0.55), 1]]) {
+        const p = []; for (let j = 0; j < 12; j++) { const u = (j / 12) * TAU, v = k * (0.88 + hash(j, i + 9) * 0.24); p.push(x + Math.cos(u) * rx * v, y + (1.3 - k) * 9 + Math.sin(u) * ry * v); }
+        q.globalAlpha = al; q.fillStyle = c; q.fill(pBlando(p));
+      }
+      q.globalAlpha = 1;
+    }
     for (let cerca = 0; cerca < 2; cerca++) { const a = azulejoFondo(id, cerca); q.globalAlpha = cerca ? 0.95 : 0.8; for (let x = cerca ? -90 : 0; x < FW; x += FW) q.drawImage(a.c, x, 0, FW, FH); }
   });
   return sprite(`fondoF|${id}|${Math.round(w)}`, w, FH, (q) => {
@@ -321,7 +329,7 @@ function azulejoCompleto(id, w) {
     q.translate(0, 45); q.drawImage(foto, x, y, an * k, al * k); q.translate(0, -45);
     // el comienzo se funde con lo que sigue al final: el azulejo repite sin salto
     for (let i = 0; i < 18; i++) { q.save(); q.globalAlpha = 1 - i / 18; q.beginPath(); q.rect(-w / 2, -FH / 2 + i * 5, w, 5.5); q.clip(); q.drawImage(foto, x, y + 45 - FH, an * k, al * k); q.restore(); }
-    q.fillStyle = alfa(M.hondo[1], 0.28); q.fillRect(-w / 2, -FH / 2, w, FH);
+    q.fillStyle = alfa(M.hondo[1], 0.36); q.fillRect(-w / 2, -FH / 2, w, FH);
   });
 }
 /** Fondo completo de la pantalla (antes del terreno). o: {w, h, camX:0, camY (px), t} */
@@ -388,8 +396,17 @@ export function dibujaGema(g, x, y, r, color, gorda) {
     const p = gorda ? pPoli([0, -r * 1.1, r * 0.95, -r * 0.45, r * 0.75, r * 0.6, 0, r * 1.1, -r * 0.75, r * 0.6, -r * 0.95, -r * 0.45]) : pPoli([0, -r * 1.08, r * 0.8, -r * 0.18, 0, r * 1.08, -r * 0.8, -r * 0.18]);
     q.strokeStyle = 'rgba(255,255,255,.95)'; q.lineWidth = Math.max(3.4, r * 0.55); q.stroke(p); // filo claro: la separa de cualquier suelo
     pieza(q, p, { color, contorno: '#14052a', grosor: Math.max(1, r * 0.13), d: r * 0.45, sombra: mezcla(color, '#2a0b72', 0.3) });
-    q.fillStyle = '#fff'; q.fill(pPoli([-r * 0.02, -r * 0.82, -r * 0.55, -r * 0.16, -r * 0.02, -r * 0.08]));
-    q.strokeStyle = 'rgba(255,255,255,.55)'; q.lineWidth = Math.max(0.6, r * 0.08); q.beginPath(); q.moveTo(-r * 0.7, -r * 0.14); q.lineTo(0, r * 0.02); q.lineTo(r * 0.7, -r * 0.14); q.moveTo(0, r * 0.02); q.lineTo(0, r * 0.9); q.stroke();
+    // talla como en las pinturas: tabla central clara y facetas que miran a la luz
+    const V = gorda ? [0, -r * 1.1, r * 0.95, -r * 0.45, r * 0.75, r * 0.6, 0, r * 1.1, -r * 0.75, r * 0.6, -r * 0.95, -r * 0.45] : [0, -r * 1.08, r * 0.8, -r * 0.18, 0, r * 1.08, -r * 0.8, -r * 0.18];
+    const nv = V.length / 2, T = V.map((v, i) => v * 0.5 + (i % 2 ? -r * 0.06 : 0));
+    for (let i = 0; i < nv; i++) {
+      const j = (i + 1) % nv, l = -Math.cos(Math.atan2(V[2 * i + 1] + V[2 * j + 1], V[2 * i] + V[2 * j]) - Math.PI * 1.25);
+      q.fillStyle = l < 0 ? `rgba(255,255,255,${-l * 0.6})` : `rgba(42,11,114,${l * 0.3})`;
+      q.fill(pPoli([V[2 * i], V[2 * i + 1], V[2 * j], V[2 * j + 1], T[2 * j], T[2 * j + 1], T[2 * i], T[2 * i + 1]]));
+    }
+    q.fillStyle = 'rgba(255,255,255,.34)'; q.fill(pPoli(T));
+    q.strokeStyle = 'rgba(255,255,255,.7)'; q.lineWidth = Math.max(0.5, r * 0.07); q.beginPath(); q.stroke(pPoli(T)); for (let i = 0; i < nv; i++) { q.moveTo(V[2 * i] * 0.92, V[2 * i + 1] * 0.92); q.lineTo(T[2 * i], T[2 * i + 1]); } q.stroke();
+    q.fillStyle = '#fff'; q.fill(estrella(-r * 0.3, -r * 0.34, r * 0.34, 4, 0.2));
   });
   estampa(g, s, x, y);
 }

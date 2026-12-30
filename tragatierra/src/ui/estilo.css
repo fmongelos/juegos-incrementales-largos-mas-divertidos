@@ -267,3 +267,32 @@ button.tarjeta.planeta.pintada.apag{filter:saturate(.35) brightness(.75)}
 button.irse small{font-size:15px;letter-spacing:-.4px}
 .planetas{flex-wrap:nowrap}
 .planetas button{flex:1;min-width:0}
+.habilidad{overflow:visible}
+.habilidad i{border-radius:0 0 44px 44px}
+.habilidad span{left:-10px;right:-6px;bottom:-8px;background:#14052a;border:2px solid var(--tinta);border-radius:99px;padding:3px 0}
+/* el HUD en su propia capa: cambiarlo no obliga a repintar nada más */
+.hud,.esquina{will-change:transform}
+/* plaza pintada */
+.pintada .cuerpo{padding:0;overflow:hidden}
+.pintada button.sitio .cartel{bottom:-4px;display:flex;gap:3px;align-items:center}
+.proximos{position:absolute;left:8px;right:8px;top:8px;display:flex;flex-direction:column;gap:6px;pointer-events:none}
+.proximos>div{background:#14052ae0;border:3px solid var(--tinta);border-radius:14px;padding:6px 10px;display:flex;flex-direction:column;gap:3px;box-shadow:0 0 0 2px #ffffff30}
+.proximos strong{font:400 1rem var(--tit)}
+.proximos small{font-size:.96rem}
+.seguros{display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:.96rem;text-align:center}
+.seguros>div{display:flex;flex-direction:column;gap:3px}
+.portada button{position:absolute;left:12%;right:12%;margin:0;width:auto;min-height:64px}
+/* la letra de títulos real es más ancha: ajustes para 320-360 px */
+.pantalla h1{white-space:nowrap}
+.tarjeta .datos strong{overflow-wrap:anywhere}
+@media (max-width:360px){
+.pantalla h1{font-size:.9rem}
+.monedas .chip{font:900 .94rem Rubik,system-ui}
+.pestanas button{font-size:.8rem;letter-spacing:-.3px;border-width:8px}
+.pestanas button>span{margin:-4px -6px}
+button.cuadrado.irse,button.cuadrado{width:60px}
+button.irse small{font-size:13px}
+button.peq{font-size:.88rem;border-width:10px}
+.tarjeta strong{font-size:.95rem}
+}
+@media (max-width:360px){.madriguera h1{font-size:.76rem}}

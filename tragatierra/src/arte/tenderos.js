@@ -1,9 +1,9 @@
 // Los 6 tenderos de La Plaza y sus puestos.
 import { TAU, TINTA, mezcla, alfa, pieza, destello, disco, linea, halo, sombraSuave, superficie, sprite, estampa, pCirculo, pElipse, pPoli, pBlando, estrella } from './materiales.js';
-import { ojo } from './personajes.js';
+import { ojo, volumen } from './personajes.js';
 
 const sen = Math.sin, abs = Math.abs, NADA = {};
-const vol = (g, p, color, lin, d = 8, extra = NADA) => pieza(g, p, { color, contorno: lin, grosor: 3, d, ...extra });
+const vol = (g, path, color, lin, d = 8, extra = NADA) => volumen(g, path, color, lin, d, extra, 3);
 const brazo = (g, pts, lin, col, a) => { linea(g, pts, lin, a + 5); linea(g, pts, col, a); };
 const caja = (x, y, w, h, r) => { const p = new Path2D(); p.roundRect(x, y, w, h, r); return p; };
 

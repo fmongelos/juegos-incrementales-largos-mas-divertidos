@@ -5,7 +5,7 @@ export function creaParticulas() {
   const P = Array.from({ length: 260 }, () => ({ v: 0, x: 0, y: 0, vx: 0, vy: 0, s: 0, c: '' })); let pi = 0;
   const T = Array.from({ length: 16 }, () => ({ v: 0, x: 0, y: 0, s: '', c: '', t: 20 })); let ti = 0;
   const F = Array.from({ length: 60 }, () => ({ v: 0, x: 0, y: 0, k: 0, spr: null })); let fi = 0;
-  const fuentes = [];
+  const fuentes = [], porColor = new Map();
   const e = { sacude: 0, destello: 0, reducido: false };
 
   function chispas(x, y, color, n, fuerza = 6) { for (let i = 0; i < n; i++) { const p = P[(pi = (pi + 1) % P.length)], a = azar(0, TAU), v = azar(1, fuerza); p.v = azar(0.25, 0.6); p.x = x; p.y = y; p.vx = Math.cos(a) * v; p.vy = Math.sin(a) * v - 2; p.s = azar(0.1, 0.27); p.c = color; } }
@@ -16,14 +16,29 @@ export function creaParticulas() {
   }
   function vuela(x, y, spr) { const f = F[(fi = (fi + 1) % F.length)]; f.v = 1; f.x = x; f.y = y; f.k = 0; f.spr = spr; }
 
+  // El texto con contorno es caro: cada rótulo se pinta una vez y luego se estampa.
+  const sellos = new Map();
+  function sello(s, color) {
+    const clave = color + s; let c = sellos.get(clave);
+    if (c) return c;
+    const T0 = 22, k = 2, lienzoT = document.createElement('canvas'), q = lienzoT.getContext('2d');
+    q.font = fuentes[0] || (fuentes[0] = `400 ${T0}px ${TIT}`);
+    const w = Math.ceil(q.measureText(s).width) + 12, h = T0 + 14;
+    lienzoT.width = w * k; lienzoT.height = h * k; q.scale(k, k);
+    q.font = fuentes[0]; q.textAlign = 'center'; q.textBaseline = 'middle'; q.lineJoin = 'round';
+    q.lineWidth = 5.5; q.strokeStyle = OSCURO; q.strokeText(s, w / 2, h / 2 + 2); q.fillStyle = color; q.fillText(s, w / 2, h / 2);
+    if (sellos.size >= 80) sellos.delete(sellos.keys().next().value);
+    sellos.set(clave, c = { img: lienzoT, w, h });
+    return c;
+  }
   function rotulo(g, s, x, y, tam, color, alfa = 1) {
-    g.globalAlpha = alfa; g.font = fuentes[tam] || (fuentes[tam] = `400 ${tam}px ${TIT}`);
-    g.lineWidth = Math.max(4, tam * 0.24); g.strokeStyle = OSCURO; g.strokeText(s, x, y + 2); g.fillStyle = color; g.fillText(s, x, y); g.globalAlpha = 1;
+    const c = sello(s, color), e = tam / 22;
+    g.globalAlpha = alfa; g.drawImage(c.img, x - (c.w * e) / 2, y - (c.h * e) / 2, c.w * e, c.h * e); g.globalAlpha = 1;
   }
 
   Object.assign(e, {
     rotulo, chispas, texto,
-    olvidaFuentes() { fuentes.length = 0; },
+    olvidaFuentes() { fuentes.length = 0; sellos.clear(); },
     conecta(bus, sprites) {
       bus.on('chispas', chispas); bus.on('texto', texto);
       bus.on('vuela', (x, y, estrato, gorda) => { const s = sprites().estratos[estrato]; vuela(x, y, gorda ? s.gorda : s.gema); });
@@ -47,13 +62,20 @@ export function creaParticulas() {
     },
     dibuja(g, C, yc, COLS) {
       const X = (x) => x * C, Y = (y) => y * C - yc;
-      for (let i = 0; i < P.length; i++) { const p = P[i]; if (p.v > 0) { g.fillStyle = p.c; const s = p.s * C * Math.min(1, p.v * 4); g.fillRect(X(p.x) - s / 2, Y(p.y) - s / 2, s, s); } }
+      // las chispas se juntan por color: un relleno por color en vez de uno por chispa
+      for (const l of porColor.values()) l.length = 0;
+      for (let i = 0; i < P.length; i++) { const p = P[i]; if (p.v > 0) { let l = porColor.get(p.c); if (!l) porColor.set(p.c, l = []); l.push(p); } }
+      for (const [color, l] of porColor) {
+        if (!l.length) continue;
+        g.fillStyle = color; g.beginPath();
+        for (const p of l) { const s = p.s * C * Math.min(1, p.v * 4); g.rect(X(p.x) - s / 2, Y(p.y) - s / 2, s, s); }
+        g.fill();
+      }
       for (let i = 0; i < F.length; i++) {
         const f = F[i]; if (f.v <= 0) continue;
         if (f.spr) g.drawImage(f.spr, X(f.x) - C / 2, Y(f.y) - C / 2, C, C);
         else { g.strokeStyle = '#fff'; g.globalAlpha = Math.max(0, f.v); g.lineWidth = 6 * f.v; g.beginPath(); g.arc(X(f.x), Y(f.y), -f.k * C * (1.2 - f.v * 0.8), 0, TAU); g.stroke(); g.globalAlpha = 1; }
       }
-      g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
       for (let i = 0; i < T.length; i++) {
         const p = T[i]; if (p.v <= 0) continue;
         const esc = 1 + Math.max(0, p.v - 0.75) * 3;

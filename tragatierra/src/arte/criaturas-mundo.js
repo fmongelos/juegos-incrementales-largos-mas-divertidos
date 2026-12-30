@@ -125,6 +125,19 @@ function bocaG(g, e, t, x, y, w, lin, dientes = 4) {
   g.strokeStyle = lin; g.lineWidth = 4; g.stroke(p); g.fillStyle = '#3a0524'; g.fill(p);
   if (h > 4) { g.save(); g.clip(p); disco(g, x, y + h * 1.35, w * 0.55, '#ff5f7e'); g.fillStyle = '#fff6dc'; for (let i = 0; i < dientes; i++) { const cx = x - w * 0.8 + ((i + 0.5) / dientes) * w * 1.6; g.fill(pPoli([cx - (w / dientes) * 0.7, y - 3, cx, y + h * 0.75, cx + (w / dientes) * 0.7, y - 3])); } g.restore(); }
 }
+// roca tallada en caras planas, iluminada desde arriba a la izquierda
+function roca(g, pts, color, lin) {
+  const n = pts.length / 2, f = pPoli(pts);
+  let cx = 0, cy = 0; for (let i = 0; i < n; i++) { cx += pts[2 * i] / n; cy += pts[2 * i + 1] / n; }
+  g.strokeStyle = lin; g.lineWidth = 4.4; g.stroke(f); g.fillStyle = color; g.fill(f);
+  for (let i = 0; i < n; i++) {
+    const j = (i + 1) % n, l = -cos(Math.atan2((pts[2 * i + 1] + pts[2 * j + 1]) / 2 - cy, (pts[2 * i] + pts[2 * j]) / 2 - cx) - Math.PI * 1.25);
+    g.fillStyle = l < 0 ? `rgba(255,236,255,${-l * 0.42})` : `rgba(40,4,80,${l * 0.38})`;
+    g.fill(pPoli([cx - 1, cy - 1.5, pts[2 * i], pts[2 * i + 1], pts[2 * j], pts[2 * j + 1]]));
+  }
+  g.strokeStyle = 'rgba(255,224,255,.45)'; g.lineWidth = 0.9;
+  g.beginPath(); for (let i = 0; i < n; i += 2) { g.moveTo(cx - 1, cy - 1.5); g.lineTo(pts[2 * i], pts[2 * i + 1]); } g.stroke();
+}
 const GUARDIAN = {
   huerto(g, t, e) { // Don Nabo
     const lin = '#3a0c30', m = e === 'duerme' ? 0 : sen(t * 4) * 4;
@@ -137,28 +150,62 @@ const GUARDIAN = {
     bocaG(g, e, t, 0, 17, 14, lin, 3);
     for (const s of [-1, 1]) vol(g, pBlando([s, 13, s * 14, 9, s * 28, 14 - abs(m), s * 22, 20, s * 10, 18]), '#7a3a2a', lin, 2);
   },
-  cristal(g, t, e) { // La Geoda
-    const lin = '#0c0830', b = sen(t * 2) * 2;
-    for (const [a, L, w, c] of [[-1.2, 46, 9, '#ff8df0'], [-0.55, 52, 11, '#59f3ff'], [0.05, 48, 10, '#c9a2ff'], [0.65, 54, 11, '#59f3ff'], [1.25, 44, 9, '#ff8df0']]) { g.save(); g.rotate(a); const l = e === 'duerme' ? L * 0.85 : L + b; vol(g, pPoli([-w, -10, -w * 0.8, -l * 0.78, 0, -l, w * 0.8, -l * 0.78, w, -10]), c, lin, 6); linea(g, [-w * 0.35, -20, -w * 0.35, -l * 0.74], '#fff', 2); g.restore(); }
-    for (const s of [-1, 1]) vol(g, pPoli([s * 30, 2, s * 48, 12 + s * b, s * 46, 34 + s * b, s * 30, 30]), '#6e68a8', lin, 6);
-    vol(g, pPoli([-34, -12, -12, -24, 16, -22, 36, -8, 40, 22, 20, 42, -18, 44, -40, 24]), '#565092', lin, 11);
-    vol(g, pPoli([-24, -4, 0, -14, 24, -4, 27, 24, 8, 34, -12, 34, -27, 22]), '#241c52', lin, 4, { brillo: 0 });
-    caraG(g, e, t, 0, 6, 11, 7.5, lin, '#59f3ff');
-    bocaG(g, e, t, 0, 21, 12, lin, 5);
-    for (const [x, y] of [[-32, 26], [30, 30], [-6, -20]]) vol(g, pPoli([x, y - 6, x + 4, y, x, y + 6, x - 4, y]), '#8ffaff', lin, 2);
+  cristal(g, t, e) { // La Geoda: gólem de cristal, como en la pintura
+    const lin = '#24083e', d = e === 'duerme', b = d ? 0 : sen(t * 2) * 1.6, V = '#a064dc', C = '#b884ea', O = '#8448c4';
+    for (const s of [-1, 1]) for (const [x, y, a, L, w, c] of [[26, -16, 0.35, 34, 8, '#c58cff'], [34, -8, 0.95, 24, 6.5, '#ff9cf0'], [18, -22, 0.05, 22, 5.5, '#8fe8ff']]) {
+      g.save(); g.translate(s * x, y + b); g.rotate(s * a); vol(g, pPoli([-w, 4, -w * 0.85, -L * 0.7, 0, -L, w * 0.85, -L * 0.7, w, 4]), c, lin, 5); g.fillStyle = 'rgba(255,255,255,.5)'; g.fill(pPoli([-w * 0.6, 0, -w * 0.5, -L * 0.68, 0, -L * 0.9, 0, 0])); g.restore(); }
+    for (const s of [-1, 1]) { roca(g, [s * 4, 24, s * 20, 22, s * 22, 36, s * 8, 38], O, lin); roca(g, [s * 7, 35, s * 23, 34, s * 28, 47, s * 6, 48], V, lin); }
+    roca(g, [-30, -14 + b, 0, -20 + b, 30, -14 + b, 26, 8, 12, 18, -12, 18, -26, 8], C, lin);
+    roca(g, [-15, 14, 15, 14, 11, 29, -11, 29], O, lin);
+    linea(g, [-24, 4 + b, 0, 9 + b, 24, 4 + b], lin, 2.2); linea(g, [0, -6 + b, 0, 9 + b], lin, 1.8);
+    for (const [x, y, c] of [[-14, -3, '#7fe4ff'], [15, 0, '#ff8df0'], [0, 21, '#e8b8ff']]) { halo(g, x, y + b, 9, c, 0.7); vol(g, pPoli([x, y - 6 + b, x + 4.5, y + b, x, y + 6 + b, x - 4.5, y + b]), c, lin, 2); }
+    for (const s of [-1, 1]) {
+      const m = d ? 3 : sen(t * 2.2 + s) * 2.4;
+      roca(g, [s * 24, -18 + b, s * 40, -16 + b, s * 44, 0 + b, s * 30, 4 + b], V, lin);
+      roca(g, [s * 33, 0 + m, s * 45, -2 + m, s * 50, 14 + m, s * 36, 16 + m], O, lin);
+      roca(g, [s * 32, 12 + m, s * 50, 10 + m, s * 56, 24 + m, s * 50, 37 + m, s * 36, 36 + m, s * 29, 24 + m], C, lin);
+      for (const k of [0, 1]) linea(g, [s * (37 + k * 8), 29 + m, s * (36 + k * 8), 36 + m], lin, 1.8);
+      vol(g, pPoli([s * 46, 14 + m, s * 49, 2 + m, s * 55, 10 + m, s * 53, 19 + m]), '#d9b0ff', lin, 2);
+      vol(g, pBlando([s * 24, -19 + b, s * 33, -23 + b, s * 42, -18 + b, s * 39, -12 + b, s * 34, -15 + b, s * 29, -11 + b]), '#8fa83a', '#22340c', 3); // musgo
+    }
+    const y = -27 + b;
+    roca(g, [-16, y - 9, -7, y - 17, 8, y - 17, 17, y - 8, 18, y + 7, 9, y + 14, -9, y + 14, -18, y + 6], C, lin);
+    roca(g, [-13, y + 9, -5, y + 13, 5, y + 13, 13, y + 9, 9, y + 19, -9, y + 19], V, lin);
+    linea(g, [-9, y + 11, -6, y + 15, -3, y + 11.5, 0, y + 15.5, 3, y + 11.5, 6, y + 15, 9, y + 11], lin, 1.6);
+    for (const s of [-1, 1]) {
+      const x = s * 7.5;
+      disco(g, x, y, 6, lin);
+      if (d) linea(g, [x - 4, y, x, y + 1.8, x + 4, y], '#9fdcff', 1.8);
+      else if (e === 'herido' || e === 'vencido') linea(g, [x - s * 3, y - 3, x + s * 2, y, x - s * 3, y + 3], '#dff8ff', 2.2);
+      else if ((t % 3.6) < 0.14) linea(g, [x - 4, y, x + 4, y], '#9fdcff', 1.8);
+      else { halo(g, x, y, 13, '#7fe4ff', 0.9); disco(g, x, y, 4.6, '#9aeaff'); disco(g, x, y, 2.8, '#f4ffff'); }
+    }
   },
-  panal(g, t, e) { // La Reina Zángana
-    const lin = '#2a0e04';
-    for (const s of [-1, 1]) for (const [x, y, rx, ry, a] of [[32, -14, 24, 13, -0.55], [32, 10, 17, 9, 0.2]]) { g.save(); g.translate(s * x, y); g.rotate(s * (a + (e === 'duerme' ? 0.5 : sen(t * 26) * 0.16))); g.fillStyle = 'rgba(222,248,255,.82)'; g.strokeStyle = '#3f6b96'; g.lineWidth = 2; g.beginPath(); g.ellipse(0, 0, rx, ry, 0, 0, TAU); g.fill(); g.stroke(); g.restore(); }
-    vol(g, pPoli([-7, 40, 0, 52, 7, 40]), '#f4f0ff', lin, 3);
-    vol(g, pElipse(0, 22, 27, 24), '#ffb51f', lin, 8, { textura: (q) => { q.fillStyle = '#3a1608'; q.fillRect(-30, 20, 60, 7); q.fillRect(-30, 33, 60, 7); } });
-    const cuello = new Path2D(); for (let i = -4; i <= 4; i++) pCirculo(i * 7, 8 - i * i * 0.45, 8, cuello); vol(g, cuello, '#fff0f8', lin, 4);
-    vol(g, pElipse(0, -12, 26, 23), '#ffc83a', lin, 8); destello(g, -14, -22, 5);
-    vol(g, pPoli([-17, -29, -19, -48, -8, -39, 0, -52, 8, -39, 19, -48, 17, -29]), '#ffe04a', '#6a3404', 5); for (const x of [-9, 0, 9]) disco(g, x, -34, 2.6, '#ff3f8a');
-    caraG(g, e, t, 0, -13, 10, 7.5, lin, '#ff3f8a');
-    for (const s of [-1, 1]) linea(g, [s * 3, -25, s * 19, -21 - (e === 'duerme' ? 0 : 6)], lin, 2.6);
-    bocaG(g, e, t, 0, -1, 9, lin, 2);
-    miembro(g, [24, 6, 38, 18, 40, -18 + sen(t * 3) * 3], lin, '#ffd36a', 4); vol(g, pCirculo(40, -22 + sen(t * 3) * 3, 7), '#ff9a1a', lin, 3);
+  panal(g, t, e) { // La Reina Zángana: cara dulce, cuello de miel y cetro, como en la pintura
+    const lin = '#2c1006', d = e === 'duerme', mal = e === 'herido' || e === 'vencido';
+    for (const [x, y, rx, ry, a] of [[29, -18, 21, 11, -0.75], [33, 2, 18, 9, -0.1]]) for (const s of [1, -1]) { if (s < 0 && y > 0) continue;
+      g.save(); g.translate(s * x, y); g.rotate(s * (a + (d ? 0.5 : sen(t * 26) * 0.14))); g.fillStyle = 'rgba(214,240,244,.82)'; g.strokeStyle = '#4f7690'; g.lineWidth = 1.8; g.beginPath(); g.ellipse(0, 0, rx, ry, 0, 0, TAU); g.fill(); g.stroke(); linea(g, [-rx * s * 0.8, 1, 0, -1, rx * s * 0.7, -3], 'rgba(79,118,144,.6)', 1); g.restore(); }
+    for (const s of [-1, 1]) miembro(g, [s * 12, 34, s * 18, 44, s * 15, 49], lin, '#4a2410', 3.6);
+    vol(g, pPoli([20, 34, 37, 40, 25, 25]), '#4a2410', lin, 3);
+    vol(g, pElipse(0, 22, 29, 24), '#ffbc24', lin, 9, { textura: (q) => { q.fillStyle = '#44200c'; for (const y of [14, 31]) q.fill(pBlando([-34, y - 2, 0, y + 3, 34, y - 2, 34, y + 6, 0, y + 12, -34, y + 6])); } });
+    for (const [x, L] of [[-18, 13], [-5, 8], [14, 16]]) vol(g, pBlando([x - 4, 6, x + 4, 6, x + 2.4, 6 + L * 0.6, x + 3, 6 + L, x, 9 + L, x - 3, 6 + L, x - 2.4, 6 + L * 0.6]), '#ffd23a', '#9a5604', 2);
+    const cuello = new Path2D(); for (let i = -4; i <= 4; i++) pCirculo(i * 6.6, 7 - i * i * 0.55, 8.2, cuello); vol(g, cuello, '#ffd860', '#8a4a08', 4);
+    vol(g, pElipse(0, -13, 25, 21), '#ffcb34', lin, 8, { textura: (q) => { q.fillStyle = '#4a2410'; q.fill(pBlando([-30, -40, 30, -40, 30, -12, 18, -26, 0, -22, -18, -26, -30, -12])); } });
+    for (const s of [-1, 1]) { miembro(g, [s * 9, -31, s * 17, -46, s * 24, -47], lin, '#4a2410', 2.4); disco(g, s * 25, -47, 3.2, lin); }
+    vol(g, pPoli([-13, -30, -16, -46, -7, -39, 0, -50, 7, -39, 16, -46, 13, -30]), '#ffd23a', '#7a3c04', 4); vol(g, pPoli([0, -40, 3.4, -35.5, 0, -31, -3.4, -35.5]), '#ff8a1a', '#7a3c04', 1.6);
+    for (const s of [-1, 1]) {
+      ojo(g, s * 10, -12, 7.6, sen(t) * 0.3, 0.2, d ? 'cerrado' : mal ? 'dolor' : (t % 3.6) < 0.14 ? 'cerrado' : '', s, lin, '#8a4210');
+      if (!d && !mal) linea(g, [s * 15, -19, s * 20, -21], lin, 1.8); // pestañas
+      disco(g, s * 17, -1.5, 3.6, 'rgba(255,96,80,.45)');
+    }
+    const boca = new Path2D();
+    if (mal) { boca.ellipse(0, 1.5, 3.4, 4, 0, 0, TAU); g.fillStyle = '#5a1420'; g.fill(boca); }
+    else linea(g, [-5.5, -0.5, -2.5, 2, 0, 2.6, 2.5, 2, 5.5, -0.5], lin, 1.9);
+    const c = d ? 4 : sen(t * 3) * 2.4; // cetro de miel
+    miembro(g, [-22, 10, -32, 16, -39, 8 + c], lin, '#4a2410', 3.6);
+    linea(g, [-37, 24 + c, -42, -14 + c], '#5a2c0a', 4.6); linea(g, [-37, 24 + c, -42, -14 + c], '#c8883a', 2.2);
+    vol(g, pElipse(-43, -22 + c, 8.5, 10.5, -0.12), '#ffb51f', lin, 3); for (const k of [-4.5, 0.5, 5.5]) linea(g, [-50.5, -22 + c + k, -35.5, -23 + c + k], '#8a4a04', 1.8);
+    const gota = (t * 0.7) % 1; disco(g, -44, -10 + c + gota * 14, 2.4 * (1 - gota * 0.5), '#ffd23a'); disco(g, -38.5, 9 + c, 3.8, '#4a2410');
   },
   mar(g, t, e) { // Capitán Tintero
     const lin = '#3a0624';

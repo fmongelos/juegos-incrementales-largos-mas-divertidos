@@ -11,7 +11,11 @@ export const PASO = 1 / 60;
 export const TECHO_VALOR = 8;       // tope de las mejoras permanentes sobre lo que paga una celda
 export const TECHO_ALIADOS = 0.35;  // parte máxima de lo comido que aportan los aliados
 const PAGA_SALTADO = 0.25, PAGA_QUIETO = 0.15;
-export const JORNAL = { base: 3, hondo: 3, tope: 4 };   // mineral por viaje: fijo + por profundidad + lo desenterrado (con tope)
+// El mineral se gana jugando: cada fuente tiene un tope por viaje. El jornal es solo el suelo para que nadie se atasque.
+export const JORNAL = { base: 1.5, hondo: 1.5 };
+export const TOPE_MINERAL = { suelto: 3, regla: 4, elite: 3, secreto: 2 };
+export const TIEMPO_REGLA = 22;
+export const RECORD_CADA = 40, RECORD_PAGA = 2;     // bajar por primera vez paga mineral   // mineral por viaje: fijo + por profundidad + lo desenterrado (con tope)
 export const PAGA_METRO = 5;       // gemas por metro jugado (x valor del estrato): que llegar hondo pague aunque comas regular
 
 export const statsBase = () => ({
@@ -72,14 +76,17 @@ export function creaViaje(cfg) {
     gan: 0, mineral: 0, comido: 0, comidoAliado: 0, dur: 0, lento: 0, gano: false, barra: 0, barraMeta: st.mutaMeta, opciones: [], mutaciones: mutas,
     carga: 0, impulsos: [], cola: [{ x: J.x, y: 0.9 }, { x: J.x, y: 0.9 }, { x: J.x, y: 0.9 }], ents: [], aliados: aliados.map((a) => a.yo),
     rastro: [{ x: J.x, y: J.y }], hallazgos: [], huevos: [], cofres: [], estrellas: [], guardian: null, guardianCaido: !!cfg.guardianCaido, sinDedo: 0, sinMover: 0, tActivo: 0, ultimaBoca: null,
-    cuenta: { prof: 0, golpes: 0, gemas: 0, topos: 0, impulsos: 0, cadena: 0, combo: 0, frenesis: 0, ambar: 0, riesgo: 0, seguro: 0, guardian: 0, corazon: 0, rocas: 0, habilidades: 0, mutaciones: 0, evoluciones: 0, huevos: 0, raros: 0, energia: 0, cofres: 0, subidas: 0, resonancia: 0, miel: 0, atrapadas: 0, esquivadas: 0, esquirlas: 0 },
+    cuenta: { prof: 0, golpes: 0, gemas: 0, topos: 0, impulsos: 0, cadena: 0, combo: 0, frenesis: 0, ambar: 0, riesgo: 0, seguro: 0, guardian: 0, corazon: 0, rocas: 0, habilidades: 0, mutaciones: 0, evoluciones: 0, huevos: 0, raros: 0, energia: 0, cofres: 0, subidas: 0, resonancia: 0, elites: 0, miel: 0, atrapadas: 0, esquivadas: 0, esquirlas: 0 },
   });
   const impulso = (clave) => ({ clave, t: 0, vel: 1, rad: 0, fuerza: 1, fijo: null });
   V.impulsos = [impulso('mundo'), impulso('habilidad')];
   V.dano = (s, f) => dano(s, f); V.gana = (b, c, r, col) => gana(b, c, r, col); V.rompe = (c, r, q) => rompe(c, r, q);
   const fis = V.fis = creaFisica(V);
 
-  V.despertar = { pide: mundo.despierta || 0, llevas: (cfg.mejoras || []).reduce((s, m) => s + ((m.def.mundo || 'huerto') === mundo.id ? m.nivel : 0), 0) };
+  // Fuerza recomendada para el guardián: mejoras de su mundo. Se le puede retar siempre; sin ellas pega y aguanta más.
+  const llevas = (cfg.mejoras || []).reduce((s, m) => s + ((m.def.mundo || 'huerto') === mundo.id ? m.nivel : 0), 0), pide = mundo.recomienda || 0;
+  const verde = pide ? Math.max(0, 1 - llevas / pide) : 0;     // 0 preparado, 1 sin nada
+  V.fuerza = { pide, llevas, verde };
 
   // ---------- ganchos ----------
   const G = { alIniciar: [], porPaso: [], alRomper: [], alGema: [], alGolpe: [], alEstrato: [], alImpulso: [], alMoverse: [], alCofre: [] };
@@ -119,15 +126,18 @@ export function creaViaje(cfg) {
     J.carga = 0; J.meta = Math.round(J.meta * 1.8); J.furia = st.frenesi; J.aturd = 0; V.cuenta.frenesis++;
     texto(COLS / 2, J.y - 3, '¡FRENESÍ!', '#fff27a', 34); bus.emite('destello', 0.45); bus.emite('frenesi');
   }
-  function mineral(n, x, y) {
-    V.mineral += n; V.cuenta.ambar += n;
+  const sacado = V.sacado = {};
+  function mineral(n, x, y, fuente = 'suelto') {
+    n = Math.min(n, (TOPE_MINERAL[fuente] ?? Infinity) - (sacado[fuente] || 0));
+    if (n <= 0) return;
+    sacado[fuente] = (sacado[fuente] || 0) + n; V.mineral += n; V.cuenta.ambar += n;
     texto(x, y - 0.4, '+' + n + ' ' + mundo.mineral.nombre.toLowerCase(), mundo.mineral.color, 19); bus.emite('sonido', 'mineral');
   }
 
   function dano(seg, fuenteD) {
     if (J.furia > 0 || J.inv > 0 || V.fase !== 'juego') return false;
     if (J.escudo > 0) { J.escudo--; J.inv = 0.8; chispas(J.x, J.y, '#8df2ff', 14, 10); texto(J.x, J.y - 1.2, '¡bloqueado!', '#8df2ff', 19); return false; }
-    seg *= st.golpe;
+    seg *= st.golpe * (fuenteD === 'guardian' ? 1 + 2.5 * verde : 1);
     for (let i = 0; i < G.alGolpe.length; i++) { const r = G.alGolpe[i][0](ctx, G.alGolpe[i][1], seg, fuenteD); if (r !== undefined) seg = r; }
     if (seg <= 0) return false;
     J.e -= seg; J.inv = 0.8; V.cuenta.golpes++; sacude(10); bus.emite('golpe', fuenteD, seg); bus.emite('vibra', 90);
@@ -168,7 +178,7 @@ export function creaViaje(cfg) {
     } else if (t === ID.raro) {
       const lista = mundo.hallazgos, nombre = lista[azar.ent(lista.length)], nuevo = !(cfg.album || []).includes(nombre) && !V.hallazgos.includes(nombre);
       if (nuevo) V.hallazgos.push(nombre);
-      V.cuenta.raros++;
+      V.cuenta.raros++; mineral(2, x, y - 1, 'secreto');
       gana(nuevo ? 30 : 18, c, r, '#ff9ad2'); texto(limite(x, 3, COLS - 3), y - 2.8, '¡' + nombre + '!', '#fff', 26); J.feliz = 1;
       chispas(x, y, '#ff9ad2', 20, 10); bus.emite('sonido', 'raro'); sacude(6);
     } else if (t === ID.mineral) {
@@ -250,6 +260,10 @@ export function creaViaje(cfg) {
       if (!solida(nx, J.y)) J.x = nx; if (!solida(J.x, ny)) J.y = ny; bus.emite('rebote', x, y);
     },
     energia(seg) { J.e = Math.min(J.emax + st.tope, J.e + seg); },
+    tiempo(seg) {                               // segundos de viaje que devuelve una regla, gaste lo que gaste el estrato
+      seg = Math.min(seg, TIEMPO_REGLA - (V.regalado || 0));      // con tope: ningún viaje se hace eterno
+      if (seg > 0) { V.regalado = (V.regalado || 0) + seg; ctx.energia(seg * (mundo.estratos[J.estrato].gasto || 1)); }
+    },
     cuenta(k, n = 1) { V.cuenta[k] = (V.cuenta[k] || 0) + n; },
     maximo(k, v) { if (v > (V.cuenta[k] || 0)) V.cuenta[k] = v; },
     // empujón temporal: {clave:'mundo'|'habilidad', seg, vel, rad, fuerza, fijo: ángulo|null}
@@ -263,7 +277,7 @@ export function creaViaje(cfg) {
       if (V.ents.length >= 40) return null;
       const def = tipo === 'guardian' ? mundo.guardian : mundo.enemigos.find((e) => e.id === tipo);
       const e = { tipo, def, x, y, vx: 0, vy: 0, r: def.r || 0.6, t: 0, vivo: true, ...props };
-      def.alCrear?.(ctx, e); if (tipo === 'guardian') e.vida = e.vidaMax = Math.max(1, (def.vida || 3) + (P >> 1) - (st.piedad || 0));
+      def.alCrear?.(ctx, e); if (tipo === 'guardian') e.vida = e.vidaMax = Math.max(1, (def.vida || 3) + (P >> 1) + Math.round(verde * 6) - (st.piedad || 0));
       V.ents.push(e); bus.emite('entidad', e);
       return e;
     },
@@ -362,11 +376,12 @@ export function creaViaje(cfg) {
       const e = l[i];
       if (e.tipo !== 'guardian' && Math.abs(e.y - J.y) > 30) { if (e.y < J.y - 45) e.vivo = false; }
       else if (e.vivo) {
-        e.t += dt; e.def.porPaso(ctx, e, dt);
+        const ritmo = e.tipo === 'guardian' ? dt * (1 + verde) : dt;
+        e.t += ritmo; e.def.porPaso(ctx, e, ritmo);
         const boca = J.rad + e.r + 0.15;
-        if (e.vivo && (J.x - e.x) ** 2 + (J.y - e.y) ** 2 < boca * boca) e.def.alTocar?.(ctx, e);
+        if (e.vivo && (J.x - e.x) ** 2 + (J.y - e.y) ** 2 < boca * boca) { e.def.alTocar?.(ctx, e); if (!e.vivo) e.cazado = true; }
       }
-      if (!e.vivo) { l[i] = l[l.length - 1]; l.pop(); }
+      if (!e.vivo) { l[i] = l[l.length - 1]; l.pop(); if (e.elite && e.cazado) { mineral(4, e.x, e.y, 'elite'); texto(e.x, e.y - 2, '¡presa dorada!', '#ffe14d', 26); ctx.cuenta('elites'); } }
     }
   }
   function revisaMisiones() {
@@ -396,18 +411,18 @@ export function creaViaje(cfg) {
     let metros = 0;
     for (let y = 0; y < prof; y += 5) metros += Math.min(5, prof - y) * (mundo.estratos[g.estratoDe(y)].val || 1) * (y < saltado ? PAGA_SALTADO : 1);
     const bonoProf = prof > 3 ? Math.round(metros * PAGA_METRO * st.valor * st.bono * activo) + 10 : 0;
-    const jornal = prof > 15 ? Math.round(activo * Math.min(1, V.dur / 30) * (JORNAL.base + JORNAL.hondo * prof / g.fondo) * (1 + 0.15 * P)) : 0;
-    const mineralTotal = Math.min(JORNAL.tope, V.mineral) + jornal;
+    const jornal = prof > 15 ? Math.round(activo * Math.min(1, V.dur / 30) * (JORNAL.base + JORNAL.hondo * prof / g.fondo)) : 0;
+    const mineralTotal = Math.round(V.mineral * (1 + 0.15 * P)) + jornal;
     const premioSellos = (cfg.sellos || []).reduce((s, x) => s + (x.premio || 0), 0);
     return {
       mundo: mundo.id, presion: P, prof, gemas: Math.round((V.gan + bonoProf) * (1 + premioSellos) * (1 + 0.2 * P)), comido: V.comido, comidoAliado: V.comidoAliado, bonoProf,
-      mineral: mineralTotal, jornal, desenterrado: V.mineral, dur: V.dur, gano: V.gano, guardianCaido: V.guardianCaido, hallazgos: V.hallazgos.slice(), huevos: V.huevos.slice(), cofres: V.cofres.slice(),
+      mineral: mineralTotal, jornal, desenterrado: V.mineral, fuentes: { ...V.sacado }, dur: V.dur, gano: V.gano, guardianCaido: V.guardianCaido, hallazgos: V.hallazgos.slice(), huevos: V.huevos.slice(), cofres: V.cofres.slice(),
       cuenta: { ...V.cuenta, prof }, estrellas: V.estrellas.map((s) => s.slice()), valorPermanente: st.valorPermanente, semilla: cfg.semilla,
     };
   };
   V.abandona = termina;
 
-  let proxMision = 0;
+  let proxMision = 0, proxElite = inicio + 18 + azar() * 40, proxRecord = Math.max(inicio, cfg.recordPrevio || 0) + RECORD_CADA;
   V.paso = (dt = PASO) => {
     if (V.fase === 'mutacion') return;
     V.t += dt; J.feliz -= dt;
@@ -480,13 +495,19 @@ export function creaViaje(cfg) {
       corre('alEstrato', e);
     }
     const gd = mundo.guardian;
-    const falta = V.despertar.pide - V.despertar.llevas;     // el guardián duerme hasta que hayas mejorado lo bastante en su mundo
-    if (gd && !V.guardianCaido && !V.guardian && falta > 0 && J.y > g.fondo - gd.filas - 2) {
-      if (!V.dormido) { V.dormido = true; texto(COLS / 2, J.y + 3, 'Duerme: te faltan ' + falta + ' mejoras de este mundo', '#ffd0ea', 19); bus.emite('guardian_duerme', falta); }
-    } else if (gd && !V.guardianCaido && !V.guardian && J.y > g.fondo - gd.filas - 2) {
+    if (gd && !V.guardianCaido && !V.guardian && J.y > g.fondo - gd.filas - 2) {
       V.guardian = ctx.crea('guardian', COLS / 2, g.fondo - gd.filas / 2 - 4);
-      ctx.energia(gd.energia || 10); bus.emite('guardian_llega'); texto(COLS / 2, J.y + 3, gd.nombre, '#ff9ab8', 34);
+      ctx.energia((gd.energia || 8) * (1 - 0.3 * verde) * (mundo.estratos[g.estratoDe(J.y)].gasto || 1));     // en segundos bus.emite('guardian_llega', pide, llevas); texto(COLS / 2, J.y + 3, gd.nombre, '#ff9ab8', 34);
+      if (verde) texto(COLS / 2, J.y + 4.5, 'Fuerza recomendada ' + pide + ' · tienes ' + llevas, '#ffd0ea', 19);
     }
+    // presas doradas: una o dos por viaje, sueltan mineral al cazarlas
+    if (mundo.elite && !V.guardian && J.y > proxElite) {
+      proxElite = J.y + 90 + azar() * 80;
+      const e = ctx.crea(mundo.elite, J.x < COLS / 2 ? COLS - 3 : 3, J.y + 7, { elite: true });
+      if (e) { e.r *= 1.3; bus.emite('elite', e); texto(e.x, e.y - 1.5, '¡dorado!', '#ffe14d', 19); }
+    }
+    // récord: cada tramo nuevo de este mundo paga mineral
+    if (J.max > proxRecord) { proxRecord += RECORD_CADA; mineral(RECORD_PAGA, J.x, J.y - 2, 'record'); texto(COLS / 2, J.y - 3, '¡nunca tan hondo!', '#fff27a', 19); }
     if ((proxMision -= dt) <= 0) { proxMision = 0.25; revisaMisiones(); }
     if (V.barra >= V.barraMeta) ofrece();
     if (J.y >= g.fondo - 3.5) {

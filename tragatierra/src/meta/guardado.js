@@ -35,7 +35,7 @@ function valido(p) {
     && mapa(p.piezas, (q) => esObj(q) && num(q.nivel) && num(q.copias)) && mapa(p.puesto, (v) => typeof v === 'string') && mapa(p.cofres, num) && mapa(p.constelacion, num) && esObj(p.mascotas) && mapa(p.arbol, num) && mapa(p.atajos, (v) => typeof v === 'boolean')
     && mapa(p.personajes, (r) => esObj(r) && num(r.nivel) && textos(r.talentos))
     && mapa(p.aliados, (r) => esObj(r) && num(r.nivel) && esObj(r.formas))
-    && textos(p.equipo) && textos(p.fijadas) && textos(p.album) && textos(p.logros) && textos(p.sellos)
+    && mapa(p.presion, (n) => Number.isInteger(n) && n >= 0 && n <= 5) && textos(p.equipo) && textos(p.fijadas) && textos(p.album) && textos(p.logros) && textos(p.sellos)
     && Array.isArray(p.huevos) && p.huevos.every((h) => esObj(h) && typeof h.id === 'string' && num(h.desde))
     && mapa(p.misiones, (m) => esObj(m) && Array.isArray(m.estrellas) && mapa(m.total, num))
     && mapa(p.mundos, (m) => esObj(m) && num(m.record))

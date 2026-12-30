@@ -20,6 +20,7 @@ import * as ajustes from './ui/ajustes.js';
 import * as diario from './ui/diario.js';
 import { PANTALLAS_SISTEMAS, datosDeViaje, visteAspectos } from './ui/sistemas.js';
 import { configura } from './arte/materiales.js';
+import { abiertos } from './ui/metas.js';
 import { icono } from './arte/iconos.js';
 
 const PANTALLAS = { madriguera, mapa, previo, mejoras, equipo, misiones, resultado, ajustes, diario, ...PANTALLAS_SISTEMAS };
@@ -130,7 +131,9 @@ function viajar(semilla) {
   V.bus.on('mutacion', () => { dedo.activo = false; hud.muestra(false); mutacion.monta(capa, app, V); });
   V.bus.on('cofre', () => sonido.toca('cofre'));
   V.bus.on('fin', (r) => {
+    const antes = abiertos(app);
     const informe = P.aplicaViaje(perfil, datos, r);
+    if (informe) informe.abiertos = abiertos(app).filter((x) => !antes.includes(x));
     persiste(true); sonido.toca('fin');
     const este = V; hud.muestra(false);
     setTimeout(() => { if (V === este) abrir('resultado', informe); }, 650);
@@ -186,7 +189,7 @@ function cuadro(ms) {
   if (V.fase !== 'juego') { sumaDt = marcos = 0; return; }
   if ((chequeo += dt) > 4) { chequeo = 0; perfil.enCurso = V.resumen(); guardado.guarda(perfil); }
   sumaDt += dt;
-  if (++marcos >= 45) { if (sumaDt / marcos > 0.022 && render.vista.dpr > 1) { render.vista.tope = 1; render.medir(); } sumaDt = marcos = 0; }
+  if (++marcos >= 45) { const d = render.vista.dpr; if (sumaDt / marcos > 0.022 && d > 0.8) { render.vista.tope = d > 1 ? 1 : 0.8; render.medir(); } sumaDt = marcos = 0; }
 }
 
 function alOcultar() {

@@ -14,10 +14,10 @@ export const CONJUNTOS = [
     { desc: 'Las lianas te agarran: los impulsos duran un 20 % más', ganchos: { alImpulso(ctx, yo, clave) { if (clave === 'mundo') ctx.V.impulsos[0].t *= 1.2; } } },
     { desc: 'Suelta y vuelve a tocar: lanzas una liana y te balanceas en arco, abriendo un tajo ancho (cada 9 s, cuesta un poco de energía)', ganchos: { porPaso(ctx, yo, dt) {
       yo.cd = (yo.cd || 0) - dt;
-      if (dobleToque(ctx, yo, dt) && yo.cd <= 0) { yo.cd = 9; yo.arco = 1; ctx.J.e -= 0.3; yo.giro = Math.cos(ctx.J.ang) >= 0 ? 1 : -1; ctx.sonido('raiz'); ctx.texto(ctx.J.x, ctx.J.y - 2, '¡Liana!', '#8ae83f', 26); }
+      if (dobleToque(ctx, yo, dt) && yo.cd <= 0) { yo.cd = 9; yo.arco = 0.65; ctx.J.e -= 0.15; const m = ctx.busca(ctx.J.x, ctx.J.y + 2, 6, (k) => k.gema); yo.giro = (m ? Math.sin(Math.atan2(m[1] + 0.5 - ctx.J.y, m[0] + 0.5 - ctx.J.x) - ctx.J.ang) : Math.cos(ctx.J.ang)) >= 0 ? 1 : -1; ctx.sonido('raiz'); ctx.texto(ctx.J.x, ctx.J.y - 2, '¡Liana!', '#8ae83f', 26); }
       if (yo.arco > 0) {
         yo.arco -= dt; ctx.J.ang += yo.giro * dt * 2.6;
-        const [x, y] = delante(ctx, 1.6); ctx.muerde(x, y, 1.05, dt * 9, 'lejos');
+        const [x, y] = delante(ctx, 1.6); ctx.muerde(x, y, 0.85, dt * 6, 'lejos');
       }
     } } }),
   c('hojalatero', 'Hojalatero del Huerto', 'comun', 'huerto', 'cofre', 'racha', 0.05, { material: 'metal', motivo: 'engrane', color: '#59c8ff' },
@@ -39,10 +39,10 @@ export const CONJUNTOS = [
       for (const e of ctx.V.ents) if (e.tipo === 'topo' && e.botin > 0 && ctx.leer(Math.floor(e.x), Math.floor(e.y)) === 'vacio') { ctx.gana(e.botin, e.x - 0.5, e.y | 0, '#fff27a'); ctx.texto(e.x, e.y - 1, '¡tropezón!', '#fff27a', 19); e.botin = 0; e.cd = 1.5; }
     } } }),
   c('cantor', 'Cantor de Cristal', 'epico', 'cristal', 'cofre', 'regla', 0.04, { material: 'cristal', motivo: 'cristal', color: '#c070ff' },
-    { desc: 'Cada décima gema seguida resuena y rompe las de al lado', ganchos: { alGema(ctx, yo, x, y) { if (ctx.J.combo % 10 === 0) racimo(ctx, yo, x, y, 4); } } },
-    { desc: 'Cada dieciséis gemas tienden una cadena: un túnel fino salta solo hasta la veta más cercana', ganchos: { alGema(ctx, yo) {
-      if (yo.dentro || (yo.n = (yo.n || 0) + 1) < 16) return;
-      const m = ctx.busca(ctx.J.x, ctx.J.y + 2, 5, (k) => k.gema);
+    { desc: 'Cada duodécima gema seguida resuena y rompe las de al lado', ganchos: { alGema(ctx, yo, x, y) { if (ctx.J.combo % 12 === 0) racimo(ctx, yo, x, y, 3); } } },
+    { desc: 'Cada veinticinco gemas tienden una cadena: un túnel fino salta solo hasta la veta más cercana', ganchos: { alGema(ctx, yo) {
+      if (yo.dentro || (yo.n = (yo.n || 0) + 1) < 25) return;
+      const m = ctx.busca(ctx.J.x, ctx.J.y + 2, 4.5, (k) => k.gema);
       if (!m) return;
       yo.n = 0; yo.dentro = true;
       const dx = m.c + 0.5 - ctx.J.x, dy = m.r + 0.5 - ctx.J.y, pasos = Math.ceil(Math.hypot(dx, dy) / 0.7), mx = m.c, mr = m.r;
@@ -65,7 +65,7 @@ export const CONJUNTOS = [
   c('corona', 'Corona de Obreras', 'legendario', 'panal', 'cofre', 'ayuda', 0.05, { material: 'oro', motivo: 'sol', color: '#ffc23d' },
     { desc: 'Tus aliados siguen los bordes de tu trazo', ganchos: { porPaso(ctx, yo, dt) {
       // en los bordes de tu trazo, donde aún queda algo que morder
-      ctx.V.aliados.forEach((a, i) => { const q = ctx.V.cola[Math.min(2, i)], s = (i % 2 ? 1 : -1) * (ctx.J.rad + 0.9); a.x += (q.x - Math.sin(ctx.J.ang) * s - a.x) * dt * 6; a.y += (q.y + Math.cos(ctx.J.ang) * s - a.y) * dt * 6; });
+      ctx.V.aliados.forEach((a, i) => { const q = ctx.V.cola[Math.min(2, i)], s = (i % 2 ? 1 : -1) * (ctx.J.rad + 0.7); a.x += (q.x - Math.sin(ctx.J.ang) * s - a.x) * dt * 6; a.y += (q.y + Math.cos(ctx.J.ang) * s - a.y) * dt * 6; });
     } } },
     { desc: 'Dos obreras van a tus costados y ensanchan el túnel', ganchos: { porPaso(ctx, yo, dt) {
       for (const s of [-1, 1]) { const [x, y] = lado(ctx, s, ctx.J.rad + 0.35); ctx.muerde(x, y, 0.4, dt * 0.5, 'aliado'); }

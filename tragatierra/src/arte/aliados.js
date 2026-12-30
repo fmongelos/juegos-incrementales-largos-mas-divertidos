@@ -1,9 +1,9 @@
 // Los 12 aliados, sus formas de nivel 5 y 10, y los huevos de cada mundo.
 import { TAU, TINTA, mezcla, alfa, pieza, destello, disco, linea, halo, sombraSuave, sprite, estampa, pCirculo, pElipse, pPoli, pBlando, estrella } from './materiales.js';
-import { ojo, personaje } from './personajes.js';
+import { ojo, personaje, volumen } from './personajes.js';
 
 const sen = Math.sin, cos = Math.cos, abs = Math.abs, NADA = {};
-const vol = (g, path, color, lin, d = 7, extra = NADA) => pieza(g, path, { color, contorno: lin, grosor: 3.2, d, ...extra });
+const vol = (g, path, color, lin, d = 7, extra = NADA) => volumen(g, path, color, lin, d, extra, 3.2);
 const miembro = (g, pts, lin, col, a) => { linea(g, pts, lin, a + 5.5); linea(g, pts, col, a); };
 
 // formas: [id, nombre, accesorio, color]; las dos primeras son de nivel 5, las otras de nivel 10
@@ -152,7 +152,7 @@ function pintaAliado(g, x, y, tam, t, o) {
   g.scale(tm / 100, tm / 100);
   for (const f of fs) DETRAS[f.acc]?.(g, t, f.color, mezcla(f.color, TINTA, 0.78));
   const lin = mezcla(col, TINTA, 0.8);
-  if (id === 'miga') personaje(g, 0, 0, 62, t, { id: 'mordi', ang: a, estado: e, sombra: false });
+  if (id === 'miga') personaje(g, 0, 6, 46, t, { id: 'mordi', ang: a, estado: e, sombra: false });
   else {
     g.rotate(cos(a) * 0.14); if (e === 'furia') halo(g, 0, 0, 60, '#ffd23a', 0.8);
     CUERPO[id](g, t, col, lin, { mx: cos(a) * 0.8, my: sen(a) * 0.8, cara: e === 'dolor' ? 'dolor' : e === 'feliz' ? 'feliz' : (t % 3.4) < 0.12 ? 'cerrado' : '', abre: e === 'muerde' || e === 'furia' || e === 'feliz' });

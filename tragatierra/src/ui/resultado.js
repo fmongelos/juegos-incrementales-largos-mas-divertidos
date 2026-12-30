@@ -2,6 +2,7 @@
 import { el, boton, marco, pic, ic } from './componentes.js';
 import { premio } from './misiones.js';
 import { equipoPuesto } from './sistemas.js';
+import { siguienteMeta, conjuntoCasi, bajada } from './metas.js';
 import { planeta } from './dibujos.js';
 import { retratoEquipado } from '../arte/equipo.js';
 import { aliado } from '../arte/aliados.js';
@@ -41,6 +42,12 @@ export function monta(raiz, app, i) {
     const sig = P.catalogo(p, datos).filter((a) => a.tipo === 'arbol' && a.estado === 'falta').sort((a, b) => (a.coste.gemas || 0) - (b.coste.gemas || 0))[0];
     if (sig) cuerpo.push(el('div', { class: 'tarjeta' }, ic('rama_boca', 40), el('div', { class: 'datos' }, el('strong', {}, `Cerca: ${sig.nombre}`), el('div', { class: 'barra' }, el('i', { style: `width:${Math.round(Math.min(1, p.gemas / sig.coste.gemas) * 100)}%` }), el('span', {}, `${p.gemas}/${sig.coste.gemas}`)))));
   }
+  const NOMBRE = { nidal: 'el Nidal', armeria: 'la Armería', ruleta: 'la Ruleta del Topo', mascotas: 'las Mascotas', bazar: 'el Bazar viajero', sastreria: 'la Sastrería', taller: 'el Taller' };
+  for (const a of i.abiertos || []) {
+    const [tipo, id] = a.split(':');
+    cuerpo.push(boton([ic(tipo === 'mundo' ? 'estrellafugaz' : 'est_hecho', 48), el('div', { class: 'datos' }, el('small', {}, 'Se ha abierto'), el('strong', {}, tipo === 'mundo' ? datos.MUNDOS.find((m) => m.id === id).nombre : NOMBRE[id] || id))], () => app.abrir(tipo === 'mundo' ? 'mapa' : 'plaza'), 'tarjeta magenta aparece'));
+  }
+  cuerpo.push(...[bajada(app), siguienteMeta(app), conjuntoCasi(app)].filter(Boolean));
   marco(raiz, app, { titulo, escena, cuerpo });
   raiz.querySelector('.principal .rotulo').textContent = 'OTRA VEZ';
   cuenta();

@@ -25,13 +25,14 @@ test('los cristales del mismo color se parten en cadena', () => {
   assert.equal(V.ctx.leer(11, 30), 'vacio');
   assert.ok(V.cuenta.resonancia >= 10);
 });
-test('el guardián duerme hasta que mejoras lo bastante en su mundo', () => {
+test('al guardián se le puede retar siempre; sin la fuerza recomendada aguanta más', () => {
   const todo = datos.ARBOL.filter((n) => !n.mundo).map((def) => ({ def, nivel: def.max }));
-  for (const [mejoras, esperado] of [[[], false], [todo, true]]) {
+  const vida = (mejoras) => {
     const V = viaje('huerto', { mejoras });
     V.J.y = V.J.max = V.g.fondo - 20; V.g.asegurar(V.g.fondo); V.J.e = 99; V.paso();
-    assert.equal(!!V.guardian, esperado);
-  }
+    return V.guardian.vidaMax;
+  };
+  assert.ok(vida([]) > vida(todo));
 });
 test('cofres: cerca de 0,8 por viaje y a la vista', () => {
   let n = 0, vistos = 0;
@@ -45,4 +46,6 @@ test('el jornal de mineral no se paga a quien no juega', () => {
   const p = nuevoPerfil();
   assert.equal(juega(configViaje(p, datos, { semilla: 3 }), 'nada').jornal, 0);
   assert.ok(juega(configViaje(p, datos, { semilla: 3 }), 'bueno').jornal >= JORNAL.base);
+  const r = juega(configViaje(p, datos, { semilla: 3 }), 'bueno');
+  assert.ok(r.mineral > r.jornal, 'el mineral se gana jugando');
 });

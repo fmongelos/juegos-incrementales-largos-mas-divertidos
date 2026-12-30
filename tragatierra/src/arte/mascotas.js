@@ -1,9 +1,9 @@
 // Las 12 mascotas: pequeñas, de una sola forma clara. Estados: reposo, feliz y viaje.
 import { TAU, TINTA, mezcla, alfa, pieza, destello, disco, linea, halo, sombraSuave, sprite, estampa, pCirculo, pElipse, pPoli, pBlando, estrella } from './materiales.js';
-import { ojo } from './personajes.js';
+import { ojo, volumen } from './personajes.js';
 
 const sen = Math.sin, abs = Math.abs, NADA = {};
-const vol = (g, p, color, lin, d = 7, extra = NADA) => pieza(g, p, { color, contorno: lin, grosor: 3.6, d, ...extra });
+const vol = (g, path, color, lin, d = 7, extra = NADA) => volumen(g, path, color, lin, d, extra, 3.6);
 const pata = (g, pts, lin, col, a = 6) => { linea(g, pts, lin, a + 6); linea(g, pts, col, a); };
 const ojos = (g, o, x, y, sep, r, lin) => { for (const s of [-1, 1]) ojo(g, x + s * sep, y, r, o.mx, o.my, o.cara, s, lin); };
 const sonrisa = (g, x, y, w, lin, abierta) => { g.strokeStyle = lin; g.lineWidth = 3.5; g.beginPath(); if (abierta) { g.fillStyle = '#4a0730'; g.moveTo(x - w, y); g.quadraticCurveTo(x, y + w * 2, x + w, y); g.closePath(); g.fill(); } else g.arc(x, y - w * 0.6, w, 0.6, Math.PI - 0.6); g.stroke(); };

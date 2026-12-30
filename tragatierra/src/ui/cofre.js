@@ -1,6 +1,7 @@
 // Abrir un cofre: 1,5 s de temblor y luz (se salta con un toque) y las piezas. El premio ya está guardado.
-import { el, boton, marco, pic, ic, chip } from './componentes.js';
+import { el, boton, marco, pic, ic, chip, barra } from './componentes.js';
 import { icoPieza, rareza } from './armeria.js';
+import { conjuntoCasi, siguienteMeta } from './metas.js';
 import { cofre } from '../arte/equipo.js';
 import * as B from '../meta/botin.js';
 
@@ -18,11 +19,12 @@ export function monta(raiz, app) {
     cofre(g, w / 2, h * 0.62, Math.min(w * 0.6, h * 0.8), performance.now() / 1000, { tipo, estado: !abriendo ? 'cerrado' : u < 0.8 ? 'tiembla' : u < 1.5 ? 'abriendo' : 'abierto', p: (u - 0.8) / 0.7 });
   }, { vivo: true });
   const salida = el('div', { class: 'botin' });
+  const seguros = (ga) => el('div', { class: 'seguros' }, ga.rarezas.filter((x) => x.posible && prob.base[x.rareza] !== undefined && x.cada > 1).slice(0, 2).map((x) => el('div', {}, el('span', {}, `${NOMBRE[x.rareza]} seguro en ${x.faltan}`), barra(1 - x.faltan / x.cada))));
 
   const revela = () => {
     if (res.hecho) return;
     res.hecho = true; abriendo = performance.now() - 2000; app.suena('premio');
-    salida.replaceChildren(...res.piezas.map((o, i) => tarjeta(o, i)), res.chatarra ? el('div', { class: 'fila' }, '+', chip(app.datos, 'chatarra', res.chatarra)) : '');
+    salida.replaceChildren(...res.piezas.map((o, i) => tarjeta(o, i)), res.chatarra ? el('div', { class: 'fila' }, '+', chip(app.datos, 'chatarra', res.chatarra)) : '', conjuntoCasi(app) || '', siguienteMeta(app) || '', seguros(B.garantias(p)));
     const q = B.cofresPendientes(p).total;
     const principal = raiz.querySelector('.principal');
     principal.querySelector('.rotulo').textContent = q ? `OTRO COFRE (${q})` : 'A LA ARMERÍA';
@@ -51,7 +53,8 @@ export function monta(raiz, app) {
   const modo = p.botin.porDefecto;
   salida.append(
     el('div', { class: 'odds' }, Object.entries(prob.real).filter(([, v]) => v).map(([r, v]) => el('span', { style: 'border-color:' + COLOR[r] }, `${NOMBRE[r]} ${PCT(v)}`))),
-    el('p', { class: 'nota' }, gar.rarezas.filter((x) => x.posible && prob.base[x.rareza]).slice(0, 2).map((x) => `${NOMBRE[x.rareza]} seguro en ${x.faltan}`).join(' · ')),
-    el('div', { class: 'fila' }, el('small', { class: 'entera' }, 'Si sale repetida:'), ...[['preguntar', 'Pregunta'], ['fundir', 'Fundir'], ['chatarra', 'Chatarra']].map(([id, t]) => boton(t, () => { app.haz(B.porDefecto(p, id), 'clic'); monta(raiz, app); }, 'peq' + (modo === id ? ' verde' : '')))));
-  marco(raiz, app, { titulo: prob.nombre, volver: 'armeria', monedas: ['chatarra'], escena, cuerpo: [salida], principal: { texto: 'ABRIR', onclick: abre }, viajar: false, clase: 'centrada' });
+    seguros(gar),
+    el('div', { class: 'fila' }, el('small', { class: 'entera' }, 'Si sale repetida:'), ...[['preguntar', 'Pregunta'], ['fundir', 'Fundir'], ['chatarra', 'Chatarra']].map(([id, t]) => boton(t, () => { app.haz(B.porDefecto(p, id), 'clic'); monta(raiz, app); }, 'peq' + (modo === id ? ' verde' : '')))),
+    ...[conjuntoCasi(app)].filter(Boolean));
+  marco(raiz, app, { titulo: prob.nombre, volver: 'armeria', monedas: ['chatarra'], escena, cuerpo: [salida], principal: { texto: 'ABRIR', onclick: abre }, viajar: false });
 }

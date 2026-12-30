@@ -237,3 +237,33 @@ test('recta final: pieza buscada a la vista, segura tras 10 viajes y a mitad de 
   assert.ok(B.objetivo(p) && B.objetivo(p).id !== 'raiz-coraza');
   assert.ok(deserializa(serializa(p)));
 });
+
+test('Presión por mundo: solo en planetas despiertos, se guarda y llega al viaje; las partidas viejas la conservan', () => {
+  const p = P.nuevoPerfil();
+  assert.ok(!P.elegirPresion(p, 3).ok); assert.ok(P.elegirPresion(p, 0).ok); delete p.presion.huerto;
+  p.ajustes.presion = 2; p.mundos = { huerto: { record: 90, corazon: true, viajes: 1 }, cristal: { record: 0, corazon: true, viajes: 0 } };
+  assert.equal(P.configViaje(p, datos).presion, 2);                       // ajuste antiguo
+  assert.ok(P.elegirPresion(p, 5).ok); assert.ok(!P.elegirPresion(p, 6).ok); assert.ok(!P.elegirPresion(p, 1.5).ok);
+  assert.equal(P.configViaje(p, datos).presion, 5); assert.equal(P.configViaje(p, datos, { mundo: 'cristal' }).presion, 2);
+  assert.equal(deserializa(serializa(p)).presion.huerto, 5);
+  const viejo = JSON.parse(serializa(p)); delete viejo.presion; viejo.v = 1;
+  assert.deepEqual(deserializa(JSON.stringify(viejo)).presion, {});
+  assert.equal(deserializa(serializa({ ...p, presion: { huerto: 9 } })), null);
+});
+
+test('retos voluntarios: se ponen y se quitan, se guardan y pagan más', () => {
+  const p = P.nuevoPerfil(), id = datos.SELLOS[0].id;
+  assert.equal(P.alternarSello(p, datos, id).activo, true);
+  assert.deepEqual(P.configViaje(deserializa(serializa(p)), datos).sellos.map((s) => s.id), [id]);
+  assert.ok(P.retos(p, datos)[0].activo);
+  assert.equal(P.alternarSello(p, datos, id).activo, false); assert.equal(p.sellos.length, 0);
+  assert.ok(!P.alternarSello(p, datos, 'nada').ok);
+});
+
+test('los atajos piden el récord de su propio mundo', () => {
+  const p = P.nuevoPerfil(); p.mundos = { huerto: { record: 999, corazon: true, viajes: 1 } };
+  const a = () => P.catalogo(p, datos).find((x) => x.id === 'cristal-atajo1');
+  assert.equal(a().estado, 'bloqueado');
+  p.mundos.cristal = { record: 160, corazon: false, viajes: 1 };
+  assert.notEqual(a().estado, 'bloqueado');
+});

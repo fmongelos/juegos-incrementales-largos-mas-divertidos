@@ -21,18 +21,18 @@ const senal = (cada, radio, sirve, marca, color) => paso((ctx, yo, dt) => {
 const p = (nombre, desc, contra, mods, ganchos) => ({ nombre, desc, contra, mods: mods || undefined, ganchos });
 const TABLA = {
   topo: [
-    p('Palas', 'Al girar muerdes el doble de ancho', 'En recto vas algo más lento', M((st) => { st.vel *= 0.97; }), paso((ctx, yo, dt) => { if (giroDe(ctx, yo) > 0.04) { const [x, y] = delante(ctx, 0.5); ctx.muerde(x, y, ctx.J.rad * 1.1, dt * 0.3 * k(yo)); } })),
+    p('Palas', 'Al girar muerdes el doble de ancho', 'En recto vas algo más lento', M((st) => { st.vel *= 0.99; }), paso((ctx, yo, dt) => { if (giroDe(ctx, yo) > 0.04) { const [x, y] = delante(ctx, 0.5); ctx.muerde(x, y, ctx.J.rad * 1.1, dt * 0.3 * k(yo)); } })),
     p('Terciopelo', 'Cruzar tu propio túnel te impulsa', 'La piedra dura te frena más', M((st) => { st.dura *= 0.93; }), paso((ctx, yo, dt) => {
       yo.cd = (yo.cd || 0) - dt; const [x, y] = delante(ctx, ctx.J.rad + 0.8), hueco = ctx.leer(Math.floor(x), Math.floor(y)) === 'vacio';
       if (hueco && yo.antes === false && yo.cd <= 0) { yo.cd = 5; ctx.impulsa({ seg: 0.25 * k(yo), vel: 1.2 }); }
       yo.antes = hueco;
     })),
     p('Hocico', 'Marca las cuevas cercanas', 'Las luces dan algo menos de energía', M((st) => { st.luz *= 0.9; }), senal(1.5, 6, (c) => c.id === 'vacio', '○', '#ffd0a0')),
-    p('Montículo', 'Suelta y toca: das un salto corto', 'Cada salto gasta energía', null, paso((ctx, yo, dt) => { if (dobleToque(ctx, yo, dt) && ctx.J.e > 2) { ctx.J.e -= 0.5; libre(ctx, Math.cos(ctx.J.ang) * 0.8 * k(yo), Math.sin(ctx.J.ang) * 0.8 * k(yo)); ctx.chispas(ctx.J.x, ctx.J.y, '#ff9a6a', 8, 7); } })),
+    p('Montículo', 'Suelta y toca: das un salto corto', 'Cada salto gasta energía', null, paso((ctx, yo, dt) => { if (dobleToque(ctx, yo, dt) && ctx.J.e > 2) { ctx.J.e -= 0.25; libre(ctx, Math.cos(ctx.J.ang) * 0.8 * k(yo), Math.sin(ctx.J.ang) * 0.8 * k(yo)); ctx.chispas(ctx.J.x, ctx.J.y, '#ff9a6a', 8, 7); } })),
   ],
   raiz: [
     p('Zarzas', 'Tu estela atrapa a los enemigos', 'Boca más estrecha', M((st) => { st.rad *= 0.99; }), paso((ctx, yo, dt) => {
-      for (const e of ctx.V.ents) if (e.tipo !== 'guardian' && ctx.V.cola.some((q) => (q.x - e.x) ** 2 + (q.y - e.y) ** 2 < 2.2 * k(yo))) { e.x -= (e.vx || 0) * dt * 2; e.y -= (e.vy || 0) * dt * 2; }
+      for (const e of ctx.V.ents) if (e.tipo !== 'guardian' && ctx.V.cola.some((q) => (q.x - e.x) ** 2 + (q.y - e.y) ** 2 < 2.2 * k(yo))) { e.x -= (e.vx || 0) * dt; e.y -= (e.vy || 0) * dt; }
     })),
     p('Corteza', 'Parado junto a una raíz te cubres del siguiente golpe', 'Vas algo más lento', M((st) => { st.vel *= 0.99; }), paso((ctx, yo, dt) => {
       if (quietoDedo(ctx, yo, dt) > 1 / k(yo) && ctx.J.escudo < 1 && ctx.busca(ctx.J.x, ctx.J.y, 2, (c) => c.id === 'raiz')) { ctx.J.escudo = 1; ctx.texto(ctx.J.x, ctx.J.y - 1.5, 'corteza', '#8ae83f', 19); }
@@ -102,7 +102,7 @@ const TABLA = {
       yo.cd = (yo.cd || 0) - dt; const [x, y] = delante(ctx, ctx.J.rad + 0.4);
       if (yo.cd <= 0 && ctx.leer(Math.floor(x), Math.floor(y)) === 'roca') { yo.cd = 1; for (const s of [-1, 1]) { const [a, b] = lado(ctx, s, 1.4); ctx.muerde(a, b, 1.1 * k(yo), 1, 'lejos'); } ctx.J.ang += 0.5; }
     })),
-    p('Geoda', 'Cada golpe deja una gota de energía', 'El golpe aturde un instante', null, { alGolpe(ctx, yo, seg) { ctx.energia(0.6 * k(yo)); ctx.J.aturd = Math.max(ctx.J.aturd, 0.25); return seg; } }),
+    p('Geoda', 'Cada golpe deja una gota de energía', 'El golpe aturde un instante', null, { alGolpe(ctx, yo, seg) { ctx.energia(0.3 * k(yo)); ctx.J.aturd = Math.max(ctx.J.aturd, 0.25); return seg; } }),
     p('Espectro', 'Las gemas gordas se ven desde lejos', 'La racha dura algo menos', M((st) => { st.combo *= 0.93; }), senal(1.5, 9, (c) => c.id === 'gorda', '✦', '#c070ff')),
     p('Diapasón', 'Cada cuarta gema seguida quiebra la de al lado', 'Perder la racha pesa más: dura algo menos', M((st) => { st.combo *= 0.9; }), { alGema(ctx, yo, c, r) { if (ctx.J.combo % 8 === 0) racimo(ctx, yo, c, r, Math.round(k(yo))); } }),
   ],
@@ -125,10 +125,10 @@ const TABLA = {
     })),
   ],
   cerero: [
-    p('Molde', 'Muerdes en hexágono, algo más ancho a los lados', 'Las esquinas quedan sin recoger: avanzas más lento', M((st) => { st.vel *= 0.99; }), paso((ctx, yo, dt) => { for (const s of [-1, 1]) { const [x, y] = lado(ctx, s, ctx.J.rad * 0.9); ctx.muerde(x, y, 0.45, dt * 2 * k(yo)); } })),
-    p('Delantal tibio', 'La piedra dura se ablanda', 'Vas algo más lento', M((st, f) => { st.dura *= 1 + 0.06 * f; st.vel *= 0.99; })),
+    p('Molde', 'Muerdes en hexágono, algo más ancho a los lados', 'Las esquinas quedan sin recoger: avanzas más lento', M((st) => { st.vel *= 0.99; }), paso((ctx, yo, dt) => { for (const s of [-1, 1]) { const [x, y] = lado(ctx, s, ctx.J.rad * 0.9); ctx.muerde(x, y, 0.4, dt * 1.5 * k(yo)); } })),
+    p('Delantal tibio', 'La piedra dura se ablanda', 'Vas algo más lento', M((st, f) => { st.dura *= 1 + 0.04 * f; st.vel *= 0.99; })),
     p('Pabilo', 'Las luces dan más energía', 'Barra algo menor', M((st, f) => { st.luz *= 1 + 0.12 * f; st.energia = Math.round(st.energia * 0.99); })),
-    p('Sello de cera', 'Al bajar de estrato sellas el túnel a tu espalda', 'No puedes volver por él', null, { alEstrato(ctx, yo) { for (let c = 0; c < ctx.COLS; c++) { const r = Math.floor(ctx.J.y - 3); if (ctx.leer(c, r) === 'vacio') ctx.pon(c, r, 'dura'); } ctx.energia(1.5 * k(yo)); } }),
+    p('Sello de cera', 'Al bajar de estrato sellas el túnel a tu espalda', 'No puedes volver por él', null, { alEstrato(ctx, yo) { for (let c = 0; c < ctx.COLS; c++) { const r = Math.floor(ctx.J.y - 3); if (ctx.leer(c, r) === 'vacio') ctx.pon(c, r, 'dura'); } ctx.energia(1 * k(yo)); } }),
   ],
   corona: [
     p('Mandíbula real', 'Cada quinto bocado es el doble de ancho', 'El resto, algo más estrecho', M((st) => { st.rad *= 0.98; }), { alGema(ctx, yo) { if ((yo.n = (yo.n || 0) + 1) % 5 === 0 && !yo.dentro) { yo.dentro = true; ctx.muerde(ctx.J.x, ctx.J.y, ctx.J.rad * 1.3 * k(yo), 0.3, 'lejos'); yo.dentro = false; } } }),

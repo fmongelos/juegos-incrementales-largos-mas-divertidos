@@ -152,7 +152,7 @@ export function creaRender(cv) {
     for (const e of V.ents) {
       const x = X(e.x), y = Y(e.y), r = e.r * C;
       if (y < -r * 2 || y > vista.H + r * 2) continue;
-      if (e.tipo === 'guardian') W.guardian(g, x, y, r * 2.5, t, { mundo: id, estado: e.inv > 0 ? 'herido' : 'activo', vida: e.vida, vidaMax: e.def.vida });
+      if (e.tipo === 'guardian') W.guardian(g, x, y, r * 2.5, t, { mundo: id, estado: e.inv > 0 ? 'herido' : 'activo', vida: e.vida, vidaMax: e.vidaMax });
       else if (W.ENEMIGOS.some((q) => q.id === e.def.id)) W.enemigo(g, x, y, r * 2.3, t, { id: e.def.id, vx: e.vx, botin: e.botin });
       else e.def.dibuja?.(g, x, y, r * 2, t, e);
     }

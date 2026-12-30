@@ -4,14 +4,14 @@ import { pintaTerreno } from '../arte/mundos.js';
 import { lienzo } from '../arte/materiales.js';
 import { COLS } from '../motor/mundo.js';
 
-const CH = 4, N = 13;
+const CH = 4, N = 13, TIRAS = 3, ANCHO = COLS / TIRAS;   // un trozo se pinta en tres tiras, una por fotograma
 const FLUIDOS = new Set(['vacio', 'gas', 'agua', 'burbuja', 'corriente']);
 
 export function creaTerreno(fija) {
   let V = null, fondo = null, cielo = null, ox = 0, alto = 1, CP = 0, C = 24, dpr = 1, lleno = [], tDura = -1;
-  const trozos = Array.from({ length: N }, () => ({ n: -1, c: null, g: null, x0: 99, x1: -1, y0: 1e9, y1: -1 }));
+  const trozos = Array.from({ length: N }, () => ({ n: -1, hechas: 0, c: null, g: null, x0: 99, x1: -1, y0: 1e9, y1: -1 }));
   const sucias = [];
-  let reloj = 0;
+  let reloj = 0, turno = 0;
   const solido = (c, r) => r >= 2 && !!lleno[V.g.ver(c, r)];
   const dura = (c, r) => r >= 2 && V.g.ver(c, r) === tDura;
   const estrato = (r) => V.g.estratoDe(r);
@@ -34,13 +34,11 @@ export function creaTerreno(fija) {
     for (let r = Math.max(2, y0 - 1); r <= y0 + h; r++) for (let c = Math.max(0, x0 - 1); c <= Math.min(COLS - 1, x0 + w); c++) fija(q, c, r, (c - x0 + 0.5) * C, (r - y0 + 0.5) * C);
     q.restore();
   }
-  function trozo(n) {
+  // pinta hasta `tiras` tiras que falten del trozo de la fila de trozos n
+  function trozo(n, tiras = TIRAS) {
     const t = trozos[n % N];
-    if (t.n !== n) {
-      t.n = n; t.x1 = -1; t.y1 = -1; t.x0 = 99; t.y0 = 1e9;
-      V.g.asegurar((n + 1) * CH + 3);
-      pinta(t, 0, n * CH, COLS, CH);
-    }
+    if (t.n !== n) { t.n = n; t.hechas = 0; t.x1 = -1; t.y1 = -1; t.x0 = 99; t.y0 = 1e9; V.g.asegurar((n + 1) * CH + 3); }
+    for (; tiras > 0 && t.hechas < TIRAS; tiras--, t.hechas++) pinta(t, t.hechas * ANCHO, n * CH, ANCHO, CH);
     return t;
   }
 
@@ -70,16 +68,24 @@ export function creaTerreno(fija) {
         }
       }
       if (toca) sucias.length = 0;
-      for (const t of trozos) if (t.x1 >= 0) {
+      // como mucho un trozo repintado por fotograma: el resto espera al siguiente
+      for (let k = 0; k < N; k++) {
+        const t = trozos[(turno + k) % N];
+        if (t.x1 < 0) continue;
         pinta(t, t.x0, t.y0, t.x1 - t.x0 + 1, t.y1 - t.y0 + 1);
-        t.x0 = 99; t.x1 = -1; t.y0 = 1e9; t.y1 = -1;
+        t.x0 = 99; t.x1 = -1; t.y0 = 1e9; t.y1 = -1; turno = (turno + k + 1) % N;
+        break;
       }
       const r0 = Math.max(0, Math.floor(camY)), r1 = Math.ceil(camY + H / C);
       const n0 = (r0 / CH) | 0, n1 = (r1 / CH) | 0;
       let nuevo = false;
-      for (let n = n0; n <= n1; n++) { if (trozos[n % N].n !== n) nuevo = true; g.drawImage(trozo(n).c, 0, n * CH * C - yc, COLS * C, CH * C); }
-      // el siguiente se pinta antes de que se vea, en un fotograma tranquilo
-      if (!nuevo && n1 + 1 - n0 < N) trozo(n1 + 1);
+      for (let n = n0; n <= n1; n++) { if (trozos[n % N].n !== n || trozos[n % N].hechas < TIRAS) nuevo = true; g.drawImage(trozo(n).c, 0, n * CH * C - yc, COLS * C, CH * C); }
+      // los dos siguientes (y el de arriba) se adelantan tira a tira en fotogramas tranquilos
+      if (nuevo || toca) return;
+      for (const n of [n1 + 1, n1 + 2, n0 - 1]) {
+        if (n < 0 || (trozos[n % N].n === n && trozos[n % N].hechas >= TIRAS)) continue;
+        trozo(n, 1); break;
+      }
     },
   };
 }

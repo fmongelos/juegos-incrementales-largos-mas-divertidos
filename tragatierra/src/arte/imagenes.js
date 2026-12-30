@@ -4,8 +4,9 @@
 
 const gr = ['huerto', 'cristal', 'panal', 'mar', 'fragua', 'reloj', 'luna', 'bostezo'];
 const pj = ['mordi', 'bolo', 'hilda', 'zumbo', 'perla', 'brasa', 'tictac', 'nox'];
+// Los guardian_* sustituyen al guardián de código en la partida: las pinturas de presentación van en arte_*.
 /** Huecos admitidos. */
-export const HUECOS_IMAGEN = ['portada', 'icono', 'madriguera', ...gr.map((m) => `guardian_${m}`), ...gr.map((m) => `fondo_${m}`), ...pj.map((p) => `silueta_${p}`)];
+export const HUECOS_IMAGEN = [...pj.flatMap((p) => ['cabeza', 'cuerpo', 'cuerno', 'casco', 'collar', 'ala', 'pantalla'].map((q) => `parte_${p}_${q}`)), 'icono_192', 'plaza', 'escena_cueva', 'escena_mapa', 'escena_armeria', 'arte_topo_rey', 'arte_golem', 'arte_reina', ...gr.slice(3).map((m) => `arte_${m}`), 'historia_1', 'historia_2', 'historia_3', ...gr.map((m) => `banda_${m}`), 'portada', 'icono', 'madriguera', ...gr.map((m) => `guardian_${m}`), ...gr.map((m) => `fondo_${m}`), ...pj.map((p) => `silueta_${p}`)];
 
 const ARCHIVO = /^[\w-]+(\.[\w-]+)*\.(webp|png|jpe?g)$/i;
 const hay = typeof Image !== 'undefined' && typeof fetch !== 'undefined';
@@ -23,7 +24,7 @@ export function configuraImagenes(o = {}) {
 /** Registra a mano un hueco (además de lo que diga lista.json). */
 export function registraImagen(id, archivo) {
   if (!HUECOS_IMAGEN.includes(id) || !ARCHIVO.test(archivo)) return false;
-  registro.set(id, archivo); estado.delete(id); return true;
+  registro.set(id, archivo); if (estado.get(id) === 'fallo') estado.delete(id); return true; // lo que ya está cargando sigue su curso
 }
 /** Lee img/lista.json una sola vez. Nunca rechaza. */
 export function leeLista() {
@@ -87,6 +88,18 @@ export function dibujaImagen(g, id, x, y, w, h, o = {}) {
     g.drawImage(img, (an - w / k) / 2, (al - h / k) * (o.anclaY ?? 0.5), w / k, h / k, x, y, w, h);
   }
   return true;
+}
+let fija = null;
+/** Pinta a toda pantalla guardando la copia ya escalada: después es una copia 1:1 (mucho más barata por cuadro).
+ *  Solo se guarda la última (una pantalla a la vez). e: densidad. */
+export function pintaFija(g, img, x, y, an, al, w, h, e) {
+  const clave = `${x}|${y}|${an}|${al}|${w}|${h}|${e}`;
+  if (!fija || fija.img !== img || fija.clave !== clave) {
+    const c = typeof document === 'undefined' ? new OffscreenCanvas(Math.ceil(w * e), Math.ceil(h * e)) : Object.assign(document.createElement('canvas'), { width: Math.ceil(w * e), height: Math.ceil(h * e) });
+    const q = c.getContext('2d'); q.scale(e, e); q.imageSmoothingQuality = 'high'; q.drawImage(img, x, y, an, al);
+    fija = { img, clave, c };
+  }
+  g.drawImage(fija.c, 0, 0, w, h);
 }
 /** Estado para pruebas y diagnóstico. */
 export const estadoImagenes = () => ({ registradas: registro.size, cargadas: [...cargadas.keys()], fallidas: [...estado].filter(([, v]) => v === 'fallo').map(([k]) => k), bytes, tope });

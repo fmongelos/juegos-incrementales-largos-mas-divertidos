@@ -1,43 +1,41 @@
 # Arte de Tragatierra (`tragatierra/src/arte/`)
 
-Galería: `tragatierra/arte-galeria.html` (`?s=id` una sección).
+Galería: `tragatierra/arte-galeria.html` (`?s=id`).
 
 ## Reglas
-- Luz arriba a la izquierda; contorno grueso del propio color; sombra hacia ciruela, luz hacia crema.
-- Premio **brilla**; piedra es **mate y angulosa**; gas es **burbuja que late**; peligro lleva **corona de picos** (`marcaPeligro`). Se lee en gris.
-- Terreno de poco contraste; fondo aún más oscuro que el terreno.
-- Cada personaje, una silueta: Mordi farolillos, Bolo cuerno en Y, Hilda casco y ocho patas, Zumbo alas, Perla branquias, Brasa cola en llama, Tictac llave, Nox alas con lunas.
+- Luz arriba a la izquierda, contorno ciruela grueso, volumen blando, ojos grandes brillantes.
+- Premio **brilla**; piedra **mate**; gas **burbuja que late**; peligro **corona de picos**.
+- Terreno de poco contraste; fondo más oscuro.
+- Personajes en tres cuartos, **nunca cabeza abajo**: `ang` inclina, desplaza cara y mirada, y el cuerpo va detrás.
 
-## Funciones (todas en px CSS; `t` en segundos)
-- `materiales.js`: `configura({escala})`, `vaciar()`, `sprite(clave,w,h,pintar)`, `estampa`, `pieza(g,path,o)`, `superficie(g,material,x,y,w,h,o)` (y `piedra/cristal/madera/metal`), `barra(g,x,y,w,h,v,color)`, `halo`, `estadisticas`.
-- `personajes.js`: `personaje(g,x,y,tam,t,{id,ang,estado,mira,vel,giro,cola,sombra})` (`tam` ≈ 30; estados reposo, muerde, furia, dolor, feliz, habilidad); `retrato(g,x,y,tam,t,{id,estado,fondo})`; `silueta(g,x,y,tam,t,{id})`; `PERSONAJES`.
-- `mundos.js` (ids huerto, cristal, panal, mar, fragua, reloj, luna, bostezo, o 1-8):
-  - `pintaTerreno(q,mundo,{x0,y0,cols,filas,C,solido(c,r),dura(c,r),estrato(r)})` sobre lienzo de trozo; lo vacío queda transparente.
-  - `pintaFondo(g,mundo,{w,h,camX,camY,t})` antes; `ambiente(g,mundo,{w,h,jx,jy,t,radio})` después.
-  - `pintaCelda(g,mundo,tipo,xCentro,yCentro,C,t,n)`; tipos en `CELDAS`; `pintaRaiz(q,x,y,C,vecina)`; `mineral(g,mundo,x,y,C)`.
-  - `enemigo(g,x,y,diam,t,{id,ang,vx,botin})`, `ENEMIGOS`; `guardian(g,x,y,ancho,t,{mundo,estado,herido,vida})`; `corazon(g,x,y,ancho,t,{mundo,despierto,progreso})`.
-  - `generaMundo(n)` → id de planeta sin fin.
+## Funciones (px CSS; `t` en segundos)
+- `materiales`: `configura({escala})`, `vaciar`, `sprite`, `pieza`, `superficie`, `barra`, `halo`.
+- `personajes`: `personaje(g,x,y,tam,t,{id,ang,estado,mira,vel,cola,sombra})` (estados reposo, muerde, furia, dolor, feliz, habilidad; la cabeza mide ~1,1·tam), `retrato(...,{id,estado,fondo})`, `silueta`, `anclas(tam,ang,id)`.
+- Piezas pintadas opcionales (C3/C4): `parte_<id>_<cabeza|cuerpo|cuerno|casco|collar|ala|pantalla>` en `img/lista.json` sustituyen a las dibujadas.
+- `mundos` (huerto, cristal, panal, mar, fragua, reloj, luna, bostezo, o 1-8): `pintaFondo`, `pintaTerreno(q,mundo,{x0,y0,cols,filas,C,solido,dura,estrato})`, `ambiente(..,{celdas})` (en la oscuridad deja ver gemas y peligros), `pintaCelda`, `pintaRaiz`, `mineral`, `enemigo`, `guardian`, `corazon`, `generaMundo(n)`.
+- `equipo`: `dibujaEquipo`, `dibujaPieza`, `personajeEquipado`, `retratoEquipado`, `cofre`, `registraConjuntos`.
+- `aliado`, `huevo`, `mascota`, `puesto`/`tendero`/`mostrador`, `ruleta`, `icono`.
 
-- `equipo.js`: `dibujaEquipo(g,x,y,tam,t,{conjunto,hueco,rareza,marco,bloqueada,nivel})`, `dibujaPieza(g,x,y,tam,conjunto,hueco)`, `personajeEquipado(...,{...,equipo:{dientes,coraza,linterna,amuleto}})`, `retratoEquipado`, `cofre(g,x,y,ancho,t,{tipo,estado,p})`, `registraConjuntos`, `conjuntoDe(id)`. Los 12 conjuntos: topo, raiz, hojalatero, granjero, despensa, madriguero, cazador, cantor, costurera, zangano, cerero, corona (vale cualquier id que los contenga). Rareza: marco (redondo, cuadrado, hexágono, muescas, estrella) y 1-5 colmillos.
-- `aliados.js`: `aliado(g,x,y,tam,t,{id,ang,estado,formas,sombra})`, `huevo(g,x,y,tam,t,{mundo,estado})`, `ALIADOS`.
-- `mascotas.js`: `mascota(g,x,y,tam,t,{id,estado,mx,sombra})`, `MASCOTAS`.
-- `tenderos.js`, por capas: `puesto(g,x,y,w,h,t,{id})`, `tendero(g,x,y,tam,t,{id,estado})`, `mostrador(...)`. Ids: taller, nidal, mascotas, armeria, sastreria, bazar.
-- `ruleta.js`: `ruleta(g,x,y,radio,t,{ang,sectores:[{tipo,p}],gana,encendido})`, `anguloDe(i,sectores)`. Cada sector mide su probabilidad. Tipos: gemas, mineral, mutacion, especial.
-- `iconos.js`: `icono(g,id,x,y,tam,{gris,brillo})`, `IDS_ICONOS`, `MINERAL_DE`, `RAMA_DE`.
+## Imágenes
+`imagenes.js` solo carga lo listado, al pedirlo; sin archivo, dibujo por código. `precarga(ids)`, `dibujaImagen(g,id,x,y,w,h,{modo})`, `alCargar`. Preparar: `python3 tragatierra/tools/preparar-imagen.py foto.jpg --ids hueco`. Libres: `historia_3`, `banda_`/`fondo_`/`arte_` de mundos 4-8.
 
-## Oscuridad (El Bostezo)
-`ambiente(..., {celdas:[{tipo,x,y,C,n}]})` o `emisivo(g,mundo,tipo,x,y,C,t,n)` tras la sombra: gemas y peligros siguen visibles.
+- `portada.js`: `pantallaTitulo(g,w,h,t)` → `{logo, boton}`; `logoTragatierra(g,cx,cy,ancho,t)`.
+- `escenas.js`: `pintaEscena(g,id,w,h,t,{arriba:56,abajo:90})` → marco `{P(fx,fy), R([fx,fy,an,al])}`; `ZONAS`, `pintaCerrado(g,marco,puesto,texto)`, `fondoCueva(g,w,h)`, `pintaBanda(g,mundo,x,y,w,h,{bloqueado})`.
 
-## Imágenes pintadas (`imagenes.js`)
-Huecos: `portada`, `icono`, `madriguera`, `guardian_<mundo>`, `fondo_<mundo>`, `silueta_<personaje>`. Solo se pide lo que figure en `img/lista.json`; sin imagen o si falla, dibujo por código. Tope 24 MB.
-- Ya automáticas: `guardian`, `silueta`, `pintaFondo`.
-- Pantallas: `dibujaImagen(g,id,x,y,w,h,{modo:'cubrir'|'contener',alternativa,anclaY})`, `imagen(id)`, `precarga(ids)`, `alCargar(fn)` (repintar lienzos fijos y fondo horneado), `configuraImagenes({base,tope})`.
-- Preparar: `python3 tragatierra/tools/preparar-imagen.py foto.jpg --ids guardian_huerto,guardian_cristal,guardian_panal`. Detecta fondo blanco, verde u oscuro; recorta, separa, comprime a WebP, actualiza la lista y deja hoja antes/después. Portada, icono, madriguera y fondos no se recortan. En fondo blanco, un hueco encerrado por el contorno no se vacía.
+## Rectángulos (fracciones de la pintura)
+Madriguera, suelo de cada sala `[x,y,an,al]` y pies:
+- arriba `[.34,.185,.52,.095]`, `.61,.245`
+- medio `[.14,.52,.54,.08]`, `.40,.57`
+- abajo `[.28,.84,.50,.065]`, `.52,.88`
 
-Mascotas: Copito (`pelusa`|`copito`) y Rastro (`miga`|`rastro`).
+Plaza, tenderos `x, base, tam`:
+`.140,.558,.072` · `.712,.610,.058` · `.126,.792,.086` · `.293,.765,.076` · `.711,.769,.076` · `.897,.792,.086`. Rueda centro x `.501`, base `.858`, diámetro `.23` del ancho; pozo `[.347,.818,.308,.059]`.
 
-## Coste (medido sin GPU, CPU x4, 390x844 @2x)
-- `pintaFondo`: azulejos opacos, 4-6 ms (el motor lo hornea una vez). `ambiente`: 6-7 ms; es lo primero que quitar si falta margen.
-- `pintaTerreno`: trozo 15x6 ≈ 20 ms (40 con muchas cuevas), mordisco 4x3 ≈ 6 ms. Cachear en trozos y repintar fuera de la animación.
-- Personaje ≈ 3,5 ms; 4 aliados y mascota ≈ 2 ms (fotogramas cacheados hasta 64 px).
-- Caché con tope ~28 MB. `configura({escala:1.5})` baja memoria y relleno.
+Libre para texto o piezas: historia_1 `[.08,.80,.84,.16]`, historia_2 `[.08,.06,.84,.16]`, mapa `[.14,.14,.72,.64]`, armería `[.06,.64,.88,.24]`.
+
+Recorte: 390x844 y 430x932 van entre barra y botón (se pierde ≤1,5 %). 320x568 llena la pantalla, se cortan arriba y abajo y las barras tapan bordes (madriguera sube 5 %). Colocar siempre con `marco`.
+
+## Coste (sin GPU, CPU x4)
+- Fondo 4-6 ms (hornear), ambiente 6-7 ms, trozo de terreno 20-40 ms.
+- Personaje 7-12 ms (antes 3): dibujar uno o dos en juego, no muchos.
+- Título 27 ms, plaza 8 ms. Caché ~28 MB; imágenes 1,6 MB en disco, 24 MB decodificadas.
