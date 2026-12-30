@@ -73,15 +73,23 @@ export function creaRender(cv) {
       return { gema: hz(e.gema, false), gorda: hz(e.g2, true) };
     }) };
   }
-  function preparaTodo() { caliente = false; raices = new Map(); horneaFondo(); horneaGemas(); adornos.prepara(V, arteDe(), vista.C, vista.dpr); terreno.prepara(V, vista, { fondo, cielo, alto: FH }); }
+  function preparaTodo() { caliente = false; telon = V.fase === 'listo' || V.fase === 'mutacion'; raices = new Map(); horneaFondo(); horneaGemas(); adornos.prepara(V, arteDe(), vista.C, vista.dpr); terreno.prepara(V, vista, { fondo, cielo, alto: FH }); }
 
-  let estela = null, reloj = 0, caliente = false; const rastro = [];
+  let estela = null, reloj = 0, caliente = false, telon = false, tareas = [], resto = 0, turno = 0; const rastro = [];
   const ESTADOS = ['reposo', 'muerde', 'furia', 'dolor', 'feliz', 'habilidad'];
-  // en el primer fotograma (tapado por el terreno) se crean los dibujos de cada gesto: así no hay tirón a media partida
+  // Todo lo que costaría un tirón (dibujos de cada gesto, aliados, fondo, gemas) se crea a trocitos,
+  // tras un telón del color de la tierra, antes del primer toque.
   function calienta() {
-    const C = vista.C, o = { id: V.cfg.personaje.id, ang: Math.PI / 2, cola, equipo: enViaje };
-    for (const estado of ESTADOS) { o.estado = estado; for (const f of estado === 'furia' ? [1.25] : [1]) (enViaje ? personajeEquipado : personaje)(g, C * 3, C * 6, talla(f), 0, o); }
-    for (const a of V.aliados) for (const estado of ['muerde', 'furia']) aliado(g, C * 3, C * 6, C * (1.25 + a.nivel * 0.03), 0, { id: a.def.id, ang: Math.PI / 2, estado, nivel: a.nivel, formas: a.formas });
+    const C = vista.C, usa = (c) => g.drawImage(c, 0, 0, 1, 1, 0, 0, 1, 1);   // usar un lienzo obliga a rasterizarlo ya
+    tareas = [() => usa(fondo), () => { if (cielo) usa(cielo); }, () => { for (const e of gemas.estratos) { usa(e.gema); usa(e.gorda); } }];
+    for (const estado of ['muerde', 'reposo', 'feliz', 'furia', 'habilidad', 'dolor']) for (const tk of [0.01, 0.26, 0.51, 0.76]) tareas.push(() => {
+      const o = { id: V.cfg.personaje.id, ang: Math.PI / 2, cola, equipo: enViaje, estado };
+      (enViaje ? personajeEquipado : personaje)(g, C * 3, C * 6, talla(estado === 'furia' ? 1.25 : 1), tk, o);
+    });
+    for (const a of V.aliados) for (const estado of ['muerde', 'furia']) for (const k0 of [0, 4]) tareas.push(() => {
+      for (let k = k0; k < k0 + 4; k++) aliado(g, C * 3, C * 6, C * (1.25 + a.nivel * 0.03), k / 8, { id: a.def.id, ang: Math.PI / 2, estado, nivel: a.nivel, formas: a.formas });
+    });
+    resto = Math.max(0, tareas.length - 9);
     caliente = true;
   }
   // se dibuja más grande que su colisión, para que se le lea la cara
@@ -93,7 +101,7 @@ export function creaRender(cv) {
     // en la partida solo va el farolillo, que flota aparte: el resto taparía la cara
     enViaje = equipo?.linterna ? { linterna: equipo.linterna } : null;
     M.configura({ escala: vista.dpr });
-    fx.limpia(); preparaTodo(); camara.centra(V, vista); golpe = 0; pet.x = V.J.x - 2; pet.y = V.J.y - 1;
+    fx.limpia(); camara.centra(V, vista); preparaTodo(); camara.centra(V, vista); golpe = 0; pet.x = V.J.x - 2; pet.y = V.J.y - 1;
     fx.conecta(V.bus, () => gemas);
     V.bus.on('sucia', terreno.repinta);
     V.bus.on('golpe', () => { golpe = 1; });
@@ -198,6 +206,15 @@ export function creaRender(cv) {
     const yc = Math.round(camY * CP) / dpr, X = (x) => x * C, Y = (y) => y * C - yc;
     if (camY < 0 && cielo) g.drawImage(cielo, -ox, 2 * C - yc - 300, ancho, 300);
     if (!caliente) calienta();
+    if (telon && V.fase !== 'listo' && V.fase !== 'mutacion') telon = false;   // ya está jugando: se enseña todo
+    if (telon) {
+      // el terreno de la primera pantalla y los gestos de arranque; lo demás, uno por fotograma ya a la vista
+      let tiras = 0;
+      while (tiras < 2 && terreno.adelanta(g, camY, H + C * 8)) tiras++;
+      if (!tiras) { if (tareas.length > resto) tareas.shift()(); else telon = false; }
+      g.fillStyle = colorFondo; g.fillRect(-ox - 20, -20, ancho + 40, H + 40); g.restore(); return;
+    }
+    if (V.fase !== 'juego' || !(++turno % 4)) tareas.shift()?.();
     const vuelo = V.fase === 'canon';
     if (vuelo) {
       terreno.adelanta(g, V.cfg.inicio - (H * 0.34) / C, H);
@@ -265,5 +282,5 @@ export function creaRender(cv) {
     if (fx.destello > 0) { g.globalAlpha = fx.destello * 0.6; g.fillStyle = '#fff'; g.fillRect(0, 0, ancho, H); g.globalAlpha = 1; }
   }
 
-  return { g, vista, camara, particulas: fx, medir, carga, actualiza, dibuja, get tiempo() { return t; } };
+  return { g, vista, camara, particulas: fx, medir, carga, actualiza, dibuja, get tiempo() { return t; }, get templando() { return telon; } };
 }

@@ -305,3 +305,16 @@ test('los atajos piden el récord de su propio mundo', () => {
   p.mundos.cristal = { record: 160, corazon: false, viajes: 1 };
   assert.notEqual(a().estado, 'bloqueado');
 });
+
+test('el plus de mineral de la Presión exige el corazón y los retos pagan mineral o fichas', () => {
+  const r = { mundo: 'huerto', prof: 90, gemas: 100, mineral: 20, jornal: 4, desenterrado: 8, presion: 4, gano: false, cofres: [], hallazgos: [], huevos: [], estrellas: [], cuenta: {} };
+  const p = P.nuevoPerfil(); assert.equal(P.aplicaViaje(p, datos, { ...r }).mineral, 12); assert.equal(p.minerales.ambar, 12);
+  assert.equal(P.aplicaViaje(P.nuevoPerfil(), datos, { ...r, gano: true, guardianCaido: true }).mineral, 20);
+  const q = P.nuevoPerfil(); q.sellos = ['sello-hambre', 'sello-solo'];
+  const inf = P.aplicaViaje(q, datos, { ...r, presion: 0 });
+  assert.equal(inf.retoMineral, 8); assert.equal(inf.mineral, 28); assert.equal(inf.retoFichas, 1);
+  assert.ok(P.configViaje(q, datos).sellos.every((s) => s.premio === 0));
+  q.mundos.huerto.record = 300;
+  assert.equal(P.aplicaViaje(q, datos, { ...r, prof: 20 }).retoFichas, undefined);
+  assert.ok(P.retos(q, datos).every((s) => s.paga && s.premio === undefined));
+});

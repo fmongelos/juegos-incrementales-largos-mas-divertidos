@@ -9,14 +9,14 @@ const c = (id, nombre, rareza, mundo, fuente, tipo, valor, arte, dos, cuatro) =>
 export const CONJUNTOS = [
   c('topo', 'Topo de Terciopelo', 'raro', 'huerto', 'cofre', 'giro', 0.045, { material: 'piedra', motivo: 'garra', color: '#ff9a6a' },
     { desc: 'Giro cerrado', mods(st) { st.giro *= 1.35; } },
-    { desc: 'Insiste contra una roca y te sumerges para salir al otro lado', mods(st) { st.giro *= 1.35; }, ganchos: { porPaso(ctx, yo, dt) { saltaRoca(ctx, yo, dt, 1.5); } } }),
+    { desc: 'Insiste contra una roca y te sumerges para salir al otro lado', mods(st) { st.giro *= 1.35; }, ganchos: { porPaso(ctx, yo, dt) { saltaRoca(ctx, yo, dt, 1.2); } } }),
   c('raiz', 'Raíz Vieja', 'epico', 'huerto', 'cofre', 'regla', 0.04, { material: 'madera', motivo: 'hoja', color: '#8ae83f' },
     { desc: 'Las lianas te agarran: los impulsos duran un 20 % más', ganchos: { alImpulso(ctx, yo, clave) { if (clave === 'mundo') ctx.V.impulsos[0].t *= 1.2; } } },
     { desc: 'Suelta y vuelve a tocar: lanzas una liana y te balanceas en arco, abriendo un tajo ancho (cada 9 s; nada te toca mientras dura)', ganchos: { porPaso(ctx, yo, dt) {
       yo.cd = (yo.cd || 0) - dt;
       if (dobleToque(ctx, yo, dt) && yo.cd <= 0) { yo.cd = 16; yo.arco = 0.45; ctx.J.inv = Math.max(ctx.J.inv, 1.5); const m = ctx.busca(ctx.J.x, ctx.J.y + 2, 6, (k) => k.gema); yo.giro = (m ? Math.sin(Math.atan2(m.r + 0.5 - ctx.J.y, m.c + 0.5 - ctx.J.x) - ctx.J.ang) : Math.cos(ctx.J.ang)) >= 0 ? 1 : -1; ctx.sonido('raiz'); ctx.texto(ctx.J.x, ctx.J.y - 2, '¡Liana!', '#8ae83f', 26); }
       if (yo.arco > 0) {
-        yo.arco -= dt; ctx.J.ang += yo.giro * dt * 2.6;
+        yo.arco -= dt; ctx.J.ang += yo.giro * dt * 0.8;
         const [x, y] = delante(ctx, 1.6); ctx.muerde(x, y, 1.1, dt * 9, 'lejos');
       }
     } } }),
@@ -36,7 +36,7 @@ export const CONJUNTOS = [
     { desc: 'Los topos van más lentos', ganchos: { porPaso(ctx) { frenaTopos(ctx, 0.35, false, 'topo'); } } },
     { desc: 'Un topo que cruza tu túnel tropieza y suelta lo robado', ganchos: { porPaso(ctx) {
       frenaTopos(ctx, 0.35, false, 'topo');
-      for (const e of ctx.V.ents) if (e.tipo === 'topo' && e.botin > 0 && ctx.leer(Math.floor(e.x), Math.floor(e.y)) === 'vacio') { ctx.gana(e.botin, e.x - 0.5, e.y | 0, '#fff27a'); ctx.texto(e.x, e.y - 1, '¡tropezón!', '#fff27a', 19); e.botin = 0; e.cd = 1.5; }
+      for (const e of ctx.V.ents) if (e.tipo === 'topo' && e.botin > 0 && ctx.leer(Math.floor(e.x), Math.floor(e.y)) === 'vacio') { ctx.gana(Math.ceil(e.botin / 4), e.x - 0.5, e.y | 0, '#fff27a'); ctx.texto(e.x, e.y - 1, '¡tropezón!', '#fff27a', 19); e.botin = 0; e.cd = 1.5; }
     } } }),
   c('cantor', 'Cantor de Cristal', 'epico', 'cristal', 'cofre', 'regla', 0.04, { material: 'cristal', motivo: 'cristal', color: '#c070ff' },
     { desc: 'Cada duodécima gema seguida resuena y rompe las de al lado', ganchos: { alGema(ctx, yo, x, y) { if (ctx.J.combo % 12 === 0) racimo(ctx, yo, x, y, 3); } } },
@@ -51,7 +51,7 @@ export const CONJUNTOS = [
     } } }),
   c('costurera', 'Costurera Fina', 'raro', 'cristal', 'cofre', 'velocidad', 0.025, { material: 'sombra', motivo: 'nudo', color: '#4ff0d8' },
     { desc: 'Tu túnel estorba a quien te sigue', ganchos: { porPaso(ctx) { frenaTopos(ctx, 0.25, true); } } },
-    { desc: 'Coses el paso: el túnel se cierra detrás de ti', ganchos: { porPaso(ctx, yo, dt) { cose(ctx, yo, dt, 'tierra', 0.35); } } }),
+    { desc: 'Coses el paso: el túnel se cierra detrás de ti', ganchos: { porPaso(ctx, yo, dt) { cose(ctx, yo, dt, 'tierra', 1); } } }),
   c('zangano', 'Zángano Perezoso', 'comun', 'panal', 'cofre', 'agua', 0.035, { material: 'oro', motivo: 'hexagono', color: '#ffb02e' },
     { desc: 'La miel te frena la mitad', ganchos: { alMoverse(ctx, yo, dx, dy) { if (ctx.leer(Math.floor(ctx.J.x), Math.floor(ctx.J.y)) === 'miel') ctx.acelera(1.5); } } },
     { desc: 'En línea recta nada te frena: coges un 8 % más de carrerilla', ganchos: { alMoverse(ctx, yo) {
@@ -75,7 +75,7 @@ export const CONJUNTOS = [
 
 // Con las cuatro puestas, estos conjuntos se quedan sin las pegas de sus piezas.
 const porId = (id) => CONJUNTOS.find((c) => c.id === id);
-for (const id of ['raiz', 'hojalatero', 'granjero', 'costurera', 'cazador']) { porId(id).sinPegas = true; porId(id).cuatro.desc += '. Sus piezas pierden las pegas'; }
+for (const id of ['topo', 'raiz', 'hojalatero', 'granjero', 'cazador', 'madriguero']) { porId(id).sinPegas = true; porId(id).cuatro.desc += '. Sus piezas pierden las pegas'; }
 // Premios que no son gemas: casco, mineral o cofre. Se suman al efecto que ya tiene cada conjunto.
 function ademas(id, desc, ganchos) {
   const e = porId(id).cuatro, antes = e.ganchos || {};
@@ -83,6 +83,7 @@ function ademas(id, desc, ganchos) {
   e.ganchos = { ...antes };
   for (const k in ganchos) e.ganchos[k] = antes[k] ? (...a) => { antes[k](...a); ganchos[k](...a); } : ganchos[k];
 }
+ademas('raiz', 'Al bajar de estrato estrenas casco', { alEstrato(ctx) { casco(ctx); } });
 ademas('granjero', 'Al bajar de estrato estrenas casco', { alEstrato(ctx) { casco(ctx); } });
 ademas('cerero', 'Al bajar de estrato estrenas casco', { alEstrato(ctx) { casco(ctx); } });
 ademas('corona', 'Cada estrato nuevo, las obreras traen mineral (hasta 3 por viaje)', { alEstrato(ctx, yo) { pagaMineral(ctx, yo, 3); } });

@@ -11,8 +11,9 @@ const MENU = 15; // segundos entre viajes
 
 export function simula(tipoBot, semilla, max = 600) {
   const p = P.nuevoPerfil();
-  const h = { viajes: [], tiempo: 0, corazon: {}, atajos: [], foto: null };
+  const h = { viajes: [], freno: [], vistas: new Map(), tiempo: 0, corazon: {}, atajos: [], foto: null };
   const MUNDOS = datos.MUNDOS;
+  let fraguas = 0;
   for (let i = 1; i <= max; i++) {
     // el mundo más avanzado abierto; uno de cada cinco viajes vuelve atrás a por misiones
     const abiertos = MUNDOS.filter((m) => P.mundoAbierto(p, datos, m.id));
@@ -22,13 +23,27 @@ export function simula(tipoBot, semilla, max = 600) {
     const inf = P.aplicaViaje(p, datos, r);
     h.tiempo += r.dur + MENU;
     const compras = [];
-    // compra lo más barato que pueda, una y otra vez
+    // compra lo más barato que pueda, una y otra vez; si solo falta mineral y sobran gemas, pasa por la Fragua
     for (;;) {
       const precio = (x) => x.coste.gemas * (x.tipo === 'atajo' ? 3 : 1);
       const a = P.catalogo(p, datos).filter((x) => x.estado === 'comprable').sort((x, y) => precio(x) - precio(y))[0];
-      if (!a) break;
+      if (!a) {
+        const q = P.catalogo(p, datos).filter((x) => x.estado === 'falta' && !x.falta.gemas).sort((x, y) => precio(x) - precio(y))[0];
+        const min = q && Object.keys(q.falta).find((k) => q.falta[k]);
+        const o = min && P.fragua(p, datos).find((x) => x.id === min && x.abierto);
+        if (o && o.coste <= p.gemas - q.coste.gemas && P.forjar(p, datos, min).ok) { fraguas++; continue; }
+        const m = P.fragua(p, datos).at(-1);
+        if (m.coste < p.gemas * 0.3 && P.forjar(p, datos, 'maestria').ok) { fraguas++; continue; }
+        break;
+      }
       P.comprar(p, datos, a.tipo, a.id); compras.push(a.id);
     }
+    // ¿qué frena? de lo que no se puede pagar, cuánto pide gemas
+    const caros = P.catalogo(p, datos).filter((x) => x.estado === 'falta');
+    h.freno.push(caros.length ? caros.filter((x) => x.falta.gemas).length / caros.length : null);
+    // novedades: algo que se usa o se ve por primera vez
+    const hay = [...(cfg.evento ? ['evento ' + cfg.evento.id] : []), ...cfg.mutaciones.map((m) => 'mutación ' + m.id), ...Object.keys(p.piezas).map((x) => 'pieza ' + x), ...Object.keys(p.aliados).map((x) => 'aliado ' + x), ...Object.keys(p.personajes).map((x) => 'personaje ' + x), ...compras.filter((x) => /atajo/.test(x)), 'mundo ' + r.mundo, ...Object.keys(p.mascotas).map((x) => 'mascota ' + x)];
+    for (const n of hay) if (!h.vistas.has(n)) h.vistas.set(n, i);
     B.abrirTodos(p);
     for (const id in p.piezas) { const def = datos.PIEZAS.find((x) => x.id === id); if (def && !p.puesto[def.hueco]) B.equipar(p, id); }
     for (const id in p.aliados) for (const f of P.formasPendientes(p, datos, id)) P.elegirForma(p, datos, id, f.opciones[0].id);
@@ -44,7 +59,7 @@ export function simula(tipoBot, semilla, max = 600) {
     if (r.gano && !h.corazon[r.mundo]) { h.corazon[r.mundo] = { viaje: i, min: h.tiempo / 60 }; if (r.mundo === MUNDOS.at(-1).id) break; }
     if (h.tiempo > 16 * 3600) break;
   }
-  h.p = p;
+  h.p = p; h.fraguas = fraguas;
   return h;
 }
 
@@ -62,6 +77,10 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   console.log(`compras/viaje ${(compras / V.length).toFixed(2)} · peor sequía ${peor} (viaje ${dondePeor}) · árbol ${V.at(-1).arbol}/${niveles} · estrellas ${P.estrellasTotales(h.p)}/${datos.MISIONES.length * 3} · cofres/viaje ${(V.reduce((s, v) => s + v.r.cofres.length, 0) / V.length).toFixed(2)}`);
   const cuotas = V.filter((v) => v.r.comido > 0).map((v) => v.r.comidoAliado / v.r.comido);
   console.log(`aliados media ${(100 * cuotas.reduce((a, b) => a + b, 0) / cuotas.length).toFixed(0)} %, máx ${(100 * Math.max(...cuotas)).toFixed(0)} % · colgados ${V.filter((v) => v.r.colgado).length} · viaje más largo ${Math.max(...V.map((v) => v.r.dur)).toFixed(0)} s`);
+  const tercio = (k) => { const l = h.freno.slice((k * h.freno.length) / 3, ((k + 1) * h.freno.length) / 3).filter((x) => x !== null); return Math.round((100 * l.reduce((a, b) => a + b, 0)) / Math.max(1, l.length)); };
+  const dias = [...new Set(h.vistas.values())].sort((a, b) => a - b); let hueco = 0, en = 0;
+  for (let k = 1; k < dias.length && dias[k] <= 120; k++) if (dias[k] - dias[k - 1] > hueco) { hueco = dias[k] - dias[k - 1]; en = dias[k - 1]; }
+  console.log(`gemas frenan el ${tercio(0)} / ${tercio(1)} / ${tercio(2)} % (inicio/medio/final) · fraguas ${h.fraguas} · gemas al final ${h.p.gemas} · novedades: mayor hueco ${hueco} viajes (desde ${en}, hasta el 120)`);
   if (h.foto) {
     const media = (t) => { let s = 0; for (let i = 0; i < 8; i++) s += juega(P.configViaje(JSON.parse(h.foto), datos, { semilla: 500 + i }), t).gemas; return s / 8; };
     const b = media('bueno');

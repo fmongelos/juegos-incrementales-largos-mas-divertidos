@@ -341,7 +341,7 @@ button.principal.poner{flex:1 1 100%;min-height:60px}
 .explica{position:absolute;right:112px;bottom:calc(34px + var(--sa));max-width:11em;background:#14052af0;border:2px solid #ffe14d;border-radius:14px 14px 4px 14px;padding:6px 9px;font:400 .88rem/1.2 var(--tit);text-align:right}
 .hud .llevo{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:9px;background:#14052acc;border:2px solid var(--tinta);box-shadow:0 0 0 1px #fff4}
 .hud .llevo.evo{background:#8a5a0ccc;box-shadow:0 0 0 2px #ffe14d}
-.cartel-guardian{position:absolute;left:0;right:0;top:calc(196px + var(--sr));display:flex;justify-content:center;pointer-events:none}
+.cartel-guardian{position:absolute;left:0;right:0;top:calc(150px + var(--sr));display:flex;justify-content:center;pointer-events:none}
 .cartel-guardian[hidden]{display:none}
 .llevas{display:flex;flex-direction:column;gap:6px;max-height:38vh;overflow-y:auto;background:#14052acc;border:3px solid var(--tinta);border-radius:14px;padding:8px}
 .llevas .evo strong{color:#ffe14d}
@@ -359,3 +359,9 @@ button:focus-visible,textarea:focus-visible,[tabindex]:focus-visible{outline:4px
 .jefe>div{display:flex;flex-direction:row;flex-wrap:wrap;justify-content:center;gap:1px}
 .desglose{display:flex;justify-content:center;gap:8px;font:800 .95rem Rubik,system-ui;color:#ffe9b0;margin-top:-4px}
 .llevas .datos strong,.llevas .datos small{display:block}
+html.reposo .globo,html.reposo button.viajar,html.reposo .casa *{animation-play-state:paused!important}
+.dibujo-mision{position:relative;flex:none;display:inline-flex;align-items:center;justify-content:center;background:#14052a66;border-radius:14px}
+.dibujo-mision>b{position:absolute;right:-6px;bottom:-6px;font:400 1.5rem var(--tit);color:#ffe14d;text-shadow:0 0 4px var(--tinta),0 2px 0 var(--tinta),2px 0 0 var(--tinta),-2px 0 0 var(--tinta),0 -2px 0 var(--tinta)}
+.ir{flex:none;font:400 2rem var(--tit)}
+.cuerpo button.proximo{flex:none;align-self:center;margin:2px 0;display:flex;align-items:center;gap:6px;width:max-content;max-width:96%;min-height:48px;padding:4px 10px;background:#14052ae0;border:2px solid #ffe14d;border-image:none;border-radius:99px;font:400 .9rem var(--tit)}
+.proximo>*{margin:0}

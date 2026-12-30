@@ -1,6 +1,6 @@
 // Qué viene después: la siguiente meta y el conjunto a punto de completarse. Lo usan resultado y cofre.
 import { el, boton, pic, ic, barra } from './componentes.js';
-import { iconoMision } from './hud.js';
+import { dibujoMision } from './proximo.js';
 import { dibujaEquipo } from '../arte/equipo.js';
 import * as P from '../meta/progreso.js';
 import * as B from '../meta/botin.js';
@@ -13,13 +13,13 @@ export function siguienteMeta(app) {
   if (!m) return null;
   const i = (p.misiones[m.id]?.estrellas || [false, false, false]).findIndex((x) => !x), s = m.estrellas[Math.max(0, i)];
   const va = s.total ? p.misiones[m.id]?.total?.[s.cuenta] || 0 : 0;
-  return boton([ic(iconoMision(m), 48), el('div', { class: 'datos' }, el('small', {}, 'Siguiente meta'), el('strong', {}, s.texto), s.total ? barra(va / s.meta, `${va}/${s.meta}`) : null)], () => app.abrir('misiones'), 'tarjeta madera');
+  return boton([dibujoMision(m, i, 56), el('div', { class: 'datos' }, el('small', {}, 'Siguiente meta'), el('strong', {}, s.texto), s.total ? barra(va / s.meta, `${va}/${s.meta}`) : null), el('b', { class: 'ir', 'aria-hidden': 'true' }, '›')], () => app.abrir('misiones', { mision: m.id }), 'tarjeta madera');
 }
 
 export function bajada(app) {
   const mundo = app.mundo(), r = app.perfil.mundos[mundo.id]?.record || 0;
   if (app.perfil.mundos[mundo.id]?.corazon) return null;
-  return el('div', { class: 'tarjeta' }, ic('mision_bajar', 48), el('div', { class: 'datos' }, el('strong', {}, `Corazón a ${Math.max(0, mundo.profundo - r)} m`), barra(r / mundo.profundo, `${r} de ${mundo.profundo} m`)));
+  return boton([ic('mision_bajar', 48), el('div', { class: 'datos' }, el('strong', {}, `Corazón a ${Math.max(0, mundo.profundo - r)} m`), barra(r / mundo.profundo, `${r} de ${mundo.profundo} m`)), el('b', { class: 'ir', 'aria-hidden': 'true' }, '›')], () => app.abrir('mapa'), 'tarjeta');
 }
 
 /** El conjunto empezado al que menos le falta, con sus cuatro piezas. */

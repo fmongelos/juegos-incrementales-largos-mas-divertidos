@@ -2,7 +2,7 @@
 export default [
   {
     id: 'mordi', nombre: 'Mordi', color: '#ff4fa8', pasivo: 'La racha dura más', inicial: true,
-    mods(st, nivel) { st.combo += 0.5 + 0.2 * (nivel - 1); st.frenesi += 0.15 * (nivel - 1); },
+    mods(st, nivel) { st.combo += 0.5 + 0.2 * (nivel - 1); st.frenesi += 0.15 * (nivel - 1); st.gorda *= 1.12; },
     desventaja: { texto: 'La piedra dura la frena más', mods(st) { st.dura *= 0.7; } },
     habilidad: {
       id: 'glotoneria', nombre: 'Glotonería', desc: 'Boca gigante durante 4 s', carga: 45,
@@ -15,14 +15,18 @@ export default [
     ],
   },
   {
-    id: 'bolo', nombre: 'Bolo', color: '#4aa8ff', pasivo: 'Empuja rocas y gana por ellas',
-    mods(st, nivel) { st.roca *= 2.5 + 0.35 * (nivel - 1); st.rocaGana += 6 + 1.5 * (nivel - 1); st.golpeRoca *= 0.4; st.empuja = true; },
-    desventaja: { texto: 'Gira despacio y va más lento', mods(st) { st.giro *= 0.55; st.vel *= 0.9; } },
+    id: 'bolo', nombre: 'Bolo', color: '#4aa8ff', pasivo: 'Cantero: empuja rocas y saca mineral de la piedra',
+    mods(st, nivel) { st.roca *= 2.5 + 0.35 * (nivel - 1); st.rocaGana += 6 + 1.5 * (nivel - 1); st.golpeRoca *= 0.4; st.empuja = true; st.gorda *= 1.3; st.combo += 0.8; st.iman += 1; st.rad += 0.1; },
+    desventaja: { texto: 'Gira despacio y va más lento', mods(st) { st.giro *= 0.8; } },
     habilidad: {
-      id: 'rueda', nombre: 'Rueda', desc: 'Carga recta que lo parte todo', carga: 40,
-      usa(ctx) { ctx.impulsa({ clave: 'habilidad', seg: 1.3 + (ctx.st.habExtra || 0), vel: 2.8, rad: 0.6, fuerza: 40, fijo: ctx.J.ang }); ctx.texto(ctx.J.x, ctx.J.y - 2, '¡Rueda!', '#8df2ff', 34); ctx.sonido('habilidad'); },
+      id: 'rueda', nombre: 'Rueda', desc: 'Se hace bola y arrasa con todo', carga: 40,
+      usa(ctx) { ctx.impulsa({ clave: 'habilidad', seg: 1.3 + (ctx.st.habExtra || 0), vel: 1.8, rad: 1.6, fuerza: 40, fijo: null }); ctx.texto(ctx.J.x, ctx.J.y - 2, '¡Rueda!', '#8df2ff', 34); ctx.sonido('habilidad'); },
     },
     ganchos: {
+      alRomper(ctx, yo, c, r, id) {                   // el papel de Bolo: la piedra le da mineral
+        if (id !== 'roca' && id !== 'dura') return;
+        if ((yo.n = (yo.n || 0) + 1) % 22 === 0) ctx.mineral(1, c + 0.5, r, 'cantera');
+      },
       porPaso(ctx) {
         const J = ctx.J, cx = Math.cos(J.ang), sx = Math.sign(cx);
         if (Math.abs(cx) < 0.6) return;
@@ -37,9 +41,9 @@ export default [
     ],
   },
   {
-    id: 'hilda', nombre: 'Hilda', color: '#8d5ad6', pasivo: 'Cuelga de su hilo: sube deprisa y no cae al soltar',
-    mods(st, nivel) { st.cuelga = true; st.subir *= 1.6 + 0.04 * (nivel - 1); st.hilo *= 1.35 + 0.05 * (nivel - 1); },
-    desventaja: { texto: 'Boca pequeña', mods(st) { st.rad *= 0.85; } },
+    id: 'hilda', nombre: 'Hilda', color: '#8d5ad6', pasivo: 'Cuelga de su hilo y olfatea hallazgos raros',
+    mods(st, nivel) { st.cuelga = true; st.subir *= 1.6 + 0.04 * (nivel - 1); st.hilo *= 1.15 + 0.02 * (nivel - 1); st.raro += 1.5; },
+    desventaja: { texto: 'Boca pequeña y se cansa antes', mods(st) { st.rad *= 0.8; st.gastoMult *= 1.08; } },
     habilidad: {
       id: 'red', nombre: 'Red', desc: 'Recoge todas las gemas a la vista', carga: 55,
       usa(ctx) {
@@ -55,9 +59,9 @@ export default [
     ],
   },
   {
-    id: 'zumbo', nombre: 'Zumbo', color: '#ffc928', pasivo: 'En línea recta coge carrerilla',
-    mods(st, nivel) { st.recta = 1.35 + 0.035 * (nivel - 1); },
-    desventaja: { texto: 'Los golpes le duelen más', mods(st) { st.golpe *= 1.4; } },
+    id: 'zumbo', nombre: 'Zumbo', color: '#ffc928', pasivo: 'Explorador: carrerilla en línea recta y olfato para cofres',
+    mods(st, nivel) { st.recta = 1.35 + 0.035 * (nivel - 1); st.cofre += 0.35; },
+    desventaja: { texto: 'Los golpes le duelen más', mods(st) { st.golpe *= 1.2; } },
     habilidad: {
       id: 'enjambre', nombre: 'Enjambre', desc: 'Seis obreras excavan solas 5 s', carga: 55,
       usa(ctx, yo) { yo.t = 5 + (ctx.st.habExtra || 0); yo.y0 = ctx.J.y; yo.obreras = Array.from({ length: 6 }, () => ({ x: ctx.J.x, y: ctx.J.y })); ctx.texto(ctx.J.x, ctx.J.y - 2, '¡Enjambre!', '#fff06a', 34); ctx.sonido('habilidad'); ctx.emite('enjambre', yo.obreras); },
@@ -65,6 +69,8 @@ export default [
     ganchos: {
       porPaso(ctx, yo, dt) {
         const J = ctx.J;
+        // explorador: una vez por viaje olfatea un cofre enterrado
+        if (!yo.cofre && ctx.V.dur > 14) { const c = Math.max(1, Math.min(ctx.COLS - 2, Math.floor(J.x))), r = Math.floor(J.y + 7); if (['tierra', 'dura', 'vacio'].includes(ctx.leer(c, r))) { yo.cofre = true; ctx.pon(c, r, 'cofre_madera'); ctx.texto(J.x, J.y - 2, '¡huelo un cofre!', '#fff06a', 19); } }
         // carrerilla: rumbo estable durante medio segundo
         const giro = Math.abs(Math.atan2(Math.sin(J.ang - (yo.ang ?? J.ang)), Math.cos(J.ang - (yo.ang ?? J.ang))));
         yo.ang = J.ang; yo.recto = giro < dt * 0.9 ? (yo.recto || 0) + dt : 0;
@@ -82,7 +88,7 @@ export default [
     talentos: [
       { id: 'reina', nombre: 'Corte real', desc: 'El enjambre dura 2 s más', mods(st) { st.habExtra = 2; } },
       { id: 'flecha', nombre: 'Flecha', desc: 'La carrerilla es mucho mayor', mods(st) { st.recta += 0.25; } },
-      { id: 'pelaje', nombre: 'Pelaje', desc: 'Los golpes duelen como a todos', mods(st) { st.golpe /= 1.4; } },
+      { id: 'pelaje', nombre: 'Pelaje', desc: 'Los golpes duelen como a todos', mods(st) { st.golpe /= 1.2; } },
     ],
   },
 ];

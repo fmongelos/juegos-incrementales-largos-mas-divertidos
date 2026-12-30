@@ -13,25 +13,25 @@ export const MUTACIONES = [
   },
   { id: 'cola', nombre: 'Cola larga', desc: 'Subes y corres por tus túneles', color: '#8dffb0', mods(st) { st.subir *= 1.3; st.hilo *= 1.3; } },
   { id: 'brasa', nombre: 'Brasa', desc: 'El frenesí dura mucho más', color: '#ff8a3a', mods(st) { st.frenesi += 2; } },
-  { id: 'gula', nombre: 'Gula', desc: 'Las gemas gordas pagan más', color: '#ffe14d', mods(st) { st.gorda *= 1.3; } },
+  { id: 'gula', desde: 78, nombre: 'Gula', desc: 'Las gemas gordas pagan más', color: '#ffe14d', mods(st) { st.gorda *= 1.3; } },
   { id: 'cuernos', nombre: 'Cuernos', desc: 'Las rocas no te dañan y pagan', color: '#e0c9a0', mods(st) { st.cuernoRoca = true; } },
-  { id: 'linterna', nombre: 'Luciérnaga', desc: 'La energía que encuentras dura el doble', color: '#fff6a0', mods(st) { st.luz *= 2; } },
+  { id: 'linterna', desde: 68, nombre: 'Luciérnaga', desc: 'La energía que encuentras dura el doble', color: '#fff6a0', mods(st) { st.luz *= 2; } },
   { id: 'piel', nombre: 'Piel dura', desc: 'Los golpes quitan la mitad', color: '#a0b0d0', mods(st) { st.golpe *= 0.5; } },
   { id: 'manadita', si: (V) => V.aliados.length > 0, nombre: 'Voz de mando', desc: 'Tus aliados rinden el doble', color: '#ff9ad2', mods(st) { st.aliadoFuerza *= 2; st.aliadoVel *= 1.3; } },
   {
-    id: 'sifon', nombre: 'Sifón', desc: '+1 s cada 25 gemas', color: '#6ae0ff',
+    id: 'sifon', desde: 58, nombre: 'Sifón', desc: '+1 s cada 25 gemas', color: '#6ae0ff',
     ganchos: { alGema(ctx, yo) { if ((yo.n = (yo.n || 0) + 1) % 25 === 0) { ctx.energia(1); ctx.texto(ctx.J.x, ctx.J.y - 1.5, '+1 s', '#8dffb0', 19); } } },
   },
   {
-    id: 'muelle', nombre: 'Muelle', desc: 'Cada gema gorda te da un empujón', color: '#d6ff4a',
+    id: 'muelle', desde: 28, nombre: 'Muelle', desc: 'Cada gema gorda te da un empujón', color: '#d6ff4a',
     ganchos: { alGema(ctx, yo, c, r, base) { if (base > 1) ctx.impulsa({ seg: 0.5, vel: 1.7, rad: 0.3, fuerza: 4 }); } },
   },
   {
-    id: 'temblor', nombre: 'Temblor', desc: 'Cada golpe parte la piedra de alrededor', color: '#c08a5a',
+    id: 'temblor', desde: 38, nombre: 'Temblor', desc: 'Cada golpe parte la piedra de alrededor', color: '#c08a5a',
     ganchos: { alGolpe(ctx) { ctx.muerde(ctx.J.x, ctx.J.y + 1, 2.4, 9, 'lejos'); ctx.sacude(8); } },
   },
   {
-    id: 'guia', nombre: 'Bigotes', desc: 'Encuentras más cofres y rarezas', color: '#ffd0ea',
+    id: 'guia', desde: 48, nombre: 'Bigotes', desc: 'Encuentras más cofres y rarezas', color: '#ffd0ea',
     ganchos: { alElegir() {}, porPaso(ctx, yo, dt) { if ((yo.t = (yo.t ?? 6) - dt) > 0) return; yo.t = 9; const c = 2 + Math.floor(ctx.azar() * 11), r = Math.floor(ctx.J.y) + 8; if (ctx.leer(c, r) === 'tierra') ctx.pon(c, r, ctx.azar() < 0.2 ? 'raro' : 'gorda'); } },
   },
   {

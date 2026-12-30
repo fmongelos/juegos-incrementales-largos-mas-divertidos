@@ -15,9 +15,12 @@ export const boton = (contenido, onclick, clase = '') => el('button', { type: 'b
 // ---------- toques ----------
 // Tras cambiar de pantalla o abrir/cerrar una hoja, el segundo toque de un doble toque no cuenta.
 let libre = 0, tocado = 0;
-export function bloquea(ms = 350) { libre = performance.now() + ms; }
+export function bloquea(ms = 350) { libre = performance.now() + ms; tocado = performance.now(); }
 if (typeof addEventListener === 'function') {
   addEventListener('click', (e) => { if (performance.now() < libre) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);
+  // sin tocar, las animaciones CSS se paran (ver html.reposo en estilo.css)
+  setInterval(() => document.documentElement.classList.toggle('reposo', performance.now() - tocado > 4000), 1000);
+  addEventListener('pointerdown', () => document.documentElement.classList.remove('reposo'), true);
   for (const t of ['pointerdown', 'keydown']) addEventListener(t, () => { tocado = performance.now(); }, true);
 }
 
@@ -32,7 +35,7 @@ function pinta(c, t) {
 }
 function anima(ms) {
   reloj = requestAnimationFrame(anima);
-  if (ms - antes < (performance.now() - tocado > 4000 ? 82 : 40)) return; antes = ms;   // sin tocar, a 12 fps: menos batería
+  if (ms - antes < (performance.now() - tocado > 4000 ? 160 : 40)) return; antes = ms;   // sin tocar, a 6 fps: menos batería
   for (const c of vivos) {
     if (!c.isConnected) { if (c.visto) vivos.delete(c); continue; }
     c.visto = true;
@@ -111,7 +114,7 @@ export function marco(raiz, app, o) {
 }
 
 /** Hoja que sube desde abajo (detalle de algo). Devuelve cierra(). */
-export function hoja(raiz, contenido, acciones = []) {
+export function hoja(raiz, contenido, acciones = [], { sinX = false } = {}) {
   raiz.querySelector('.velo')?.remove();
   const vuelve = document.activeElement;
   const cierra = () => { velo.remove(); bloquea(); removeEventListener('keydown', tecla); if (vuelve?.isConnected) vuelve.focus(); };
@@ -121,7 +124,7 @@ export function hoja(raiz, contenido, acciones = []) {
   const velo = el('div', { class: 'velo', onclick: (e) => { if (e.target === velo) cierra(); } },
     el('div', { class: 'hoja', role: 'dialog' },
       el('div', { class: 'hojacuerpo' }, contenido),
-      el('div', { class: 'acciones' }, boton(ic('est_cerrar', 30, 'Cerrar'), cierra, 'cuadrado'), acciones)));
+      el('div', { class: 'acciones' }, sinX ? null : boton(ic('est_cerrar', 30, 'Cerrar'), cierra, 'cuadrado'), acciones)));
   raiz.append(velo);
   if (vuelve && vuelve !== document.body) velo.querySelector('button')?.focus();
   return cierra;

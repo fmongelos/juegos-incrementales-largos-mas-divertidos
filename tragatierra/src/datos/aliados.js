@@ -124,4 +124,30 @@ const mazo = {
   ],
 };
 
+// Hitos visibles: a nivel 3 y 7 cada aliado hace algo nuevo en la partida.
+const hito = (def, nivel, desc, cada, haz) => {
+  const antes = def.porPaso;
+  (def.hitos ||= []).push({ nivel, desc });
+  def.porPaso = (ctx, yo, dt, k) => {
+    antes(ctx, yo, dt, k);
+    const t = 'h' + nivel;
+    if (yo.nivel >= nivel && (yo[t] = (yo[t] ?? cada / 2) - dt) <= 0) { yo[t] = cada; if (haz(ctx, yo) !== false) ctx.cuenta('ayudas'); }
+  };
+};
+const avisa = (ctx, yo, s) => ctx.texto(yo.x, yo.y - 0.8, s, yo.def.color, 19);
+const abajo = (ctx, filas) => [Math.max(1, Math.min(ctx.COLS - 2, Math.floor(ctx.J.x))), Math.floor(ctx.J.y + filas)];
+const hueco = (ctx, c, r) => ['tierra', 'vacio', 'dura'].includes(ctx.leer(c, r));
+hito(excavadora, 3, 'Abre un pozo delante de ti', 9, (ctx, yo) => { const [c, r] = abajo(ctx, 3); ctx.muerde(c + 0.5, r + 1.5, 2.2, 9, 'lejos'); avisa(ctx, yo, '¡pozo!'); });
+hito(excavadora, 7, 'Deja una gema gorda a tu paso', 8, (ctx) => { const [c, r] = abajo(ctx, 5); if (!hueco(ctx, c, r)) return false; ctx.pon(c, r, 'gorda'); });
+hito(recolectora, 3, 'Imán breve para ti', 10, (ctx, yo) => { ctx.atrae(ctx.J.x, ctx.J.y, 4.5, 1); avisa(ctx, yo, '¡todo aquí!'); });
+hito(recolectora, 7, 'Trae los cofres cercanos', 12, (ctx) => { const q = ctx.busca(ctx.J.x, ctx.J.y + 3, 8, (d) => d.cofre); if (!q) return false; ctx.rompe(q.c, q.r); });
+hito(conchi, 3, 'Parte las rocas de encima', 4, (ctx, yo) => { const q = ctx.busca(ctx.J.x, ctx.J.y - 2, 3, (d) => d.roca); if (!q) return false; ctx.rompe(q.c, q.r, 'lejos'); avisa(ctx, yo, '¡crac!'); });
+hito(conchi, 7, 'Burbuja: bloquea un golpe de vez en cuando', 14, (ctx, yo) => { if (ctx.J.escudo >= 1) return false; ctx.J.escudo = 1; avisa(ctx, yo, '¡burbuja!'); });
+hito(olfa, 3, 'Desentierra mineral delante', 13, (ctx, yo) => { const [c, r] = abajo(ctx, 6); if (!hueco(ctx, c, r)) return false; ctx.pon(c, r, 'mineral'); avisa(ctx, yo, '¡aquí!'); });
+hito(olfa, 7, 'Encuentra un cofre enterrado', 30, (ctx, yo) => { const [c, r] = abajo(ctx, 8); if (yo.cofre || !hueco(ctx, c, r)) return false; yo.cofre = true; ctx.pon(c, r, 'cofre_madera'); avisa(ctx, yo, '¡un cofre!'); });
+hito(lumi, 3, 'Planta una luz delante', 12, (ctx, yo) => { const [c, r] = abajo(ctx, 5); if (!hueco(ctx, c, r)) return false; ctx.pon(c, r, 'luz'); avisa(ctx, yo, '¡luz!'); });
+hito(lumi, 7, 'Deslumbra a los enemigos cercanos', 10, (ctx, yo) => { let n = 0; for (const e of ctx.V.ents) if (e.tipo !== 'guardian' && Math.hypot(e.x - ctx.J.x, e.y - ctx.J.y) < 6) { e.vivo = false; n++; ctx.gana(8, e.x - 0.5, e.y, '#fff27a'); } if (!n) return false; avisa(ctx, yo, '¡destello!'); });
+hito(mazo, 3, 'Abre una columna en la piedra', 8, (ctx, yo) => { const [c, r] = abajo(ctx, 2); for (let y = 0; y < 5; y++) { const id = ctx.leer(c, r + y); if (id === 'dura' || id === 'roca') ctx.rompe(c, r + y, 'lejos'); } avisa(ctx, yo, '¡pum!'); });
+hito(mazo, 7, 'Convierte piedra en gemas', 11, (ctx, yo) => { const q = ctx.busca(ctx.J.x, ctx.J.y + 3, 5, (d) => d.dura); if (!q) return false; const { c, r } = q; for (let x = -1; x <= 1; x++) if (ctx.leer(c + x, r) === 'dura') ctx.pon(c + x, r, x ? 'gema' : 'gorda'); avisa(ctx, yo, '¡veta!'); });
+
 export default [excavadora, recolectora, conchi, olfa, lumi, mazo];

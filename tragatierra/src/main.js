@@ -160,7 +160,7 @@ function viajar(semilla, antes) {
   V.bus.on('fin', (r) => {
     const antes = abiertos(app);
     const informe = P.aplicaViaje(perfil, datos, r);
-    if (informe) informe.hondo = Math.round((r.bonoProf || 0) * (1 + 0.2 * (r.presion || 0)));
+    if (informe) informe.hondo = Math.round((r.bonoProf || 0) * (1 + (V.cfg.sellos || []).reduce((s, x) => s + (x.premio || 0), 0)) * (1 + 0.2 * (r.presion || 0)));
     if (informe) informe.abiertos = abiertos(app).filter((x) => !antes.includes(x));
     persiste(true); sonido.toca('fin');
     const este = V; hud.muestra(false);
@@ -217,11 +217,11 @@ function cuadro(ms) {
   if (!V) { resto = 0; return; }
   if (pausado || V.fase === 'mutacion') { resto = 0; if (quietos++ > 1) return; } else quietos = 0;
   let n = 0; while (resto >= PASO * 0.75 && n++ < 3) { if (!pausado) paso(); resto -= PASO; }
+  // bajar la resolución rehace los dibujos: se hace tapado por las cartas y a trocitos
+  if (V.fase === 'mutacion' && (aplicaCalidad(true) || render.templando)) quietos = 0;
   render.particulas.franja = hud.franja;
   render.dibuja(dedo);
   hud.actualiza(V);
-  // bajar la resolución rehace todos los dibujos: se hace con la partida parada (mutación) o en el viaje siguiente
-  if (V.fase === 'mutacion' && aplicaCalidad(true)) quietos = 0;   // se redibuja tapado por las cartas
   if (V.fase !== 'juego') { sumaDt = marcos = 0; return; }
   if ((chequeo += dt) > 4) { chequeo = 0; perfil.enCurso = V.resumen(); guardado.guarda(perfil); }
   sumaDt += dt;
@@ -264,7 +264,7 @@ function viajeCortado(r) {
     el('div', { class: 'totales' }, el('div', {}, ic('gema', 40), el('b', {}, '+' + r.gemas), el('small', {}, 'gemas')),
       r.mineral ? el('div', {}, ic(({ huerto: 'ambar', cristal: 'cuarzo', panal: 'cera' })[perfil.mundo] || 'ambar', 40), el('b', {}, '+' + r.mineral), el('small', {}, mineral?.nombre.toLowerCase() || 'mineral')) : null,
       el('div', {}, ic('mision_bajar', 40), el('b', {}, r.prof + ' m'), el('small', {}, 'hondo'))),
-  ], [PUESTO[r.sistema] ? boton('Ver ' + PUESTO[r.sistema][0], () => app.abrir(...PUESTO[r.sistema][1])) : null, boton('SEGUIR', () => cierra(), 'principal')].filter(Boolean));
+  ], [PUESTO[r.sistema] ? boton('Ver ' + PUESTO[r.sistema][0], () => app.abrir(...PUESTO[r.sistema][1])) : null, boton('SEGUIR', () => cierra(), 'principal')].filter(Boolean), { sinX: true });
 }
 async function arranca() {
   let relevo = null, cortado = null;

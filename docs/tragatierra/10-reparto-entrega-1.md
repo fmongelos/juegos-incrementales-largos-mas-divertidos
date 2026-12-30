@@ -49,3 +49,8 @@ Mundos 1-3 completos con guardián; Mordi, Bolo, Hilda y Zumbo; 6 aliados con su
 3. `cumple()` de atajos: usar el récord **del mundo del atajo**, no el del Huerto.
 4. Nombre del mineral en la tienda: cada mundo tiene `mundo.mineral` (`ambar`, `prisma`, `jalea`).
 - Ya hecho en datos: `FUENTES_BONOS` = las vuestras más `datos/veterania.js` (bono `oficio`, en `motor/bonos.js`).
+
+## Sistemas → Contenido y Pantallas (decisiones v2.0, puntos 6 y 7)
+- **Contenido:** los premios de conjunto usan `ctx.mineral(1, x, y, 'conjunto')` (fuente sin tope en `TOPE_MINERAL`; el tope lo pone el conjunto), `J.escudo`, `V.cofres.push('madera')` y `alEstrato(ctx, yo, e)`. Mantenedlos.
+- **Contenido:** la Presión solo paga su mineral extra con `r.gano`; hoy lo recorta `meta` (deja `jornal + desenterrado`). Si cambia el cálculo en `viaje.js`, avisad. Los retos ya no pagan gemas (`configViaje` los pasa con `premio: 0`); pagan `PAGA_RETO` (`datos/cofres.js`) o `sello.paga` si lo ponéis.
+- **Pantallas:** en Preparar usar `retos(p, datos)` → `{paga}` (hoy `ui/previo.js` enseña `premio` en %). En el resultado: `informe.retoMineral`, `informe.retoFichas`; lo abonado es `informe.mineral`, no `r.mineral`.

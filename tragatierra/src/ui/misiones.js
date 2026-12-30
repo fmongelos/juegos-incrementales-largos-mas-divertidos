@@ -1,3 +1,4 @@
+import { dibujoMision } from './proximo.js';
 // Misiones: tres fijadas arriba (se ven en el viaje), dificultad en colmillos y tres estrellas.
 import { ASPECTOS } from '../datos/aspectos.js';
 import { el, boton, marco, ic, hoja, barra } from './componentes.js';
@@ -22,9 +23,10 @@ export function premio(app, pr = {}, mundoId) {
   }));
 }
 
-export function monta(raiz, app) {
+export function monta(raiz, app, pide) {
   const p = app.perfil, datos = app.datos;
-  mundo ||= p.mundo;
+  const pedida = datos.MISIONES.find((m) => m.id === pide?.mision);
+  mundo = pedida?.mundo || mundo || p.mundo;
   const rehaz = () => monta(raiz, app);
   const estado = (m) => p.misiones[m.id]?.estrellas || [false, false, false];
   const fija = (id) => { app.cambia((q) => P.fijarMision(q, id)); app.suena('clic'); rehaz(); };
@@ -47,8 +49,8 @@ export function monta(raiz, app) {
 
   const tarjeta = (m, fijada) => {
     const a = avance(m);
-    return boton([ic(iconoMision(m), 44, TIPO[m.tipo]),
-      el('div', { class: 'datos' }, el('div', { class: 'fila-t' }, el('strong', { class: 'datos' }, m.nombre), estrellas(m)), a.s?.total ? barra(a.v, `${a.s.texto.split(' en ')[0]} · ${a.texto}`) : el('small', {}, a.i < 0 ? a.texto : a.s.texto),
+    return boton([dibujoMision(m, a.i, 76),
+      el('div', { class: 'datos' }, el('div', { class: 'fila-t' }, el('strong', { class: 'datos' }, m.nombre), estrellas(m)), el('small', {}, a.i < 0 ? a.texto : a.s.texto), a.s?.total ? barra(a.v, a.texto) : null,
         a.s ? premio(app, a.s.premio, m.mundo) : null),
     ], () => detalle(m), 'tarjeta ' + (fijada ? 'oro' : m.tipo === 'historia' ? 'madera' : ''));
   };
@@ -70,4 +72,5 @@ export function monta(raiz, app) {
       return el('button', { type: 'button', 'aria-selected': String(m.id === mundo), onclick: () => { if (!ab) return app.avisa('Cerrado: míralo en Planetas'); mundo = m.id; raiz.dataset.pantalla = ''; rehaz(); } }, ic(ab ? ({ huerto: 'ambar', cristal: 'cuarzo', panal: 'cera' })[m.id] : 'est_candado', 26), el('span', {}, (ARTE[m.id]?.nombre || m.id).replace(/^El | de Cristal$/g, '')));
     })),
   });
+  if (pedida) detalle(pedida);
 }

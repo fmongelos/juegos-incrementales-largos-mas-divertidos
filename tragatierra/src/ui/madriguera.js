@@ -10,6 +10,7 @@ import { sombraSuave } from '../arte/materiales.js';
 import { imagen, alCargar } from '../arte/imagenes.js';
 import * as P from '../meta/progreso.js';
 import { avisos } from './sistemas.js';
+import { cintaProximo } from './proximo.js';
 
 // cuevas de la pintura en fracciones de la imagen (x, y, ancho, alto)
 const SITIOS = {
@@ -33,7 +34,7 @@ export function monta(raiz, app) {
   const puedes = (tipos) => P.catalogo(p, datos).filter((a) => a.estado === 'comprable' && tipos.includes(a.tipo)).length;
   const extra = avisos(app);
   marco(raiz, app, { titulo: 'Madriguera', volver: false, clase: 'madriguera', cuerpo: [] });
-  const cuerpo = raiz.querySelector('.cuerpo'), W = cuerpo.clientWidth, H = cuerpo.clientHeight;
+  const cuerpo = raiz.querySelector('.cuerpo'), W = cuerpo.clientWidth, cinta = cintaProximo(raiz, app), H = cuerpo.clientHeight - (cinta ? 52 : 0);
 
   fondo = pic(W, H, (g) => {
     const img = imagen('madriguera');
@@ -81,6 +82,7 @@ export function monta(raiz, app) {
       icono(g, 'hallazgo', w * 0.36, h * 0.5, w * 0.3); icono(g, 'estrellaPremio', w * 0.66, h * 0.5 + Math.sin(t * 2) * 2, w * 0.28);
     }, extra.museo),
   ));
+  if (cinta) cuerpo.append(cinta);
   const acciones = raiz.querySelector('.acciones');
   const ajustes = boton(pic(32, 32, engranaje), () => app.abrir('ajustes'), 'cuadrado');
   ajustes.setAttribute('aria-label', 'Ajustes');

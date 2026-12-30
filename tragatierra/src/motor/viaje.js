@@ -12,10 +12,11 @@ export const TECHO_VALOR = 8;       // tope de las mejoras permanentes sobre lo 
 export const TECHO_ALIADOS = 0.2;  // parte máxima de lo comido que aportan los aliados
 const PAGA_SALTADO = 0.25, PAGA_QUIETO = 0.15;
 // El mineral se gana jugando: cada fuente tiene un tope por viaje. El jornal es solo el suelo para que nadie se atasque.
-export const JORNAL = { base: 1.5, hondo: 1.5 };
+export const JORNAL = { base: 1.6, hondo: 1.4 };
 export const TOPE_MINERAL = { suelto: 3, regla: 4, elite: 3, secreto: 2 };
 export const TIEMPO_REGLA = 22;
 export const RECORD_CADA = 40, RECORD_PAGA = 2;     // bajar por primera vez paga mineral   // mineral por viaje: fijo + por profundidad + lo desenterrado (con tope)
+export const VIAJE_VALE = 30;
 export const PAGA_METRO = 5;       // gemas por metro jugado (x valor del estrato): que llegar hondo pague aunque comas regular
 
 export const statsBase = () => ({
@@ -53,6 +54,7 @@ export function creaViaje(cfg) {
     for (const k in st) delete st[k];          // el contenido puede añadir campos propios
     Object.assign(st, statsBase());
     for (const p of permanentes) { p.def.mods?.(st, p.nivel, p.yo); p.def.desventaja?.mods?.(st, p.nivel, p.yo); }
+    cfg.evento?.mods?.(st);
     aplicaBonos(st, cfg.bonos);                 // conjuntos, museo, constelación...
     st.golpe *= 1 + 0.15 * P; st.gastoMult *= 1 + 0.08 * P;
     st.valorPermanente = st.valor = Math.min(cfg.techoValor || TECHO_VALOR, st.valor);
@@ -95,6 +97,7 @@ export function creaViaje(cfg) {
   for (const r of [].concat(mundo.regla || [], mundo.reglas || [])) conecta(r, { def: mundo });   // un mundo puede combinar varias
   if (per) conecta(per.ganchos, permanentes.find((p) => p.def === per).yo);
   for (const p of permanentes) if (p.def !== per) conecta(p.def.ganchos, p.yo);
+  if (cfg.evento) conecta(cfg.evento.ganchos, { def: cfg.evento });
   const misiones = V.misiones = (cfg.misiones || []).map((m) => ({ def: m.def, hechas: m.estrellas || [], total: m.total || {} }));
   for (const m of misiones) conecta(m.def.ganchos, m);
   function corre(nombre, a, b, c, d) { const l = G[nombre]; for (let i = 0; i < l.length; i++) l[i][0](ctx, l[i][1], a, b, c, d); }
@@ -311,6 +314,7 @@ export function creaViaje(cfg) {
     V.mueveDedo();
     if (V.fase === 'canon') { bus.emite('sonido', 'canon'); texto(COLS / 2, 8, '¡ATAJO!', '#fff', 34); }
     corre('alIniciar');
+    if (cfg.evento) { texto(COLS / 2, 5.5, '¡Hoy: ' + cfg.evento.nombre + '!', '#fff27a', 26); texto(COLS / 2, 7, cfg.evento.desc, '#ffffff', 19); }
     bus.emite('inicio');
   }
   V.elige = (k) => {
@@ -472,15 +476,18 @@ export function creaViaje(cfg) {
     for (let y = 0; y < prof; y += 5) metros += Math.min(5, prof - y) * (mundo.estratos[g.estratoDe(y)].val || 1) * (y < saltado ? PAGA_SALTADO : 1);
     const bonoProf = prof > 3 ? Math.round(metros * PAGA_METRO * st.valor * st.bono * activo) + 10 : 0;
     const jornal = prof > 15 ? Math.round(activo * Math.min(1, V.dur / 30) * (JORNAL.base + JORNAL.hondo * prof / g.fondo)) : 0;
-    const mineralTotal = Math.round(V.mineral * (1 + 0.15 * P)) + jornal;
+    // Jugar paga, abandonar no: a medias (al salir o si se corta) se cobra lo comido, medio mineral y nada de jornal;
+    // y el viaje solo «vale» (cofres, Oficio, puestos...) si acabó jugando o llevaba 30 s de excavación activa.
+    const entero = V.gano || (V.fase === 'fin' && !V.abandonado), vale = entero || V.tActivo >= VIAJE_VALE;
+    const mineralTotal = entero ? Math.round(V.mineral * (1 + 0.15 * P)) + jornal : Math.floor(V.mineral / 2);
     const premioSellos = (cfg.sellos || []).reduce((s, x) => s + (x.premio || 0), 0);
     return {
       mundo: mundo.id, presion: P, prof, gemas: Math.round((V.gan + bonoProf) * (1 + premioSellos) * (1 + 0.2 * P)), comido: V.comido, comidoAliado: V.comidoAliado, bonoProf,
-      mineral: mineralTotal, jornal, desenterrado: V.mineral, fuentes: { ...V.sacado }, dur: V.dur, gano: V.gano, guardianCaido: V.guardianCaido, hallazgos: V.hallazgos.slice(), huevos: V.huevos.slice(), cofres: V.cofres.slice(),
+      mineral: mineralTotal, jornal: entero ? jornal : 0, entero, vale, desenterrado: V.mineral, fuentes: { ...V.sacado }, dur: V.dur, gano: V.gano, guardianCaido: V.guardianCaido, hallazgos: V.hallazgos.slice(), huevos: V.huevos.slice(), cofres: V.cofres.slice(),
       cuenta: { ...V.cuenta, prof }, estrellas: V.estrellas.map((s) => s.slice()), valorPermanente: st.valorPermanente, semilla: cfg.semilla,
     };
   };
-  V.abandona = termina;
+  V.abandona = () => { if (V.fase !== 'fin') V.abandonado = V.fase !== 'gloria'; termina(); };
 
   let proxMision = 0, proxElite = inicio + 18 + azar() * 40, proxRecord = Math.max(inicio, cfg.recordPrevio || 0) + RECORD_CADA;
   V.paso = (dt = PASO) => {

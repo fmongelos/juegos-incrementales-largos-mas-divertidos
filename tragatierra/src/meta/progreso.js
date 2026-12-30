@@ -16,7 +16,7 @@ export const nuevoPerfil = () => ({
   ruleta: { giros: 0, sinEspecial: 0, compradas: 0, viajes: 0, ganados: [], mutacion: null, mineral: 0 },
   mascota: null, aspectos: { tenidos: [], puestos: {} }, bazar: { ronda: 0, comprado: [] }, museo: [], totales: {},
   personajes: { mordi: { nivel: 1, talentos: [] } }, personaje: 'mordi',
-  aliados: {}, equipo: [], huevos: [{ id: 'miga', desde: 16, viaje: 3 }],   // primer aliado asegurado en el tercer viaje
+  aliados: {}, equipo: [], fragua: {}, huevos: [{ id: 'miga', desde: 16, viaje: 3 }],   // primer aliado asegurado en el tercer viaje
   misiones: {}, fijadas: [], mundos: {}, mundo: 'huerto', atajos: {}, atajoActivo: true, album: [], logros: [], sellos: [],
   ajustes: { mudo: false, relativo: false }, presion: {}, enCurso: null, cola: [],   // cola: sistemas listos que aún no se han presentado
 });
@@ -110,6 +110,35 @@ export const alternarSello = (p, datos, id) => accion((q) => {
   return si({ activo });
 })(p);
 
+// El día especial del viaje: el recién abierto toca seguro (dos viajes); luego, uno de cada tres.
+export function eventoDe(p, datos, semilla = p.viajes * 7919) {
+  const abiertos = (datos.EVENTOS || []).filter((e) => e.desde <= p.viajes), ultimo = abiertos.at(-1);
+  if (!ultimo) return null;
+  if (p.viajes - ultimo.desde < 2) return ultimo;
+  const k = (p.viajes * 2654435761 + (semilla >>> 3)) >>> 0;
+  return k % 3 ? null : abiertos[(k >>> 8) % abiertos.length];
+}
+
+// ---------- Fragua de gemas: el sumidero sin fin ----------
+// Cambia gemas por mineral de cualquier mundo abierto, o por maestría (una ficha). Cada vez cuesta más.
+export const FRAGUA = { mineral: { base: 3000, g: 1.13, da: 4 }, maestria: { base: 25000, g: 1.2, da: 1 } };
+export function fragua(p, datos) {
+  const oferta = (id, nombre, tipo, abierto) => {
+    const f = FRAGUA[tipo], veces = p.fragua[id] || 0, coste = Math.round((f.base * f.g ** veces) / 5) * 5;
+    return { id, nombre, tipo, da: f.da, veces, coste, abierto, alcanza: abierto && p.gemas >= coste };
+  };
+  return [...datos.MUNDOS.map((m) => oferta(m.mineral.id, m.mineral.nombre, 'mineral', !m.requiere || !!p.mundos[m.requiere.corazon]?.corazon)), oferta('maestria', 'Maestría', 'maestria', true)];
+}
+export const forjar = (p, datos, id) => accion((q) => {
+  const o = fragua(q, datos).find((x) => x.id === id);
+  if (!o) return no('La Fragua no hace eso');
+  if (!o.abierto) return no('Despierta antes el mundo anterior');
+  if (q.gemas < o.coste) return no('Te faltan gemas');
+  q.gemas -= o.coste; q.fragua[id] = o.veces + 1;
+  if (o.tipo === 'mineral') q.minerales[id] = (q.minerales[id] || 0) + o.da; else q.fichas += o.da;
+  return si({ coste: o.coste, da: o.da });
+})(p);
+
 // Todo lo que necesita creaViaje.
 export function configViaje(p, datos, opciones = {}) {
   const mundo = mundoDe(datos, opciones.mundo || p.mundo) || datos.MUNDOS[0];
@@ -127,7 +156,8 @@ export function configViaje(p, datos, opciones = {}) {
     piezas: extrasViaje(p, datos),
     mascota: p.mascota, viajeMundo: p.mundos[mundo.id]?.viajes || 0, record: p.mundos[mundo.id]?.record || 0, recordPrevio: p.mundos[mundo.id]?.record || 0, presion: p.mundos[mundo.id]?.corazon ? opciones.presion ?? presionDe(p, mundo.id) : 0,
     bonos: bonosDe(p, datos),
-    mutaciones: datos.MUTACIONES.filter((m) => m.id !== p.ruleta.mutacion), evoluciones: datos.EVOLUCIONES,
+    mutaciones: datos.MUTACIONES.filter((m) => m.id !== p.ruleta.mutacion && (m.desde || 0) <= p.viajes), evoluciones: datos.EVOLUCIONES,
+    evento: eventoDe(p, datos, opciones.semilla),
     misiones: datos.MISIONES.filter((m) => m.mundo === mundo.id).map((m) => {
       const r = p.misiones[m.id];
       return { def: m, estrellas: r ? r.estrellas.slice() : [false, false, false], total: r ? { ...r.total } : {} };
@@ -163,13 +193,19 @@ export function aplicaViaje(p, datos, r) {
   const informe = { gemas: r.gemas, mineral: r.mineral, prof: r.prof, record: r.prof > rm.record, antes: rm.record, gano: r.gano, estrellas: [], nuevos: [] };
   const antes = cumplidos(p);
   const primerGuardian = r.guardianCaido && !rm.guardian, yaDespierto = rm.corazon, secretosAntes = p.album.length;
-  p.viajes++; rm.viajes++; p.gemas += r.gemas; p.ganado += r.gemas;
-  liquidaRiesgo(p, datos, r, rm, informe);
+  // un viaje abandonado antes de tiempo se cobra, pero no cuenta: ni cofres, ni Oficio, ni puestos, ni mascotas
+  const vale = r.vale !== false;
+  p.gemas += r.gemas; p.ganado += r.gemas;
+  if (vale) { p.viajes++; rm.viajes++; liquidaRiesgo(p, datos, r, rm, informe); }
+  else { informe.noCuenta = true; informe.cofres = []; }
   p.minerales[mundo.mineral.id] = (p.minerales[mundo.mineral.id] || 0) + informe.mineral;
+  // los mundos viejos siguen vivos: cavar en uno nuevo suelta también mineral del anterior
+  const k = datos.MUNDOS.indexOf(mundo);
+  if (k > 0 && informe.mineral >= 4) { const viejo = datos.MUNDOS[k - 1].mineral.id, n = Math.floor(informe.mineral / 4); p.minerales[viejo] = (p.minerales[viejo] || 0) + n; informe.antiguo = { id: viejo, n }; }
   rm.record = Math.max(rm.record, r.prof);
   if (r.gano) rm.corazon = true;
     for (const h of r.hallazgos) if (!p.album.includes(h)) p.album.push(h);
-  despuesDelViaje(p, datos, r, rm, informe, { primerGuardian, yaDespierto }, p.album.length - secretosAntes);
+  if (vale) despuesDelViaje(p, datos, r, rm, informe, { primerGuardian, yaDespierto }, p.album.length - secretosAntes);
   // huevo con viaje fijado: si ese viaje acaba sin cogerlo, nace igual
   const debidos = p.huevos.filter((h) => h.viaje && p.viajes >= h.viaje).map((h) => h.id);
   for (const id of new Set([...r.huevos, ...debidos])) {
@@ -191,11 +227,11 @@ export function aplicaViaje(p, datos, r) {
     for (const k of new Set(m.estrellas.filter((s) => s.total).map((s) => s.cuenta))) reg.total[k] = (reg.total[k] || 0) + (r.cuenta[k] || 0);
   }
   // primera compra asegurada tras el primer viaje
-  if (p.viajes === 1) {
+  if (vale && p.viajes === 1) {
     const min = Math.min(...catalogo(p, datos).filter((a) => a.estado !== 'max' && !a.condicion && Object.keys(a.coste).length === 1).map((a) => a.coste.gemas));
     if (p.gemas < min) { informe.regalo = min - p.gemas; p.ganado += informe.regalo; p.gemas = min; }
   }
-  presenta(p, antes, informe);
+  if (vale) presenta(p, antes, informe);
   return informe;
 }
 

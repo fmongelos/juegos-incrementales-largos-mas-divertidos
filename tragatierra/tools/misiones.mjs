@@ -10,7 +10,7 @@ const lista = datos.MISIONES.filter((m) => m.mundo === mundo);
 const hechas = new Set();
 let viajes = 0, seg = 0;
 function viaje(nivel, como = {}) {
-  const p = nuevoPerfil(); p.huevos = [];
+  const p = nuevoPerfil(); p.huevos = []; p.viajes = 100;
   p.aliados = { miga: { nivel: 3, formas: {} }, pelusa: { nivel: 3, formas: {} } };
   p.equipo = ['miga', 'pelusa'].slice(0, como.aliados ?? 2);
   for (const n of datos.ARBOL) { const k = orden.indexOf(n.mundo || 'huerto'); if (k <= a) p.arbol[n.id] = Math.min(n.max, k < a ? 3 : nivel); }

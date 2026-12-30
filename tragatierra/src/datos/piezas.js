@@ -28,7 +28,7 @@ const TABLA = {
       yo.antes = hueco;
     })),
     p('Hocico', 'Marca las cuevas cercanas', 'Las luces dan algo menos de energía', M((st) => { st.luz *= 0.9; }), senal(1.5, 6, (c) => c.id === 'vacio', '○', '#ffd0a0')),
-    p('Montículo', 'Suelta y toca: das un salto corto', 'Cada salto gasta energía', null, paso((ctx, yo, dt) => { if (dobleToque(ctx, yo, dt) && ctx.J.e > 2) { ctx.J.e -= 0.25; libre(ctx, Math.cos(ctx.J.ang) * 0.8 * k(yo), Math.sin(ctx.J.ang) * 0.8 * k(yo)); ctx.chispas(ctx.J.x, ctx.J.y, '#ff9a6a', 8, 7); } })),
+    p('Montículo', 'Suelta y toca: das un salto corto', 'Cada salto gasta energía', null, paso((ctx, yo, dt) => { if (dobleToque(ctx, yo, dt) && ctx.J.e > 2) { libre(ctx, Math.cos(ctx.J.ang) * 0.8 * k(yo), Math.sin(ctx.J.ang) * 0.8 * k(yo)); ctx.chispas(ctx.J.x, ctx.J.y, '#ff9a6a', 8, 7); } })),
   ],
   raiz: [
     p('Zarzas', 'Tu estela atrapa a los enemigos', 'Boca más estrecha', M((st) => { st.rad *= 0.99; }), paso((ctx, yo, dt) => {
@@ -38,10 +38,10 @@ const TABLA = {
       if (quietoDedo(ctx, yo, dt) > 1 / k(yo) && ctx.J.escudo < 1 && ctx.busca(ctx.J.x, ctx.J.y, 2, (c) => c.id === 'raiz')) { ctx.J.escudo = 1; ctx.texto(ctx.J.x, ctx.J.y - 1.5, 'corteza', '#8ae83f', 19); }
     })),
     p('Brote', 'Señala la raíz más cercana', 'La racha dura algo menos', M((st) => { st.combo *= 0.97; }), senal(2, 9, (c) => c.id === 'raiz', '↟', '#8ae83f')),
-    p('Semilla', 'Una vez por viaje plantas un punto de regreso: al quedarte sin fuerzas vuelves a él con un último aliento', 'Empiezas con menos energía', M((st) => { st.energia = Math.round(st.energia * 0.97); }), paso((ctx, yo) => {
+    p('Semilla', 'Una vez por viaje, al quedarte sin fuerzas, la semilla brota y te da un último aliento', 'Empiezas con menos energía', M((st) => { st.energia = Math.round(st.energia * 0.97); }), paso((ctx, yo) => {
       const J = ctx.J;
-      if (!yo.x && ctx.V.dur > 8) { yo.x = J.x; yo.y = J.y; ctx.texto(J.x, J.y - 1.5, 'semilla plantada', '#8ae83f', 19); }
-      if (yo.x && !yo.usada && J.e < 1.5) { yo.usada = true; J.x = yo.x; J.y = yo.y; J.e = Math.min(J.emax, 2 * k(yo)); J.inv = 1; ctx.texto(J.x, J.y - 1.5, '¡brota!', '#8ae83f', 26); }
+      if (!yo.x && ctx.V.dur > 8) { yo.x = 1; ctx.texto(J.x, J.y - 1.5, 'semilla plantada', '#8ae83f', 19); }
+      if (yo.x && !yo.usada && J.e < 1.5) { yo.usada = true; J.e = Math.min(J.emax, 2 * k(yo)); J.inv = 1; ctx.texto(J.x, J.y - 1.5, '¡brota!', '#8ae83f', 26); }
     })),
   ],
   hojalatero: [
@@ -77,7 +77,7 @@ const TABLA = {
     p('Dado de barro', 'Las mutaciones llegan antes', 'Se ofrece una opción menos', M((st, f) => { st.mutaMeta *= 1 - 0.01 * f; st.opciones -= 1; })),
   ],
   madriguero: [
-    p('Dientes de leche', 'Muerde la tierra blanda más deprisa', 'La piedra te cuesta más', M((st, f) => { st.fuerza *= 1 + 0.05 * f; st.roca /= 1 + 0.1 * f; st.dura /= 1 + 0.1 * f; })),
+    p('Dientes de leche', 'Muerde la tierra blanda más deprisa', 'La piedra te cuesta más', M((st, f) => { st.fuerza *= 1 + 0.05 * f; st.roca /= 1 + 0.02 * f; st.dura /= 1 + 0.02 * f; })),
     p('Babero grueso', 'El primer golpe del viaje no hace daño', 'Giras algo más lento', M((st) => { st.escudo += 1; st.giro *= 0.93; })),
     p('Farolillo de cuna', 'Cada estrato nuevo te devuelve energía', 'La barra empieza algo más corta', M((st) => { st.energia = Math.round(st.energia * 0.97); }), { alEstrato(ctx, yo) { ctx.energia(0.8 * k(yo)); } }),
     p('Botón de abrigo', 'Cuando te queda poca energía, avisa y gastas menos', 'La barra es algo menor', M((st) => { st.energia = Math.round(st.energia * 0.95); }), paso((ctx, yo, dt) => {
@@ -85,7 +85,7 @@ const TABLA = {
     })),
   ],
   cazador: [
-    p('Cepo romo', 'Cazar un topo te devuelve energía', 'Boca algo estrecha', M((st) => { st.rad *= 0.98; }), paso((ctx, yo) => { const n = ctx.V.cuenta.topos; if (n > (yo.n || 0)) { yo.n = n; ctx.energia(2 * k(yo)); } })),
+    p('Cepo romo', 'Cazar un topo te devuelve energía', 'Boca algo estrecha', M((st) => { st.rad *= 0.98; }), paso((ctx, yo) => { const n = ctx.V.cuenta.topos; if (n > (yo.n || 0)) { yo.n = n; ctx.energia(0.3 * k(yo)); } })),
     p('Zurrón cosido', 'Los topos roban mucho menos', 'Vas algo más lento', M((st) => { st.vel *= 0.99; }), paso((ctx, yo) => { for (const e of ctx.V.ents) if (e.tipo === 'topo' && e.botin > 1 + (2 - k(yo))) e.botin = 1; })),
     p('Ojo de cerradura', 'Marca dónde están los topos', 'Las luces dan algo menos de energía', M((st) => { st.luz *= 0.98; }), paso((ctx, yo, dt) => {
       if ((yo.t = (yo.t || 0) - dt) > 0) return;

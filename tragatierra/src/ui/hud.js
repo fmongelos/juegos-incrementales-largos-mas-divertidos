@@ -4,7 +4,9 @@ import { fmt } from '../meta/numeros.js';
 import { iconoMutacion } from './mutacion.js';
 import { retrato } from '../arte/personajes.js';
 import { corazon } from '../arte/criaturas-mundo.js';
-import { tarjetaGuardian } from '../arte/escenas.js';
+import { guardian } from '../arte/criaturas-mundo.js';
+import { imagen } from '../arte/imagenes.js';
+import { halo } from '../arte/materiales.js';
 
 const ICONO_CUENTA = { prof: 'mision_bajar', topos: 'mision_cazar', aplastados: 'mision_romper', rocas: 'mision_romper', combo: 'mision_racha', cofres: 'mision_cofre', huevos: 'mision_huevo', guardian: 'mision_guardian', corazon: 'mision_guardian', gemas: 'gema', ambar: 'ambar', raros: 'hallazgo', energia: 'energia', mutaciones: 'mandibula', habilidades: 'rayo', golpes: 'est_escudo' };
 export const iconoMision = (m) => m.icono || ICONO_CUENTA[m.estrellas[0]?.cuenta] || 'mision_escoltar';
@@ -66,11 +68,21 @@ export function creaHud(raiz, app) {
 
   return api = {
     franja: 156,
-    // cartel pintado del guardián: un segundo, sin tapar el dedo
+    // el guardián irrumpe pintado, sin caja: poco más de un segundo y sin tapar el dedo
     llega(V) {
-      const w = Math.round(Math.min(230, innerWidth - 90, innerHeight * 0.3)), h = Math.round(w * 0.78), t0 = performance.now();
-      cartel.replaceChildren(pic(w, h, (g) => tarjetaGuardian(g, mundoId, 3, 3, w - 6, h - 6, (performance.now() - t0) / 1000, { nombre: V.mundo.guardian.nombre }), { vivo: true }));
-      cartel.hidden = false; clearTimeout(tCartel); tCartel = setTimeout(() => { cartel.hidden = true; cartel.replaceChildren(); }, 1200);
+      const w = Math.round(Math.min(340, innerWidth - 24, innerHeight * 0.46)), h = Math.round(w * 0.9), t0 = performance.now();
+      const id = { cristal: 'arte_golem', panal: 'arte_reina' }[mundoId], nombreG = V.mundo.guardian.nombre;
+      cartel.replaceChildren(pic(w, h, (g) => {
+        const t = (performance.now() - t0) / 1000, k = Math.min(1, t / 0.35), e = 1 + 2.2 * (k - 1) ** 3 + 1.2 * (k - 1) ** 2, img = id && imagen(id);
+        g.save(); g.translate(w / 2, h * 0.44); g.scale(e, e);
+        halo(g, 0, 0, w * 0.52, '#ff7a3a', 0.75);
+        if (img) { const s = Math.min((w * 0.92) / img.width, (h * 0.84) / img.height); g.drawImage(img, -img.width * s / 2, -img.height * s / 2, img.width * s, img.height * s); }
+        else guardian(g, 0, 0, w * 0.6, t, { mundo: mundoId });
+        g.restore();
+        g.font = `400 ${Math.round(w * 0.12)}px 'Dela Gothic One',system-ui,sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineWidth = 9; g.strokeStyle = '#1d0926';
+        g.strokeText(nombreG, w / 2, h * 0.9, w - 16); g.fillStyle = '#ffe14d'; g.fillText(nombreG, w / 2, h * 0.9, w - 16);
+      }, { vivo: true }));
+      cartel.hidden = false; clearTimeout(tCartel); tCartel = setTimeout(() => { cartel.hidden = true; cartel.replaceChildren(); }, 1300);
     },
     muestra(si, V) { raizHud.hidden = !si; if (si && V) { monta(V); this.actualiza(V); mideFranja(); } },
     actualiza(V) {

@@ -11,6 +11,8 @@ import { aliado } from '../arte/aliados.js';
 import { mascota } from '../arte/mascotas.js';
 import { MASCOTAS } from '../datos/mascotas.js';
 import { ASPECTOS } from '../datos/aspectos.js';
+import { tendero, IDS_TENDEROS } from '../arte/tenderos.js';
+import { tarjetasProximo } from './proximo.js';
 import * as P from '../meta/progreso.js';
 import { cofresPendientes, piezas } from '../meta/botin.js';
 
@@ -18,11 +20,14 @@ export function monta(raiz, app, i) {
   if (!i) return app.abrir('madriguera');
   const p = app.perfil, datos = app.datos, mundo = app.mundo();
   const t0 = performance.now(), sube = (n, dur = 900) => Math.round(n * Math.min(1, (performance.now() - t0) / dur) ** 0.6);
-  const titulo = i.gano ? '¡Corazón despierto!' : i.record ? '¡Nuevo récord!' : 'Sin energía';
+  // el récord solo se celebra si es de verdad: un 10 % más hondo o una capa nueva
+  const capa = (m) => mundo.estratos.filter((e) => e.d <= m).length;
+  const gesta = i.record && i.antes > 0 && (i.prof >= i.antes * 1.1 || capa(i.prof) > capa(i.antes));
+  const titulo = i.gano ? '¡Corazón despierto!' : gesta ? '¡Nuevo récord!' : '¡Buen viaje!';
   const escena = pic(Math.min(360, innerWidth - 24), innerHeight < 640 ? 110 : 170, (g, w, h, t) => {
     if (i.gano) planeta(g, w * 0.76, h * 0.5, h * 0.3, t, mundo.id, { despierto: true });
     retratoEquipado(g, i.gano ? w * 0.34 : w / 2, h * 0.52, h * 0.82, t, { id: p.personaje, equipo: equipoPuesto(app), estado: 'feliz' });
-    if (i.gano || i.record) for (let k = 0; k < 24; k++) { const u = (t * 0.4 + k * 0.137) % 1; icono(g, 'gema', (k * 47 % 100) / 100 * w + Math.sin(t * 2 + k) * 8, u * h, 8 + (k % 3) * 3); }
+    if (i.gano || gesta) for (let k = 0; k < 24; k++) { const u = (t * 0.4 + k * 0.137) % 1; icono(g, 'gema', (k * 47 % 100) / 100 * w + Math.sin(t * 2 + k) * 8, u * h, 8 + (k % 3) * 3); }
   }, { vivo: true });
   const gem = el('b', {}, '0'), min = el('b', {}, '0');
   const cuenta = () => { if (!gem.isConnected) return; gem.textContent = sube(i.gemas); min.textContent = sube(i.mineral); if (performance.now() - t0 < 950) requestAnimationFrame(cuenta); else { gem.textContent = i.gemas; min.textContent = i.mineral; } };
@@ -39,7 +44,9 @@ export function monta(raiz, app, i) {
   if (puede) cuerpo.push(boton([ic('rama_boca', 40), el('div', { class: 'datos' }, el('strong', {}, mejoras.texto))], () => app.abrir('mejoras'), 'tarjeta gema'));
   if (cofres) cuerpo.push(boton([ic('mision_cofre', 44), el('div', { class: 'datos' }, el('strong', {}, cofres === 1 ? 'Abrir tu cofre' : `Abrir ${cofres} cofres`))], () => app.abrir('cofre'), 'tarjeta arena'));
   if (i.estrellas.length) cuerpo.push(el('div', { class: 'tarjeta oro columna-t' }, i.estrellas.map((s) => el('div', { class: 'logro' }, ic('estrellaPremio', 34), el('div', { class: 'datos' }, el('strong', {}, s.nombre), el('small', {}, s.texto)), premio(app, s.premio, mundo.id)))));
-  if (!cofres && !puede) cuerpo.push(...[bajada(app) || siguienteMeta(app)].filter(Boolean));
+  // cada pocos viajes, en lugar de la meta suelta, lo que está a punto de salir
+  if (p.viajes % 4 === 0) cuerpo.push(...tarjetasProximo(app));
+  else if (!cofres && !puede) cuerpo.push(...[bajada(app) || siguienteMeta(app)].filter(Boolean));
   else cuerpo.push(...[siguienteMeta(app) || conjuntoCasi(app)].filter(Boolean));
   marco(raiz, app, { titulo, escena, cuerpo, clase: 'f-cueva' });
   raiz.querySelector('.principal .rotulo').textContent = 'OTRA VEZ';
@@ -56,7 +63,7 @@ function estrenos(raiz, app, i) {
   const datos = app.datos, busca = (l, id) => l.find((x) => x.id === id)?.nombre;
   const cola = [];
   // un solo puesto nuevo por viaje (los demás esperan su turno) y va el primero
-  if (PUESTO[i.sistema]) cola.push(['Se ha abierto', PUESTO[i.sistema][0], ic('est_hecho', 100), PUESTO[i.sistema][1]]);
+  if (PUESTO[i.sistema]) cola.push(['Se ha abierto', PUESTO[i.sistema][0], IDS_TENDEROS.includes(i.sistema) ? pic(150, 130, (g, w, h, t) => tendero(g, 75, 72, 120, t, { id: i.sistema }), { vivo: true }) : ic('ficha', 100), PUESTO[i.sistema][1]]);
   for (const n of i.nuevos) {
     if (n.tipo === 'aliado') cola.push(['Nuevo aliado', busca(datos.ALIADOS, n.id), pic(120, 120, (g, w, h, t) => aliado(g, 60, 64, 100, t, { id: n.id, ang: Math.PI / 2, estado: 'feliz' }), { vivo: true }), ['equipo', { pestana: 'aliados' }]]);
     else if (n.tipo === 'personaje') cola.push(['Nuevo personaje', busca(datos.PERSONAJES, n.id), pic(120, 120, (g) => retrato(g, 60, 64, 110, 1, { id: n.id })), ['equipo', { pestana: 'personajes' }]]);
@@ -74,7 +81,7 @@ function estrenos(raiz, app, i) {
     if (!x) return;
     const [antes, nombre, dibujo, destino] = x;
     const cierra = hoja(raiz, [dibujo, el('small', {}, '¡' + antes + '!'), el('h2', {}, nombre || '')],
-      [boton('SEGUIR', () => { cierra(); sigue(); }, ''), boton('VER', () => app.abrir(...destino), 'principal')]);
+      [boton('SEGUIR', () => { cierra(); sigue(); }, ''), boton('VER', () => app.abrir(...destino), 'principal')], { sinX: true });
   };
   sigue();
 }

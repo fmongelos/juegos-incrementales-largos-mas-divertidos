@@ -60,8 +60,9 @@ export function creaTerreno(fija, adorna) {
       for (let n = n0; n <= n1; n++) {
         if (trozos[n % N].n === n && trozos[n % N].hechas >= TIRAS) continue;
         g.drawImage(trozo(n, 1).c, 0, 0, 1, 1, 0, 0, 1, 1);   // usarlo obliga a rasterizarlo ya, no al aparecer
-        return;
+        return true;
       }
+      return false;
     },
     dibuja(g, camY, yc, H) {
       // lo mordido se repinta a 25 Hz: repintar en cada fotograma obliga a copiar el trozo entero
