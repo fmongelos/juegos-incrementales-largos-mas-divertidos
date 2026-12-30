@@ -30,3 +30,6 @@ Dejar aquí qué se hizo, qué se midió, qué falla y qué sigue. Resumen breve
 - Pendiente antes del loop 1: equilibrio de Contenido (cambia el motor), prueba 49 (el conjunto Granjero resta un 7,2 %), personaje más grande en partida, Plaza menos apretada, medir trabajo por fotograma.
 - 0.2.1 en el enlace: corrige un fallo GRAVE de guardado (la semilla de botín llega a 2^32 y se validaba hasta 1e9: tras el primer cofre, el 77 % de las partidas se apartaba como ilegible al volver). Recupera las apartadas. Pruebas en `tests/rescate.test.mjs`. No se había detectado porque ninguna prueba recargaba después de abrir un cofre: regla nueva, toda prueba de guardado recorre un perfil con TODOS los sistemas usados.
 - 0.3 en el enlace: personajes pintados, correcciones de errores-movil, novato-ux, tres-jugadores y parte de visual-ambiente. Economía v2.0 aún no incluida.
+- 07:00 UTC: límite de uso; se cortaron los 5 revisores del loop 2, Contenido y Sistemas, sin informes escritos. Se retoma a las 14:40 UTC.
+- Llegan 15 ilustraciones: A5-A7, B1, B3-B5, C1-C4, D1-D4. Faltan B2 (La Fragua), E1 y E2 (aliados) y E3 (tenderos).
+- Decisión: Mordi conserva el diseño de portada, icono y D4 (coinciden entre sí); el de C3 (con bombillas y brazos) no se usa para jugar. Los otros siete salen de C3 y C4; los guardianes, de C1 y C2.
