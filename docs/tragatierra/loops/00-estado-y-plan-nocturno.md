@@ -19,3 +19,10 @@ Mundos 1-3 en 4-5 h para un jugador normal; torpe como mucho 2,2 veces el bueno;
 
 ## Al terminar o al quedarse sin margen
 Dejar aquí qué se hizo, qué se midió, qué falla y qué sigue. Resumen breve y sincero para el usuario, con el enlace.
+
+## Registro de la noche (30 dic, 02:05 Asunción)
+- Adelanto 0.1 creado en un enlace privado nuevo: https://claude.ai/artifact/9BdQqicG6RnFpK1UvPRR7y (slug 4244fc6f-85ea-47d6-95a9-96f99cc24af4). Actualizar siempre ese mismo; las partidas deben seguir cargando.
+- Prioridad nueva del usuario: personajes iguales a las ilustraciones (decisiones v1.9). Encargado: Arte.
+- Contenido, Sistemas, Arte y Pantallas reanudados tras el corte por límite de uso.
+- Ilustraciones recibidas: A1 a A4. Pendientes: A5 a D4, las trae el usuario por la mañana.
+- Después: unir, medir y empezar el loop 1 con probadores nuevos.
