@@ -1,4 +1,5 @@
 // Los 8 personajes. Vista de juego (cenital, mirando a `ang`), retrato de frente y silueta bloqueada.
+import { imagen, cabe } from './imagenes.js';
 import { TAU, TINTA, mezcla, alfa, sombra, luz, pieza, destello, disco, linea, sombraSuave, halo, sprite, estampa, pCirculo, pElipse, pPoli, pBlando, simetrico, girado, estrella } from './materiales.js';
 
 const PASOS = 32; // ángulos cacheados
@@ -580,20 +581,62 @@ export function retrato(g, x, y, tam, t, o = NADA) {
   pintaRetrato(g, id, t, o);
   g.restore();
 }
-/** Silueta de personaje bloqueado: forma reconocible, borde de su color y dos ojos que asoman. */
+// Siluetas propias (caja 100x100): cada una exagera el rasgo que la delata, legible a 64 px.
+const oval = (q, x, y, rx, ry, a = 0) => { q.beginPath(); q.ellipse(x, y, rx, ry, a, 0, TAU); q.fill(); };
+const hueco = (q, pinta) => { q.save(); q.globalCompositeOperation = 'destination-out'; pinta(); q.restore(); };
+const trazoS = (q, pts, a) => { q.lineWidth = a; q.beginPath(); q.moveTo(pts[0], pts[1]); for (let i = 2; i < pts.length; i += 2) q.lineTo(pts[i], pts[i + 1]); q.stroke(); };
+const lados = (f) => { f(-1); f(1); };
+const SILUETAS = {
+  mordi: { ojos: [[4, -16], [22, -10]], pinta(q) { // boca abierta en cuña y cola de bolitas
+    oval(q, 12, -4, 30, 30); for (const [x, y, r] of [[-17, 12, 15], [-31, 26, 11], [-40, 39, 7]]) oval(q, x, y, r, r);
+    for (const [x, y] of [[-12, -38], [20, -44]]) { trazoS(q, [6, -28, x, y], 4); oval(q, x, y, 7, 7); }
+    hueco(q, () => { q.beginPath(); q.moveTo(8, 4); q.lineTo(50, -6); q.lineTo(48, 30); q.closePath(); q.fill(); });
+    for (const [x, y, d] of [[24, 2, 1], [34, -1, 1], [24, 12, -1], [33, 19, -1]]) { q.beginPath(); q.moveTo(x - 4, y); q.lineTo(x + 5, y - 1); q.lineTo(x + 1, y + 9 * d); q.closePath(); q.fill(); } } },
+  bolo: { ojos: [[-9, 14], [9, 14]], pinta(q) { // cúpula baja y cuerno en Y enorme
+    q.beginPath(); q.moveTo(-42, 34); q.bezierCurveTo(-44, -10, 44, -10, 42, 34); q.closePath(); q.fill();
+    lados((s) => { for (const x of [18, 34]) trazoS(q, [s * x, 30, s * (x + 8), 45], 7); });
+    trazoS(q, [0, 6, 0, -22], 13); lados((s) => trazoS(q, [0, -20, s * 24, -42, s * 24, -48], 11)); } },
+  hilda: { ojos: [[-7, 2], [7, 2]], pinta(q) { // ocho patas quebradas y casco con foco
+    oval(q, 0, 8, 17, 18);
+    lados((s) => { for (const [a, b, c, d] of [[-10, -28, 34, -8], [-1, -42, 14, 6], [12, -43, 28, 22], [22, -30, 46, 36]]) trazoS(q, [s * 10, a * 0.4 + 6, s * -b, a, s * (c > 20 ? 45 : 44), d + 8], 5.5); });
+    q.beginPath(); q.arc(0, -8, 20, Math.PI, 0); q.fill(); q.fillRect(-24, -10, 48, 5); oval(q, 0, -32, 8, 8); } },
+  zumbo: { ojos: [[-7, -10], [7, -10]], pinta(q) { // gota vertical, alas en cruz y aguijón
+    oval(q, 0, 4, 18, 30); lados((s) => { oval(q, s * 31, -14, 20, 11, s * -0.45); oval(q, s * 27, 7, 14, 8, s * 0.35); trazoS(q, [s * 6, -22, s * 14, -40], 3.5); oval(q, s * 14, -41, 5, 5); });
+    q.beginPath(); q.moveTo(-8, 30); q.lineTo(0, 49); q.lineTo(8, 30); q.closePath(); q.fill();
+    hueco(q, () => { for (const y of [8, 20]) trazoS(q, [-24, y, 24, y], 4); }); } },
+  perla: { ojos: [[-12, -8], [12, -8]], pinta(q) { // cabeza ancha, branquias en abanico y cola plana
+    oval(q, 0, -6, 29, 22); lados((s) => { for (const [x, y, x2, y2] of [[22, -18, 44, -42], [27, -7, 48, -12], [24, 5, 43, 17]]) { trazoS(q, [s * x, y, s * x2, y2], 7); oval(q, s * x2, y2, 6.5, 6.5); } });
+    oval(q, 0, 24, 14, 16); lados((s) => trazoS(q, [s * 8, 22, s * 22, 32], 7));
+    q.beginPath(); q.moveTo(-5, 32); q.quadraticCurveTo(-4, 50, 30, 46); q.quadraticCurveTo(20, 36, 8, 34); q.closePath(); q.fill(); } },
+  brasa: { ojos: [[18, -10], [33, -12]], pinta(q) { // lagartija de perfil en S con cola de llama
+    oval(q, 25, -8, 21, 15, -0.15); q.lineWidth = 17; q.beginPath(); q.moveTo(22, -2); q.bezierCurveTo(4, 30, -16, -2, -28, 18); q.stroke();
+    for (const [x, y, x2, y2] of [[12, 8, 20, 34], [0, 8, -4, 36], [-18, 10, -10, 34], [-28, 16, -38, 36]]) { trazoS(q, [x, y, x2, y2], 7); trazoS(q, [x2 - 5, y2 + 2, x2 + 7, y2 + 2], 4); }
+    q.beginPath(); q.moveTo(-27, 24); q.bezierCurveTo(-52, 14, -46, -10, -38, -20); q.quadraticCurveTo(-37, -8, -32, -8); q.quadraticCurveTo(-34, -30, -16, -46); q.quadraticCurveTo(-24, -22, -14, -10); q.bezierCurveTo(-8, 4, -16, 18, -27, 24); q.fill(); } },
+  tictac: { ojos: [[-10, -4]], pinta(q) { // caja cuadrada, llave de cuerda al costado y antena
+    q.beginPath(); q.roundRect(-36, -24, 52, 56, 6); q.fill(); for (const x of [-26, 6]) q.fillRect(x - 7, 30, 14, 14);
+    q.fillRect(14, -3, 14, 9); for (const y of [-12, 15]) { oval(q, 36, y, 13, 13); hueco(q, () => oval(q, 36, y, 5, 5)); }
+    trazoS(q, [-10, -24, -10, -38], 5); q.lineWidth = 5; q.beginPath(); q.arc(-10, -43, 6, 0, TAU); q.stroke(); } },
+  nox: { ojos: [[-6, -8], [6, -8]], pinta(q) { // alas enormes con lunas recortadas y antenas de pluma
+    lados((s) => { q.beginPath(); q.moveTo(s * 5, -6); q.bezierCurveTo(s * 24, -46, s * 54, -40, s * 46, -8); q.quadraticCurveTo(s * 44, 2, s * 24, 4); q.bezierCurveTo(s * 50, 12, s * 40, 48, s * 22, 42); q.quadraticCurveTo(s * 8, 34, s * 5, 10); q.closePath(); q.fill();
+      trazoS(q, [s * 3, -18, s * 12, -40, s * 20, -46], 3); for (let i = 0; i < 4; i++) trazoS(q, [s * (5 + i * 3.6), -23 - i * 6, s * (12 + i * 3.6), -23 - i * 6], 2.5); });
+    oval(q, 0, 4, 8, 28); oval(q, 0, -10, 12, 11);
+    lados((s) => hueco(q, () => { oval(q, s * 30, -19, 9, 9); }));
+    lados((s) => oval(q, s * 33, -22, 8, 8)); } },
+};
+/** Silueta de personaje bloqueado: forma inconfundible, borde de su color y ojos que asoman. */
 export function silueta(g, x, y, tam, t, o = NADA) {
-  const id = o.id || 'mordi', P = PERSONAJES[id], L = Math.round(tam);
+  const id = SILUETAS[o.id] ? o.id : 'mordi', P = PERSONAJES[id], L = Math.round(tam), S = SILUETAS[id];
+  const pintada = imagen(`silueta_${id}`);
+  if (pintada) { cabe(g, pintada, x, y, tam, tam); return; }
   const s = sprite(`sil|${id}|${L}`, L, L, (q) => {
-    const base = sprite(`sil0|${id}|${L}`, L, L, (u) => { u.scale(L / 100, L / 100); pintaRetrato(u, id, 1, { mx: 0, my: 0 }); });
-    const tinte = (color) => sprite(`sil-${color}|${id}|${L}`, L, L, (u) => { u.drawImage(base.c, -L / 2, -L / 2, L, L); u.globalCompositeOperation = 'source-in'; u.fillStyle = color; u.fillRect(-L / 2, -L / 2, L, L); });
-    const k = L / 100;
-    q.drawImage(tinte(mezcla(P.color, '#ffffff', 0.15)).c, -L / 2 - 1.8 * k, -L / 2 - 2.2 * k, L, L);
-    q.drawImage(tinte(mezcla(P.color, '#1d0926', 0.45)).c, -L / 2 + 1.4 * k, -L / 2 + 1.8 * k, L, L);
-    q.drawImage(tinte(mezcla(P.fondo, '#12031c', 0.55)).c, -L / 2, -L / 2, L, L);
+    const capa = (color) => sprite(`sil-${color}|${id}|${L}`, L, L, (u) => { u.scale(L / 104, L / 104); u.fillStyle = u.strokeStyle = color; u.lineCap = u.lineJoin = 'round'; S.pinta(u); });
+    const k = L / 100, borde = capa(mezcla(P.color, '#ffffff', 0.35));
+    for (let i = 0; i < 8; i++) q.drawImage(borde.c, -L / 2 + cos((i / 8) * TAU) * 2.2 * k, -L / 2 + sen((i / 8) * TAU) * 2.2 * k, L, L);
+    q.drawImage(capa(mezcla(P.fondo, '#12031c', 0.62)).c, -L / 2, -L / 2, L, L);
   });
   estampa(g, s, x, y);
-  if ((t % 4) > 0.18) for (let i = -1; i <= 1; i += 2) {
-    const ex = x + i * tam * 0.11 + sen(t * 0.8) * tam * 0.015, ey = y - tam * 0.05;
-    halo(g, ex, ey, tam * 0.1, P.claro, 0.8); g.fillStyle = '#fff'; g.beginPath(); g.ellipse(ex, ey, tam * 0.028, tam * 0.042, 0, 0, TAU); g.fill();
+  if ((t % 4) > 0.18) for (const [ox, oy] of S.ojos) {
+    const ex = x + (ox / 104) * tam + sen(t * 0.8) * tam * 0.012, ey = y + (oy / 104) * tam;
+    halo(g, ex, ey, tam * 0.09, P.claro, 0.8); g.fillStyle = '#fff'; g.beginPath(); g.ellipse(ex, ey, tam * 0.028, tam * 0.042, 0, 0, TAU); g.fill();
   }
 }

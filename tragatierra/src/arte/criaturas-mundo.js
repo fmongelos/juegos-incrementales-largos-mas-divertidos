@@ -1,4 +1,5 @@
 // Peligros, guardianes y corazones.
+import { imagen, cabe } from './imagenes.js';
 import { TAU, mezcla, alfa, sombra, pieza, destello, disco, linea, halo, sombraSuave, pCirculo, pElipse, pPoli, pBlando, simetrico, estrella } from './materiales.js';
 import { ojo } from './personajes.js';
 /** La señal de peligro, igual en los 8 mundos: corona de picos claros con borde oscuro que late. */
@@ -204,23 +205,52 @@ const GUARDIAN = {
     caraG(g, e, t, 0, -33, 12, 7.5, lin, '#a0e8ff');
     bocaG(g, e, t, 0, 12, 13, lin, 5);
   },
-  bostezo(g, t, e) { // La Gran Boca
-    const p = []; for (let i = 0; i < 18; i++) { const u = (i / 18) * TAU, k = 40 + sen(t * 2.4 + i * 1.7) * 5 + (i % 2) * 7; p.push(cos(u) * k, sen(u) * k * 0.95); }
-    halo(g, 0, 0, 70, '#000000', 0.9);
-    const f = pBlando(p); g.strokeStyle = '#c070ff'; g.lineWidth = 5; g.stroke(f); vol(g, f, '#241040', '#08020f', 12, { rim: '#9a50d0' });
-    caraG(g, e, t, 0, -17, 14, 8, '#08020f', '#c8ff5a');
-    for (const [x, y, r] of [[-31, -12, 3.6], [33, -4, 3], [-18, -34, 2.6], [22, -30, 3.2]]) { halo(g, x, y, r * 3, '#c8ff5a'); disco(g, x, y, r, '#eaffb0'); disco(g, x, y, r * 0.4, '#08020f'); }
-    bocaG(g, e, t, 0, 1, 25, '#c070ff', 8);
+  bostezo(g, t, e) { // La Gran Boca: un bostezo con patas, gorro de dormir y garganta sin fondo
+    const lin = '#0e0320', duerme = e === 'duerme', herido = e === 'herido', venc = e === 'vencido';
+    const resp = sen(t * (duerme ? 1.6 : 2.6)), abre = duerme ? 0.16 + resp * 0.04 : herido ? 0.55 : venc ? 0.3 : 0.86 + resp * 0.14;
+    halo(g, 0, 0, 72, '#8a40c8', 0.55);
+    for (const s of [-1, 1]) { miembro(g, [s * 30, 30, s * 40, 44], lin, '#4a2478', 11); vol(g, pElipse(s * 43, 46, 12, 7), '#6a38a0', lin, 4); }
+    // cuerpo bulboso con volumen: base, panza clara y bultos
+    const cuerpo = pBlando([0, -40, 28, -36, 45, -14, 47, 16, 32, 37, 0, 44, -32, 37, -47, 16, -45, -14, -28, -36]);
+    vol(g, cuerpo, '#5a2e92', lin, 17, { claro: '#a870e0', rim: '#c890ff', textura: (q) => { for (const [x, y, r] of [[-36, 6, 5], [-30, 22, 3.4], [38, -4, 4.4], [34, 24, 3], [-20, -30, 2.6]]) { disco(q, x, y, r, '#3a1866'); disco(q, x - 1, y - 1.2, r * 0.6, '#7a48b8'); } } });
+    for (const s of [-1, 1]) { miembro(g, [s * 40, 2, s * 52, 14 + resp * 2, s * 44, 26], lin, '#6a38a0', 9); for (const k of [-1, 0, 1]) miembro(g, [s * 44, 26, s * (44 + k * 5 - 3), 33], lin, '#c8ff5a', 2.4); }
+    // labios y garganta
+    const y0 = 0, h = 6 + abre * 34, w = 30 + abre * 6;
+    const boca = new Path2D(); boca.moveTo(-w, y0 + 4); boca.bezierCurveTo(-w * 0.7, y0 - 6 - abre * 4, w * 0.7, y0 - 6 - abre * 4, w, y0 + 4); boca.bezierCurveTo(w * 0.85, y0 + h, -w * 0.85, y0 + h, -w, y0 + 4); boca.closePath();
+    g.lineJoin = 'round'; g.lineWidth = 14; g.strokeStyle = lin; g.stroke(boca); g.lineWidth = 9; g.strokeStyle = '#e060b8'; g.stroke(boca); g.lineWidth = 2.4; g.strokeStyle = '#ffb0e0'; g.save(); g.translate(-0.8, -1.8); g.stroke(boca); g.restore();
+    g.fillStyle = '#5a0c38'; g.fill(boca);
+    g.save(); g.clip(boca);
+    for (const [r, c] of [[0.82, '#3c0628'], [0.6, '#22031a'], [0.38, '#0a000c']]) disco(g, 0, y0 + h * 0.3, w * r, c);
+    if (abre > 0.3) { halo(g, 0, y0 + h * 0.3, 9, '#c8ff5a', 0.9); vol(g, pElipse(sen(t * 3) * 3, y0 + h * 0.84, w * 0.52, h * 0.24), '#ff5f8e', '#4a0424', 5); linea(g, [0, y0 + h * 0.7, sen(t * 3) * 3, y0 + h * 0.96], '#b8285a', 2); }
+    const colm = (x, y, a, L) => vol(g, pPoli([x - a, y, x + a, y, x + a * 0.15, y + L]), '#fff4dc', '#4a1830', 3);
+    for (const [x, L] of [[-24, 9], [-13, 14], [0, 8], [12, 15], [24, 10]]) colm(x, y0 - 4 - abre * 3 + Math.abs(x) * 0.12, 5.2, L * (0.4 + abre * 0.6));
+    for (const [x, L] of [[-19, 9], [-6, 6], [8, 10], [20, 7]]) colm(x, y0 + h * 0.86 - Math.abs(x) * 0.22, 4.6, -L * (0.4 + abre * 0.6));
+    g.restore();
+    if (!venc && abre > 0.4) { const u = (t * 0.6) % 1; g.fillStyle = 'rgba(200,240,255,.9)'; g.fill(pBlando([w * 0.66, y0 + h * 0.6, w * 0.66 + 2.4, y0 + h * 0.75 + u * 8, w * 0.66, y0 + h * 0.8 + u * 10, w * 0.66 - 2.4, y0 + h * 0.75 + u * 8])); }
+    // ojos pesados, con párpado
+    caraG(g, e, t, 0, -21, 15, 10.5, lin, '#c8ff5a');
+    if (!duerme && !herido && !venc) for (const s of [-1, 1]) { const p = new Path2D(); p.moveTo(s * 3, -24); p.quadraticCurveTo(s * 14, -30, s * 27, -24); p.lineTo(s * 28, -34); p.quadraticCurveTo(s * 14, -39, s * 2, -30); p.closePath(); vol(g, p, '#6a38a0', lin, 3); }
+    // gorro de dormir
+    const gorro = new Path2D(); gorro.moveTo(-24, -34); gorro.bezierCurveTo(-16, -62, 20, -66, 40, -48 + resp * 2); gorro.quadraticCurveTo(28, -52, 22, -34); gorro.quadraticCurveTo(0, -42, -24, -34);
+    vol(g, gorro, '#3a78d8', '#0c1448', 7, { textura: (q) => { for (const x of [-14, 4, 22]) linea(q, [x, -66, x + 8, -30], '#e8f0ff', 4); } });
+    vol(g, pElipse(-1, -35, 25, 5.5), '#fff4e0', '#0c1448', 3); vol(g, pCirculo(41, -46 + resp * 2, 7), '#fff4e0', '#0c1448', 4);
   },
 };
 /** Guardián centrado; tam = ancho aproximado en px (~4 celdas). o: {estado:'activo'|'duerme'|'herido'|'vencido'} */
 export function guardian(g, x, y, tam, t = 0, o = NADA) {
   const f = GUARDIAN[o.mundo] || GUARDIAN.huerto, e = o.estado || (o.herido ? 'herido' : 'activo');
+  const pintada = imagen(`guardian_${o.mundo}`);
   g.save(); g.translate(x, y); g.scale(tam / 100, tam / 100); g.lineJoin = g.lineCap = 'round';
   sombraSuave(g, 6, 12, 58, 52, 0.45);
   if (e === 'herido') { g.translate(sen(t * 55) * 3, 0); halo(g, 0, 0, 66, '#ffffff', (t * 12) % 2 < 1 ? 0.9 : 0.2); }
   if (e === 'vencido') { g.rotate(sen(t * 2) * 0.12); g.scale(1, 0.92); }
-  f(g, t, e);
+  if (pintada) {
+    const r = e === 'duerme' ? sen(t * 1.6) * 0.025 : sen(t * 3) * 0.035, sacude = e === 'herido' ? sen(t * 50) * 3 : 0;
+    g.save(); g.translate(sacude, 46); g.scale(1 - r, 1 + r); g.rotate(e === 'vencido' ? 0.18 : 0);
+    if (e === 'duerme' || e === 'vencido') g.filter = 'brightness(.7)';
+    cabe(g, pintada, 0, -46, 110, 100); g.restore();
+    if (e === 'duerme') zzz(g, 26, -34, 7, t);
+  } else f(g, t, e);
   if (e === 'duerme') zzz(g, 30, -30, 8, t);
   if (e === 'vencido') for (let i = 0; i < 3; i++) { const a = t * 4 + (i * TAU) / 3; vol(g, estrella(cos(a) * 24, -44 + sen(a) * 7, 7), '#ffe04a', '#6a3404', 2); }
   if (o.vida !== undefined && e !== 'duerme') for (let i = 0; i < (o.vidaMax || 3); i++) { g.save(); g.translate((i - ((o.vidaMax || 3) - 1) / 2) * 17, -63); vol(g, pCorazon(7), i < o.vida ? '#ff3b78' : '#3a2440', '#1d0926', 2); g.restore(); }

@@ -1,4 +1,5 @@
 // Los 8 mundos: paletas, terreno de bordes blandos, fondos con paralaje, celdas propias y ambiente.
+import { imagen } from './imagenes.js';
 import { TAU, mezcla, alfa, sombra, hash, semilla, pieza, destello, disco, linea, halo, motas, sprite, estampa, lienzo, escala, pCirculo, pElipse, pPoli, pBlando, estrella } from './materiales.js';
 import { marcaPeligro } from './criaturas-mundo.js';
 export { enemigo, guardian, corazon, ENEMIGOS, GUARDIANES, marcaPeligro } from './criaturas-mundo.js';
@@ -268,7 +269,7 @@ function adornos(g, M, solido, estr, x0, y0, cols, filas, C) {
 }
 
 // ---------- fondo con paralaje (se ve dentro de los túneles) ----------
-const FW = 260, FH = 390, fondos = new Map();
+const FW = 260, FH = 390;
 function capaFondo(q, id, cerca) { // pinta un azulejo FWxFH sin costuras
   const M = MUNDOS[id], estilo = estiloDe(id), col = cerca ? M.cerca : M.lejos, rnd = semilla(M.n * 31 + cerca);
   const rep = (x, y, r, fn) => { for (let dx = -FW; dx <= FW; dx += FW) for (let dy = -FH; dy <= FH; dy += FH) if (x + dx + r > 0 && x + dx - r < FW && y + dy + r > 0 && y + dy - r < FH) fn(x + dx, y + dy); };
@@ -307,24 +308,29 @@ function capaFondo(q, id, cerca) { // pinta un azulejo FWxFH sin costuras
   }
 }
 const azulejoFondo = (id, cerca) => sprite(`fondo|${id}|${cerca}`, FW, FH, (q) => { q.translate(-FW / 2, -FH / 2); capaFondo(q, id, cerca); });
-/** Fondo completo de la pantalla (antes del terreno). o: {w, h, camX:0, camY (px), t}. Un solo blit opaco. */
+/** Azulejo opaco (color + dos capas) de FW x FH; con pintura registrada, tira vertical sin costura. */
+function azulejoCompleto(id, w) {
+  const M = MUNDOS[id], foto = imagen(`fondo_${id}`);
+  if (!foto) return sprite(`fondoT|${id}`, FW, FH, (q) => {
+    q.translate(-FW / 2, -FH / 2); q.fillStyle = mezcla(M.hondo[0], M.hondo[1], 0.55); q.fillRect(0, 0, FW, FH);
+    for (let cerca = 0; cerca < 2; cerca++) { const a = azulejoFondo(id, cerca); q.globalAlpha = cerca ? 0.95 : 0.8; for (let x = cerca ? -90 : 0; x < FW; x += FW) q.drawImage(a.c, x, 0, FW, FH); }
+  });
+  return sprite(`fondoF|${id}|${Math.round(w)}`, w, FH, (q) => {
+    const an = foto.naturalWidth || foto.width, al = foto.naturalHeight || foto.height, k = Math.max(w / an, (FH + 90) / al);
+    const x = -(an * k) / 2, y = -(al * k) / 2;
+    q.translate(0, 45); q.drawImage(foto, x, y, an * k, al * k); q.translate(0, -45);
+    // el comienzo se funde con lo que sigue al final: el azulejo repite sin salto
+    for (let i = 0; i < 18; i++) { q.save(); q.globalAlpha = 1 - i / 18; q.beginPath(); q.rect(-w / 2, -FH / 2 + i * 5, w, 5.5); q.clip(); q.drawImage(foto, x, y + 45 - FH, an * k, al * k); q.restore(); }
+    q.fillStyle = alfa(M.hondo[1], 0.28); q.fillRect(-w / 2, -FH / 2, w, FH);
+  });
+}
+/** Fondo completo de la pantalla (antes del terreno). o: {w, h, camX:0, camY (px), t} */
 export function pintaFondo(g, mundo, o) {
   const id = idDe(mundo), M = MUNDOS[id], { w, h, camY = 0, t = 0 } = o;
-  const e = escala(), clave = `${id}|${w}|${h}|${e}`;
-  let f = fondos.get(clave);
-  if (!f) { // degradado y las dos capas, fundidos una vez en un lienzo de alto h + un azulejo
-    f = lienzo(w * e, (h + FH) * e);
-    const q = f.getContext('2d', { alpha: false }); q.scale(e, e);
-    q.fillStyle = mezcla(M.hondo[0], M.hondo[1], 0.55); q.fillRect(0, 0, w, h + FH);
-    for (let cerca = 0; cerca < 2; cerca++) {
-      const a = azulejoFondo(id, cerca); q.globalAlpha = cerca ? 0.95 : 0.8;
-      for (let x = cerca ? -90 : 0; x < w; x += FW) for (let y = 0; y < h + FH; y += FH) q.drawImage(a.c, x, y, FW, FH);
-    }
-    fondos.set(clave, f);
-    if (fondos.size > 2) fondos.delete(fondos.keys().next().value);
-  }
-  const sy = Math.round(((((camY * 0.4) % FH) + FH) % FH) * e);
-  g.drawImage(f, 0, sy, f.width, Math.round(h * e), 0, 0, w, h);
+  const s = azulejoCompleto(id, w);
+  const oy = -((((camY * 0.4) % FH) + FH) % FH);
+  g.drawImage(s.c, 0, 0, 1, 1, 0, 0, 1, 1); // primer blit inocuo: el motor descarta el primero al hornear (dibujo/render.js)
+  for (let y = Math.round(oy); y < h; y += FH) for (let x = 0; x < w; x += s.w) g.drawImage(s.c, x, y, s.w, s.h);
   const v0 = g.globalAlpha;
   // motas en suspensión propias del mundo
   const sube = M.n === 4 || M.n === 5 ? -1 : M.n === 2 || M.n === 7 ? 0.1 : 0.35;
@@ -334,17 +340,18 @@ export function pintaFondo(g, mundo, o) {
   }
   g.globalAlpha = v0;
 }
-/** Luz de ambiente (después del mundo, antes del HUD). o: {w,h,jx,jy,t,radio (px, solo mundo oscuro)} */
+/** Luz de ambiente (después del mundo, antes del HUD). o: {w,h,jx,jy,t,radio (px, solo mundo oscuro), celdas:[{tipo,x,y,C,n}] que brillan en lo oscuro} */
 export function ambiente(g, mundo, o) {
   const id = idDe(mundo), M = MUNDOS[id], { w, h, jx = w / 2, jy = h / 2, t = 0 } = o;
   if (M.oscuro) {
     const R = o.radio || 110;
-    const s = sprite('linterna', 256, 256, (q) => { const d = q.createRadialGradient(0, 0, 30, 0, 0, 128); d.addColorStop(0, 'rgba(3,0,10,0)'); d.addColorStop(0.6, 'rgba(3,0,10,.22)'); d.addColorStop(1, 'rgba(3,0,10,.82)'); q.fillStyle = d; q.fillRect(-128, -128, 256, 256); });
+    const s = sprite('linterna', 256, 256, (q) => { const d = q.createRadialGradient(0, 0, 30, 0, 0, 128); d.addColorStop(0, 'rgba(3,0,10,0)'); d.addColorStop(0.6, 'rgba(3,0,10,.18)'); d.addColorStop(1, 'rgba(3,0,10,.74)'); q.fillStyle = d; q.fillRect(-128, -128, 256, 256); });
     const L = Math.round(R * 2.4 * (1 + Math.sin(t * 3) * 0.02)), x = Math.round(jx - L / 2), y = Math.round(jy - L / 2);
     g.drawImage(s.c, x, y, L, L);
-    g.fillStyle = 'rgba(3,0,10,.82)';
+    g.fillStyle = 'rgba(3,0,10,.74)';
     if (y > 0) g.fillRect(0, 0, w, y); if (y + L < h) g.fillRect(0, y + L, w, h - y - L);
     if (x > 0) g.fillRect(0, Math.max(0, y), x, Math.min(h, L)); if (x + L < w) g.fillRect(x + L, Math.max(0, y), w - x - L, Math.min(h, L));
+    if (o.celdas) for (const k of o.celdas) emisivo(g, id, k.tipo, k.x, k.y, k.C, t, k.n);
     return;
   }
   const e = escala(), bx = Math.round(w * 0.2), by = Math.round(h * 0.17);
@@ -357,6 +364,18 @@ export function ambiente(g, mundo, o) {
   // solo se componen las cuatro franjas que tienen color; el centro queda intacto
   const franja = (x, y, a, b) => g.drawImage(v.c, x * e, y * e, a * e, b * e, x, y, a, b);
   franja(0, 0, w, by); franja(0, h - by, w, by); franja(0, by, bx, h - by * 2); franja(w - bx, by, bx, h - by * 2);
+}
+
+/**
+ * Lo que se ve en la oscuridad (dibujar DESPUÉS de la capa de sombra): premios como brasas de color y
+ * peligros con su corona de picos entera. Misma señal que a plena luz.
+ */
+export function emisivo(g, mundo, tipo, x, y, C, t = 0, n = 0) {
+  const id = idDe(mundo), M = MUNDOS[id];
+  if (PELIGROSAS.has(tipo)) pintaCelda(g, id, tipo, x, y, C, t, n);
+  else if (tipo === 'gema' || tipo === 'gorda') pintaCelda(g, id, tipo, x, y, C, t, n);
+  else if (tipo === 'mineral' || tipo === 'luz' || tipo === 'huevo' || tipo === 'raro' || tipo === 'lucerna') pintaCelda(g, id, tipo, x, y, C, t, n);
+  else if (tipo === 'roca') { g.strokeStyle = 'rgba(190,170,220,.55)'; g.lineWidth = Math.max(1.2, C * 0.07); g.strokeRect(x - C * 0.36, y - C * 0.36, C * 0.72, C * 0.72); }
 }
 
 // ---------- celdas: un lenguaje común a los 8 mundos ----------

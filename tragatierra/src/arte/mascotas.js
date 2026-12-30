@@ -9,10 +9,12 @@ const ojos = (g, o, x, y, sep, r, lin) => { for (const s of [-1, 1]) ojo(g, x + 
 const sonrisa = (g, x, y, w, lin, abierta) => { g.strokeStyle = lin; g.lineWidth = 3.5; g.beginPath(); if (abierta) { g.fillStyle = '#4a0730'; g.moveTo(x - w, y); g.quadraticCurveTo(x, y + w * 2, x + w, y); g.closePath(); g.fill(); } else g.arc(x, y - w * 0.6, w, 0.6, Math.PI - 0.6); g.stroke(); };
 const C = (nombre, color) => ({ nombre, color });
 export const MASCOTAS = {
-  pelusa: C('Pelusa', '#f4eaff'), chisme: C('Chisme', '#8ae83f'), dudas: C('Dudas', '#59c8ff'), miga: C('Miga', '#ff7a4a'), susto: C('Susto', '#9aa0c0'), tintin: C('Tintín', '#ffc23d'),
+  pelusa: C('Copito', '#f4eaff'), chisme: C('Chisme', '#8ae83f'), dudas: C('Dudas', '#59c8ff'), miga: C('Rastro', '#ff7a4a'), susto: C('Susto', '#9aa0c0'), tintin: C('Tintín', '#ffc23d'),
   nube: C('Nube', '#8df2ff'), ronquido: C('Ronquido', '#d8a070'), pizca: C('Pizca', '#4a5a9a'), plano: C('Plano', '#ff9ab0'), ascua: C('Ascua', '#8a4a44'), lunita: C('Lunita', '#c8b8ff'),
 };
 export const IDS_MASCOTAS = Object.keys(MASCOTAS);
+// 'copito' y 'rastro' valen como alias: la partida guarda 'pelusa' y 'miga'
+const ALIAS = { copito: 'pelusa', rastro: 'miga' };
 const CUERPO = {
   pelusa(g, t, c, lin, o) { for (const s of [-1, 1]) { g.save(); g.translate(s * 20, 0); g.rotate(s * (-0.2 + sen(t * (o.viaje ? 26 : 9)) * 0.35)); vol(g, pBlando([0, -4, s * 22, -30, s * 32, -8, s * 24, 4, s * 28, 22, s * 8, 18]), '#d8c0ff', lin, 5); disco(g, s * 20, -10, 5, '#ff8ad8'); g.restore(); pata(g, [s * 8, -22, s * 18, -38], lin, c, 3); disco(g, s * 19, -39, 4.5, lin); } vol(g, pElipse(0, 6, 25, 28), c, lin, 10); ojos(g, o, 0, 0, 10, 10, lin); sonrisa(g, 0, 18, 5, lin, o.abre); },
   chisme(g, t, c, lin, o) { for (const s of [-1, 1]) { pata(g, [s * 16, 20, s * 40, -4, s * 34, 36], lin, '#5ab82a', 6); pata(g, [s * 8, -24, s * 26 + sen(t * 7 + s) * 4, -46, s * 40, -40], lin, c, 3); } vol(g, pElipse(0, 8, 23, 29), c, lin, 9); vol(g, pElipse(0, 24, 13, 11), '#e8ffb0', lin, 3); ojos(g, o, 0, -6, 11, 11, lin); sonrisa(g, 0, 12, 8, lin, o.abre || (t % 2) < 1); },
@@ -29,6 +31,7 @@ const CUERPO = {
 };
 /** Mascota centrada en (x,y), tam ≈ alto. o: {id, estado:'reposo'|'feliz'|'viaje', mx, my, sombra} */
 export function mascota(g, x, y, tam, t, o = NADA) {
+  if (ALIAS[o.id]) o = { ...o, id: ALIAS[o.id] };
   if (tam > 64) return pintaMascota(g, x, y, tam, t, o);
   const k = Math.floor(t * 10) % 12, L = Math.round(tam), mx = o.mx === undefined ? '' : Math.round(o.mx * 2) / 2;
   const s = sprite(`mas|${o.id}|${o.estado}|${L}|${mx}|${k}|${o.sombra !== false}`, L * 2, L * 2, (q) => pintaMascota(q, 0, 0, L, k / 10, { id: o.id, estado: o.estado, sombra: o.sombra, mx: mx === '' ? undefined : mx }));

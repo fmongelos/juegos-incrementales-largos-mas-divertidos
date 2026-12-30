@@ -21,15 +21,15 @@ export function monta({ escena, rotulo, M, PJ, mundos: W, ...resto }) {
       g.save(); g.translate(x0, 0); g.beginPath(); g.rect(0, 0, w, h); g.clip();
       W.pintaFondo(g, id, { w, h, camY: t * 8, t });
       g.drawImage(terreno(id), 0, 0, w, h);
-      const pon = (tipo, c, r, n) => W.pintaCelda(g, id, tipo, (c + 0.5) * C, (r + 0.5) * C, C, t, n);
+      const celdas = [], pon = (tipo, c, r, n) => { celdas.push({ tipo, x: (c + 0.5) * C, y: (r + 0.5) * C, C, n }); W.pintaCelda(g, id, tipo, (c + 0.5) * C, (r + 0.5) * C, C, t, n); };
       for (let i = 0; i < 26; i++) { const c = (i * 7 + 3) % 15, r = 3 + ((i * 11) % 22); if (!hueco(c, r)) pon(i % 9 === 0 ? 'gorda' : i % 7 === 3 ? 'roca' : 'gema', c, r, i); }
       [[2, 5], [12, 12], [5, 24]].forEach(([c, r], i) => pon('mineral', c, r, i));
       pon('luz', 13, 17, 1); pon('huevo', 3, 14, 2); pon('raro', 11, 22, 3); pon('gas', 1, 9, 4);
       (propias[W.MUNDOS[id].base || id] || []).forEach((tipo, i) => pon(tipo, 1 + ((i * 3) % 13), 17 + (i % 2), i));
       const jy = 12 * C, jx = (7 + Math.sin(12 * 0.33) * 4.2 + 0.5) * C;
       PJ.personaje(g, jx, jy, 30, t, { id: 'mordi', ang: 1.9, estado: 'muerde', vel: 1 });
-      W.ENEMIGOS.filter((e) => e.mundo === id).forEach((e, i) => W.enemigo(g, (4 + i * 6) * C, (i ? 9 : 3) * C, 30, t, { id: e.id, ang: 0.3 }));
-      W.ambiente(g, id, { w, h, jx, jy, t, radio: 170 });
+      W.ENEMIGOS.filter((e) => e.mundo === id && !W.MUNDOS[id].oscuro).forEach((e, i) => W.enemigo(g, (4 + i * 6) * C, (i ? 9 : 3) * C, 30, t, { id: e.id, ang: 0.3 }));
+      W.ambiente(g, id, { w, h, jx, jy, t, radio: 170, celdas });
       g.restore();
     };
     for (const id of W.IDS_MUNDOS) escena('m_' + id, `Mundo ${W.MUNDOS[id].n} · ${W.MUNDOS[id].nombre}`, COLS * C, FILAS * C, (g, t) => escenaMundo(g, id, t));

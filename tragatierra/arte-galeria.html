@@ -58,6 +58,10 @@ escena('siluetas', 'Siluetas bloqueadas', 4 * 120, 2 * 124, (g, t) => {
   g.fillStyle = '#5b3a6e'; g.fillRect(0, 0, 480, 248);
   IDS.forEach((id, i) => PJ.silueta(g, (i % 4) * 120 + 60, Math.floor(i / 4) * 124 + 62, 112, t, { id }));
 });
+escena('siluetas64', 'Siluetas a 64 px', 4 * 90, 2 * 80, (g, t) => {
+  g.fillStyle = '#5b3a6e'; g.fillRect(0, 0, 360, 160);
+  IDS.forEach((id, i) => PJ.silueta(g, (i % 4) * 90 + 45, Math.floor(i / 4) * 80 + 40, 64, t, { id }));
+});
 const extra = await import('./arte-galeria-extra.js').catch((e) => { console.error(e); return null; });
 extra?.monta({ escena, rotulo, M, PJ, ...modulos });
 
