@@ -42,6 +42,7 @@ export const estadisticas = { creados: 0, vaciados: 0, get pixeles() { return pi
 export function escala() { return ESCALA || Math.min(2, globalThis.devicePixelRatio || 1); }
 /** Fija la densidad (el motor la baja si va lento). Vacía la caché. */
 export function configura({ escala: e } = {}) { if (e && e !== ESCALA) { ESCALA = e; vaciar(); } }
+export const hay = (clave) => cache.has(clave);
 export function vaciar() { cache.clear(); pixeles = 0; }
 export function lienzo(w, h) {
   w = Math.max(1, Math.ceil(w)); h = Math.max(1, Math.ceil(h));
@@ -156,10 +157,13 @@ export function linea(g, pts, color, ancho) {
   g.beginPath(); for (let i = 0; i < pts.length; i += 2) g[i ? 'lineTo' : 'moveTo'](pts[i], pts[i + 1]); g.stroke();
 }
 export function sombraSuave(g, x, y, rx, ry, a = 0.35) {
-  g.save(); g.translate(x, y); g.scale(1, ry / rx);
-  const gr = g.createRadialGradient(0, 0, 0, 0, 0, rx);
-  gr.addColorStop(0, `rgba(16,0,28,${a})`); gr.addColorStop(0.6, `rgba(16,0,28,${a * 0.6})`); gr.addColorStop(1, 'rgba(16,0,28,0)');
-  g.fillStyle = gr; g.beginPath(); g.arc(0, 0, rx, 0, TAU); g.fill(); g.restore();
+  // cacheada: un degradado radial nuevo por sombra y fotograma cuesta más que estamparlo
+  const s = sprite('sombra' + a, 64, 64, (q) => {
+    const gr = q.createRadialGradient(0, 0, 0, 0, 0, 32);
+    gr.addColorStop(0, `rgba(16,0,28,${a})`); gr.addColorStop(0.6, `rgba(16,0,28,${a * 0.6})`); gr.addColorStop(1, 'rgba(16,0,28,0)');
+    q.fillStyle = gr; q.beginPath(); q.arc(0, 0, 32, 0, TAU); q.fill();
+  });
+  g.drawImage(s.c, x - rx, y - ry, rx * 2, ry * 2);
 }
 /** Halo de luz (cacheado): barato para faroles, gemas y auras. */
 export function halo(g, x, y, r, color, a = 1) {
@@ -295,7 +299,7 @@ export function acabadoPintado(c, grosor) {
   const gr = q.createLinearGradient(w * 0.25, h * 0.2, w * 0.75, h * 0.82); gr.addColorStop(0, 'rgba(255,240,200,.3)'); gr.addColorStop(0.45, 'rgba(255,240,200,0)'); gr.addColorStop(1, 'rgba(60,14,70,.34)');
   q.fillStyle = gr; q.fillRect(0, 0, w, h);
   q.fillStyle = q.createPattern(grano, 'repeat'); q.fillRect(0, 0, w, h);
-  const s = lienzo(w, h), u = s.getContext('2d'); u.drawImage(c, 0, 0);
+  const s = lienzo(w, h), u = s.getContext('2d', { willReadFrequently: true }); u.drawImage(c, 0, 0);
   const d = u.getImageData(0, 0, w, h), p = d.data;
   for (let i = 0; i < p.length; i += 4) { p[i] = 42; p[i + 1] = 12; p[i + 2] = 48; p[i + 3] = p[i + 3] > 170 ? 255 : 0; } // los halos no llevan línea
   u.putImageData(d, 0, 0);

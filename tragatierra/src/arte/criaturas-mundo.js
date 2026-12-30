@@ -1,6 +1,6 @@
 // Peligros, guardianes y corazones.
 import { imagen, cabe } from './imagenes.js';
-import { TAU, mezcla, alfa, sombra, pieza, destello, disco, linea, halo, sombraSuave, pCirculo, pElipse, pPoli, pBlando, simetrico, estrella } from './materiales.js';
+import { TAU, mezcla, alfa, sombra, pieza, destello, disco, linea, halo, sombraSuave, sprite, estampa, pCirculo, pElipse, pPoli, pBlando, simetrico, estrella } from './materiales.js';
 import { ojo } from './personajes.js';
 /** La señal de peligro, igual en los 8 mundos: corona de picos claros con borde oscuro que late. */
 export function marcaPeligro(g, x, y, C, t = 0) {
@@ -98,14 +98,21 @@ const ENEMIGO = {
     for (const s of [-1, 1]) { const x = s * r * 0.34 + cos(a) * r * 0.1; halo(g, x, -r * 0.1, r * 0.6, '#c8ff5a'); g.fillStyle = '#eaffb0'; g.beginPath(); g.ellipse(x, -r * 0.1, r * 0.17, r * 0.24, s * 0.3, 0, TAU); g.fill(); disco(g, x + cos(a) * r * 0.06, -r * 0.1 + sen(a) * r * 0.08, r * 0.08, '#14041c'); }
   },
 };
+// [duración del ciclo (s), pasos] de los cuerpos que solo dependen de su paso y su rumbo
+const CICLOS = { topo: [TAU / 12, 10], esquirla: [TAU / 25, 6], abeja: [TAU / 40, 6] };
 /** Enemigo centrado en (x,y), tam = diámetro. o: {id, ang?, vx?, botin?} (firma del motor). */
 export function enemigo(g, x, y, tam, t = 0, o = NADA) {
   const f = ENEMIGO[o.id]; if (!f) return;
   const r = tam / 2, info = ENEMIGOS.find((e) => e.id === o.id);
+  const ang = o.ang ?? (o.vx !== undefined ? (o.vx < 0 ? Math.PI : 0) : 0), ciclo = CICLOS[o.id];
   g.save(); g.translate(x, y); g.lineJoin = g.lineCap = 'round';
   sombraSuave(g, r * 0.2, r * 0.3, r * 1.3, r * 1.2, 0.35);
   if (info.dana) marcaPeligro(g, 0, 0, tam * 0.94, t);
-  f(g, r, t, o.ang ?? (o.vx !== undefined ? (o.vx < 0 ? Math.PI : 0) : 0));
+  if (!ciclo) f(g, r, t, ang);
+  else { // el cuerpo se repite en ciclo: cada paso se dibuja una vez y después solo se estampa
+    const [periodo, pasos] = ciclo, k = ((Math.floor((t / periodo) * pasos) % pasos) + pasos) % pasos, d = ((Math.round((ang / TAU) * 32) % 32) + 32) % 32, L = Math.ceil(tam * 2.2);
+    estampa(g, sprite(`enemigo|${o.id}|${k}|${d}|${L}`, L, L, (q) => f(q, r, (k / pasos) * periodo, (d / 32) * TAU)), 0, 0);
+  }
   g.restore();
   if (o.botin) { // lo robado, a la vista
     g.save(); g.translate(x + r * 0.95, y - r * 0.95); vol(g, pCirculo(0, 0, r * 0.45), '#ffe04a', '#4a2604', r * 0.12);

@@ -1,5 +1,5 @@
 // Los 12 aliados, sus formas de nivel 5 y 10, y los huevos de cada mundo.
-import { trazo, TAU, TINTA, mezcla, alfa, pieza, destello, disco, linea, halo, sombraSuave, sprite, estampa, pCirculo, pElipse, pPoli, pBlando, estrella , acabadoPintado, escala } from './materiales.js';
+import { trazo, TAU, TINTA, mezcla, alfa, pieza, destello, disco, linea, halo, sombraSuave, sprite, hay, estampa, pCirculo, pElipse, pPoli, pBlando, estrella , acabadoPintado, escala } from './materiales.js';
 import { imagen, cabe } from './imagenes.js';
 import { ojo, personaje, volumen } from './personajes.js';
 
@@ -131,6 +131,7 @@ function formasDe(A, formas) {
   for (const f of v) { const x = A.formas.find((y) => y.id === f || y === f); if (x) out.push(x); }
   return out.sort((a, b) => a.nivel - b.nivel);
 }
+const ULTIMOS = new Map(); let pintado = -1e9;
 /**
  * Aliado centrado en (x,y). o: {id, ang, estado:'muerde'|'furia'|'feliz'|'reposo'|'dolor', nivel, formas, sombra}
  * formas: ids de evolución (p. ej. {5:'miga-grandota',10:'miga-taladro'}).
@@ -139,11 +140,17 @@ export function aliado(g, x, y, tam, t, o = NADA) {
   // fotogramas cacheados (8 por ciclo, 8 direcciones), con el acabado de las pinturas
   const k = Math.floor(t * 8) & 7, a = Math.round((o.ang ?? Math.PI / 2) / (TAU / 8)) & 7, L = Math.round(tam);
   const f = o.formas ? (Array.isArray(o.formas) ? o.formas : Object.values(o.formas)).map((v) => v?.id || v).join() : '';
-  const s = sprite(`al|${imagen(`al_${o.id}`) ? 'p' : ''}${o.id}|${f}|${o.estado}|${L}|${a}|${k}|${o.sombra !== false}`, L * 2.2, L * 2.2, (q) => {
+  const clave = `al|${imagen(`al_${o.id}`) ? 'p' : ''}${o.id}|${f}|${o.estado}|${L}|${a}|${k}|${o.sombra !== false}`;
+  // pintar un fotograma nuevo cuesta un tirón: en partida, como mucho uno cada décima y mientras tanto se repite el último
+  const gemelo = `${o.id}|${f}|${L}|${o.sombra !== false}`, previo = ULTIMOS.get(gemelo), nuevo = !hay(clave);
+  if (nuevo && o.perezoso && previo?.c.width && performance.now() - pintado < 100) return estampa(g, previo, x, y + sen(t * 5) * tam * 0.04);
+  if (nuevo) pintado = performance.now();
+  const s = sprite(clave, L * 2.2, L * 2.2, (q) => {
     pintaAliado(q, 0, 0, L, k * 0.157, { id: o.id, formas: o.formas, estado: o.estado, sombra: false, ang: a * (TAU / 8) });
     if (!imagen(`al_${o.id}`)) acabadoPintado(q.canvas, Math.max(1.5, L * 0.022 * escala()));
     if (o.sombra !== false) { q.globalCompositeOperation = 'destination-over'; sombraSuave(q, 0, L * 0.45, L * 0.45, L * 0.14, 0.35); }
   });
+  ULTIMOS.set(gemelo, s);
   estampa(g, s, x, y + sen(t * 5) * tam * 0.04);
 }
 function pintaAliado(g, x, y, tam, t, o) {

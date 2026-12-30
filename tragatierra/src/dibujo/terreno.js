@@ -9,9 +9,10 @@ const FLUIDOS = new Set(['vacio', 'gas', 'agua', 'burbuja', 'corriente']);
 
 export function creaTerreno(fija, adorna) {
   let V = null, fondo = null, cielo = null, ox = 0, alto = 1, CP = 0, C = 24, dpr = 1, lleno = [], tDura = -1;
-  const trozos = Array.from({ length: N }, () => ({ n: -1, hechas: 0, c: null, g: null, x0: 99, x1: -1, y0: 1e9, y1: -1 }));
+  const limpia = (s) => { s.x0 = 99; s.x1 = -1; s.y0 = 1e9; s.y1 = -1; };
+  const trozos = Array.from({ length: N }, () => ({ n: -1, hechas: 0, c: null, g: null, sucio: Array.from({ length: TIRAS }, () => ({ x0: 99, x1: -1, y0: 1e9, y1: -1 })) }));
   const sucias = [];
-  let reloj = 0, turno = 0;
+  let reloj = 0, turno = 0, adelanto = false;
   const solido = (c, r) => r >= 2 && !!lleno[V.g.ver(c, r)];
   const dura = (c, r) => r >= 2 && V.g.ver(c, r) === tDura;
   const estrato = (r) => V.g.estratoDe(r);
@@ -38,7 +39,7 @@ export function creaTerreno(fija, adorna) {
   // pinta hasta `tiras` tiras que falten del trozo de la fila de trozos n
   function trozo(n, tiras = TIRAS) {
     const t = trozos[n % N];
-    if (t.n !== n) { t.n = n; t.hechas = 0; t.x1 = -1; t.y1 = -1; t.x0 = 99; t.y0 = 1e9; V.g.asegurar((n + 1) * CH + 3); }
+    if (t.n !== n) { t.n = n; t.hechas = 0; t.sucio.forEach(limpia); V.g.asegurar((n + 1) * CH + 3); }
     for (; tiras > 0 && t.hechas < TIRAS; tiras--, t.hechas++) pinta(t, t.hechas * ANCHO, n * CH, ANCHO, CH);
     return t;
   }
@@ -70,32 +71,41 @@ export function creaTerreno(fija, adorna) {
       if (toca) reloj = ahora;
       for (let k = 0; toca && k < sucias.length; k += 2) {
         const c = sucias[k], r = sucias[k + 1];
+        const c0 = Math.max(0, c - 1), c1 = Math.min(COLS - 1, c + 1);
         for (let y = r - 1; y <= r + 1; y++) {
           if (y < 0) continue;
           const t = trozos[((y / CH) | 0) % N];
           if (t.n !== ((y / CH) | 0)) continue;
-          t.x0 = Math.min(t.x0, Math.max(0, c - 1)); t.x1 = Math.max(t.x1, Math.min(COLS - 1, c + 1));
-          t.y0 = Math.min(t.y0, y); t.y1 = Math.max(t.y1, y);
+          // un rectángulo por tira: lo mordido en dos puntos lejanos no obliga a repintar lo de en medio
+          for (let i = (c0 / ANCHO) | 0; i <= ((c1 / ANCHO) | 0); i++) {
+            const s = t.sucio[i];
+            s.x0 = Math.min(s.x0, Math.max(i * ANCHO, c0)); s.x1 = Math.max(s.x1, Math.min(i * ANCHO + ANCHO - 1, c1));
+            s.y0 = Math.min(s.y0, y); s.y1 = Math.max(s.y1, y);
+          }
         }
       }
       if (toca) sucias.length = 0;
-      // como mucho un trozo repintado por fotograma: el resto espera al siguiente
-      for (let k = 0; k < N; k++) {
-        const t = trozos[(turno + k) % N];
-        if (t.x1 < 0) continue;
-        pinta(t, t.x0, t.y0, t.x1 - t.x0 + 1, t.y1 - t.y0 + 1);
-        t.x0 = 99; t.x1 = -1; t.y0 = 1e9; t.y1 = -1; turno = (turno + k + 1) % N;
-        break;
-      }
       const r0 = Math.max(0, Math.floor(camY)), r1 = Math.ceil(camY + H / C);
       const n0 = (r0 / CH) | 0, n1 = (r1 / CH) | 0;
+      // como mucho un pintado de terreno por fotograma: o un rectángulo mordido o una tira adelantada
+      const falta = (n) => n >= 0 && (trozos[n % N].n !== n || trozos[n % N].hechas < TIRAS);
+      const urge = !adelanto && falta(n1 + 1);   // si lo de abajo aprieta, se turnan
+      adelanto = false;
+      let pintado = false;
+      for (let k = 0; !urge && k < N * TIRAS; k++) {
+        const j = (turno + k) % (N * TIRAS), t = trozos[(j / TIRAS) | 0], s = t.sucio[j % TIRAS];
+        if (s.x1 < 0) continue;
+        pinta(t, s.x0, s.y0, s.x1 - s.x0 + 1, s.y1 - s.y0 + 1);
+        limpia(s); turno = (j + 1) % (N * TIRAS); pintado = true;
+        break;
+      }
       let nuevo = false;
       for (let n = n0; n <= n1; n++) { if (trozos[n % N].n !== n || trozos[n % N].hechas < TIRAS) nuevo = true; g.drawImage(trozo(n).c, 0, n * CH * C - yc, COLS * C, CH * C); }
       // los dos siguientes (y el de arriba) se adelantan tira a tira, también mientras se muerde
-      if (nuevo) return;
+      if (nuevo || pintado) return;
       for (const n of [n1 + 1, n1 + 2, n0 - 1]) {
-        if (n < 0 || (trozos[n % N].n === n && trozos[n % N].hechas >= TIRAS)) continue;
-        g.drawImage(trozo(n, 1).c, 0, 0, 1, 1, -ox / dpr, 0, 1, 1); break;
+        if (!falta(n)) continue;
+        g.drawImage(trozo(n, 1).c, 0, 0, 1, 1, -ox / dpr, 0, 1, 1); adelanto = true; break;
       }
     },
   };

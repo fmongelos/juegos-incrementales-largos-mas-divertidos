@@ -158,6 +158,9 @@ export function configViaje(p, datos, opciones = {}) {
     bonos: bonosDe(p, datos),
     mutaciones: datos.MUTACIONES.filter((m) => m.id !== p.ruleta.mutacion && (m.desde || 0) <= p.viajes), evoluciones: datos.EVOLUCIONES,
     evento: eventoDe(p, datos, opciones.semilla),
+    // ayuda al que se atasca: varios viajes sin récord dan ánimo; un guardián que te venció sigue herido
+    animo: p.mundos[mundo.id]?.corazon ? 0 : Math.min(6, Math.floor((p.mundos[mundo.id]?.sinAvance || 0) / 3)),
+    heridas: Math.min(3, p.mundos[mundo.id]?.heridas || 0),
     misiones: datos.MISIONES.filter((m) => m.mundo === mundo.id).map((m) => {
       const r = p.misiones[m.id];
       return { def: m, estrellas: r ? r.estrellas.slice() : [false, false, false], total: r ? { ...r.total } : {} };
@@ -202,6 +205,10 @@ export function aplicaViaje(p, datos, r) {
   // los mundos viejos siguen vivos: cavar en uno nuevo suelta también mineral del anterior
   const k = datos.MUNDOS.indexOf(mundo);
   if (k > 0 && informe.mineral >= 6) { const viejo = datos.MUNDOS[k - 1].mineral.id, n = Math.floor(informe.mineral / 6); p.minerales[viejo] = (p.minerales[viejo] || 0) + n; informe.antiguo = { id: viejo, n }; }
+  if (vale) {
+    rm.sinAvance = r.prof > rm.record + 5 ? 0 : (rm.sinAvance || 0) + 1;
+    if (r.visto && !r.guardianCaido) rm.heridas = (rm.heridas || 0) + 1;
+  }
   rm.record = Math.max(rm.record, r.prof);
   if (r.gano) rm.corazon = true;
     for (const h of r.hallazgos) if (!p.album.includes(h)) p.album.push(h);

@@ -1,5 +1,5 @@
 // Coste por fotograma excavando en frenesí, mundo por mundo, con CPU x4 y siempre la misma partida.
-//   node tools/rendimiento.mjs [--mundo huerto] [--cuadros 420] [--fotos carpeta]   (CHROME=/ruta, TT_RAIZ=/otra/copia)
+//   node tools/rendimiento.mjs [--mundo huerto] [--cuadros 300] [--fotos carpeta]   (CHROME=/ruta, TT_RAIZ=/otra/copia)
 // JS = update + emitir dibujos; raster = rasterizar el lienzo (sin GPU va en la CPU: en un móvil con GPU pesa mucho menos).
 import http from 'node:http';
 import { readFile, mkdir, writeFile } from 'node:fs/promises';
@@ -9,7 +9,7 @@ let playwright; try { playwright = require('playwright'); } catch { playwright =
 
 const arg = (n, d) => { const i = process.argv.indexOf('--' + n); return i > 0 ? process.argv[i + 1] : d; };
 const RAIZ = (process.env.TT_RAIZ || new URL('..', import.meta.url).pathname).replace(/\/?$/, '/');
-const CUADROS = +arg('cuadros', 420), FOTOS = arg('fotos'), SOLO = arg('mundo');
+const CUADROS = +arg('cuadros', 300), FOTOS = arg('fotos'), SOLO = arg('mundo');
 const TIPOS = { html: 'text/html', js: 'text/javascript', css: 'text/css', json: 'application/json', webp: 'image/webp', png: 'image/png' };
 const srv = http.createServer(async (q, r) => {
   const ruta = decodeURIComponent(q.url.split(/[?#]/)[0]).replace(/\.\./g, '');

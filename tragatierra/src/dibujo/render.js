@@ -24,7 +24,7 @@ export function creaRender(cv) {
   const vista = { W: 0, H: 0, C: 24, CP: 36, ox: 0, dpr: 1, tope: 1.5 };
   let V = null, t = 0, fondo = null, cielo = null, gemas = null, raices = new Map(), golpe = 0, mascotaId = null, equipo = null;
   const cola = [{ x: 0, y: 0 }, { x: 0, y: 0 }, { x: 0, y: 0 }], pet = { x: 7, y: 0 };
-  const opc = {}, opcAliado = {}, opcCelda = {};
+  const opc = {}, opcAliado = { perezoso: true }, opcCelda = {};
   const arteDe = () => (W.MUNDOS[V.mundo.id] ? V.mundo.id : W.MUNDOS[V.mundo.base] ? V.mundo.base : 'huerto');
 
   function medir(prepara = true) {
@@ -82,6 +82,9 @@ export function creaRender(cv) {
   function calienta() {
     const C = vista.C, usa = (c) => g.drawImage(c, 0, 0, 1, 1, 0, 0, 1, 1);   // usar un lienzo obliga a rasterizarlo ya
     tareas = [() => usa(fondo), () => { if (cielo) usa(cielo); }, () => { for (const e of gemas.estratos) { usa(e.gema); usa(e.gorda); } }];
+    // las texturas de cada estrato, antes de que se llegue a él
+    const muestra = M.lienzo(8, 8).getContext('2d');
+    for (let e = 0; e < V.mundo.estratos.length; e++) tareas.push(() => { W.pintaTerreno(muestra, V.mundo.id, { C, cols: 1, filas: 1, x0: 0, y0: 0, solido: () => true, dura: () => true, estrato: () => e }); usa(muestra.canvas); });
     for (const estado of ['muerde', 'reposo', 'feliz', 'furia', 'habilidad', 'dolor']) for (const tk of [0.01, 0.26, 0.51, 0.76]) tareas.push(() => {
       const o = { id: V.cfg.personaje.id, ang: Math.PI / 2, cola, equipo: enViaje, estado };
       (enViaje ? personajeEquipado : personaje)(g, C * 3, C * 6, talla(estado === 'furia' ? 1.25 : 1), tk, o);
@@ -196,11 +199,19 @@ export function creaRender(cv) {
     const { W: ancho, H, C, CP, dpr, ox } = vista, J = V.J, camY = camara.y;
     const juego = V.fase === 'juego', impulso = V.ctx.impulsado();
     g.setTransform(1, 0, 0, 1, 0, 0);
-    // el terreno ya trae el fondo; solo se rellena lo que los trozos no cubren
-    if (camY < 0 || ox > 0 || fx.sacude) { g.fillStyle = colorFondo; g.fillRect(0, 0, cv.width, cv.height); }
-    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    // la sacudida va en píxeles enteros: a medias, cada trozo se remuestrea entero
     const mueve = fx.reducido ? 0 : fx.sacude * 0.5;
-    const sx = mueve ? (Math.random() - 0.5) * mueve * 2 : 0, sy = mueve ? (Math.random() - 0.5) * mueve * 2 : 0;
+    const sx = mueve ? Math.round((Math.random() - 0.5) * mueve * 2 * dpr) / dpr : 0, sy = mueve ? Math.round((Math.random() - 0.5) * mueve * 2 * dpr) / dpr : 0;
+    // el terreno ya trae el fondo; solo se rellena lo que los trozos no cubren (al sacudir, los filos)
+    g.fillStyle = colorFondo;
+    if (camY < 0) g.fillRect(0, 0, cv.width, cv.height);
+    else {
+      const izq = Math.ceil((ox + sx) * dpr), der = Math.floor((ox + sx + COLS * C) * dpr), arriba = Math.ceil(sy * dpr);
+      if (izq > 0) g.fillRect(0, 0, izq, cv.height);
+      if (der < cv.width) g.fillRect(der, 0, cv.width - der, cv.height);
+      if (sy) g.fillRect(0, sy > 0 ? 0 : cv.height + arriba, cv.width, Math.abs(arriba));
+    }
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
     g.save();
     g.translate(ox + sx, sy);
     const yc = Math.round(camY * CP) / dpr, X = (x) => x * C, Y = (y) => y * C - yc;

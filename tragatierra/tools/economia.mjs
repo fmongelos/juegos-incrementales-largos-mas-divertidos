@@ -7,6 +7,9 @@ import { statsBase, TECHO_VALOR } from '../src/motor/viaje.js';
 import { juega } from './bot.mjs';
 
 const tipo = process.argv[2] || 'normal', base = +process.argv[3] || 1, verbo = process.argv.includes('-v');
+if (process.env.SIN === 'hitos') globalThis.SIN_HITOS = true;
+if (process.env.SIN === 'eventos') datos.EVENTOS = [];
+if (process.env.SIN === 'cierres') for (const m of datos.MUTACIONES) delete m.desde;
 const MENU = 15; // segundos entre viajes
 
 export function simula(tipoBot, semilla, max = 600) {
@@ -28,6 +31,7 @@ export function simula(tipoBot, semilla, max = 600) {
       const precio = (x) => x.coste.gemas * (x.tipo === 'atajo' ? 3 : 1);
       const a = P.catalogo(p, datos).filter((x) => x.estado === 'comprable').sort((x, y) => precio(x) - precio(y))[0];
       if (!a) {
+        if (process.env.SIN === 'fragua') break;
         const q = P.catalogo(p, datos).filter((x) => x.estado === 'falta' && !x.falta.gemas).sort((x, y) => precio(x) - precio(y))[0];
         const min = q && Object.keys(q.falta).find((k) => q.falta[k]);
         const o = min && P.fragua(p, datos).find((x) => x.id === min && x.abierto);

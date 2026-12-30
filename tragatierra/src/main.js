@@ -21,6 +21,7 @@ import * as mutacion from './ui/mutacion.js';
 import { PUESTO } from './ui/resultado.js';
 import * as ajustes from './ui/ajustes.js';
 import * as diario from './ui/diario.js';
+import { confirmaSalida, NO_CUENTA } from './ui/salir.js';
 import { PANTALLAS_SISTEMAS, datosDeViaje, visteAspectos } from './ui/sistemas.js';
 import { configura } from './arte/materiales.js';
 import { abiertos } from './ui/metas.js';
@@ -114,9 +115,13 @@ function pausa() {
     V.mutaciones.length ? el('div', { class: 'llevas' }, V.mutaciones.map((m) => el('div', { class: 'logro' + (V.cfg.evoluciones?.includes(m.def) ? ' evo' : '') }, ic(mutacion.iconoMutacion(m.def), 36), el('div', { class: 'datos' }, el('strong', {}, m.def.nombre), el('small', {}, m.def.desc))))) : '',
     boton('SEGUIR', () => { pausado = false; capa.replaceChildren(); }, 'principal'),
     boton(el('span', {}, sonido.mudo ? 'Activar sonido' : 'Silenciar'), () => { app.cambia((p) => { p.ajustes.mudo = !p.ajustes.mudo; }); pausado = false; pausa(); }),
-    boton('Salir a la Madriguera', () => abrir('madriguera'))));
+    boton('Salir a la Madriguera', () => {
+      const este = V;
+      confirmaSalida(app, este, () => { pausado = false; capa.replaceChildren(); este.abandona(); })
+        .then(() => { if (V === este && V.fase === 'juego' && pausado) { pausado = false; capa.replaceChildren(); } });   // «Seguir excavando»
+    })));
   capa.firstChild.querySelector('.principal').style.flex = 'none'; bloquea();
-  addEventListener('keydown', (e) => { if (e.key === 'Escape' && pausado) { pausado = false; capa.replaceChildren(); } }, { once: true });
+  addEventListener('keydown', (e) => { if (e.key === 'Escape' && pausado && !dialogos.firstChild) { pausado = false; capa.replaceChildren(); } }, { once: true });
 }
 
 // tras el primer viaje, dos láminas antes de seguir adonde fuera (nunca antes de excavar)
@@ -163,15 +168,16 @@ function viajar(semilla, antes) {
     if (informe) informe.hondo = Math.round((r.bonoProf || 0) * (1 + (V.cfg.sellos || []).reduce((s, x) => s + (x.premio || 0), 0)) * (1 + 0.2 * (r.presion || 0)));
     if (informe) informe.abiertos = abiertos(app).filter((x) => !antes.includes(x));
     persiste(true); sonido.toca('fin');
-    const este = V; hud.muestra(false);
+    const este = V; hud.muestra(false); bSon.hidden = bCasa.hidden = true;   // nada que tocar hasta el resultado
     setTimeout(() => { if (V === este) abrir('resultado', informe); }, 650);
   });
 }
 
 // ---------- entrada ----------
-const toque = (e) => { const b = cv.getBoundingClientRect(); dedo.x = e.clientX - b.left; dedo.y = e.clientY - b.top; };
+let caja = null;   // medir el lienzo en cada movimiento del dedo obliga a recalcular la página
+const toque = (e) => { const b = caja ||= cv.getBoundingClientRect(); dedo.x = e.clientX - b.left; dedo.y = e.clientY - b.top; };
 cv.addEventListener('pointerdown', (e) => {
-  e.preventDefault(); sonido.audio(); toque(e);
+  e.preventDefault(); sonido.audio(); caja = null; toque(e);
   if (pantalla !== 'juego' || !V) return;
   if (pausado) return;
   if (performance.now() - subida < 300 && Math.hypot(dedo.x - subX, dedo.y - subY) < 48) V.usaHabilidad();   // soltar y tocar dos veces
@@ -245,7 +251,8 @@ document.addEventListener('visibilitychange', () => {
 window.addEventListener('pagehide', () => { if (V && V.fase !== 'fin' && V.fase !== 'listo') perfil.enCurso = V.resumen(); guardado.guarda(perfil); });
 
 let medida = '';
-new ResizeObserver(() => { const m = cv.clientWidth + 'x' + cv.clientHeight; if (m === medida) return; const giro = medida && (cv.clientWidth > cv.clientHeight) !== (+medida.split('x')[0] > +medida.split('x')[1]); medida = m; render.medir(); if (giro) pausa(); }).observe(cv);
+addEventListener('scroll', () => { caja = null; }, true); addEventListener('resize', () => { caja = null; });
+new ResizeObserver(() => { caja = null; const m = cv.clientWidth + 'x' + cv.clientHeight; if (m === medida) return; const giro = medida && (cv.clientWidth > cv.clientHeight) !== (+medida.split('x')[0] > +medida.split('x')[1]); medida = m; render.medir(); if (giro) pausa(); }).observe(cv);
 render.medir(); medida = cv.clientWidth + 'x' + cv.clientHeight;
 document.fonts?.load(`30px 'Dela Gothic One'`).then(() => render.particulas.olvidaFuentes(), () => {});
 vistePiel(); aplicaAjustes();
@@ -262,6 +269,7 @@ function viajeCortado(r) {
   const mineral = datos.MUNDOS.find((m) => m.id === perfil.mundo)?.mineral;
   const cierra = hoja(capa, [
     el('h2', {}, 'Tu viaje se cortó'), el('p', {}, 'Lo que comiste ya es tuyo:'),
+    r.noCuenta ? el('p', {}, NO_CUENTA) : null,
     el('div', { class: 'totales' }, el('div', {}, ic('gema', 40), el('b', {}, '+' + r.gemas), el('small', {}, 'gemas')),
       r.mineral ? el('div', {}, ic(({ huerto: 'ambar', cristal: 'cuarzo', panal: 'cera' })[perfil.mundo] || 'ambar', 40), el('b', {}, '+' + r.mineral), el('small', {}, mineral?.nombre.toLowerCase() || 'mineral')) : null,
       el('div', {}, ic('mision_bajar', 40), el('b', {}, r.prof + ' m'), el('small', {}, 'hondo'))),

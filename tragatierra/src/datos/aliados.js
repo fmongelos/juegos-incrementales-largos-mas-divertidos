@@ -131,7 +131,7 @@ const hito = (def, nivel, desc, cada, haz) => {
   def.porPaso = (ctx, yo, dt, k) => {
     antes(ctx, yo, dt, k);
     const t = 'h' + nivel;
-    if (yo.nivel >= nivel && (yo[t] = (yo[t] ?? cada / 2) - dt) <= 0) { yo[t] = cada; if (haz(ctx, yo) !== false) ctx.cuenta('ayudas'); }
+    if (!globalThis.SIN_HITOS && yo.nivel >= nivel && (yo[t] = (yo[t] ?? cada / 2) - dt) <= 0) { yo[t] = cada; if (haz(ctx, yo) !== false) ctx.cuenta('ayudas'); }
   };
 };
 const avisa = (ctx, yo, s) => ctx.texto(yo.x, yo.y - 0.8, s, yo.def.color, 19);

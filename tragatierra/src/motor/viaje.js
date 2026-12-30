@@ -55,6 +55,7 @@ export function creaViaje(cfg) {
     Object.assign(st, statsBase());
     for (const p of permanentes) { p.def.mods?.(st, p.nivel, p.yo); p.def.desventaja?.mods?.(st, p.nivel, p.yo); }
     cfg.evento?.mods?.(st);
+    if (cfg.animo) { st.energia = Math.round(st.energia * (1 + 0.07 * cfg.animo)); st.golpe *= 1 - 0.07 * cfg.animo; }
     aplicaBonos(st, cfg.bonos);                 // conjuntos, museo, constelación...
     st.golpe *= 1 + 0.15 * P; st.gastoMult *= 1 + 0.08 * P;
     st.valorPermanente = st.valor = Math.min(cfg.techoValor || TECHO_VALOR, st.valor);
@@ -281,7 +282,7 @@ export function creaViaje(cfg) {
       if (V.ents.length >= 40) return null;
       const def = tipo === 'guardian' ? mundo.guardian : mundo.enemigos.find((e) => e.id === tipo);
       const e = { tipo, def, x, y, vx: 0, vy: 0, r: def.r || 0.6, t: 0, vivo: true, ...props };
-      def.alCrear?.(ctx, e); if (tipo === 'guardian') e.vida = e.vidaMax = Math.max(1, (def.vida || 3) + (P >> 1) + Math.round(verde * 6) - (st.piedad || 0));
+      def.alCrear?.(ctx, e); if (tipo === 'guardian') e.vida = e.vidaMax = Math.max(1, (def.vida || 3) + (P >> 1) + Math.round(verde * 6) - (st.piedad || 0) - (cfg.heridas || 0));
       V.ents.push(e); bus.emite('entidad', e);
       return e;
     },
@@ -353,7 +354,10 @@ export function creaViaje(cfg) {
       if (tengo.includes(ev.id) || !ev.requiere.some((id) => tengo.includes(id))) continue;
       for (const m of libres) if (ev.requiere.includes(m.id) && !sigue.includes(m)) sigue.push(m);
     }
-    if (sigue.length && (tengo.length > 1 || azar() < 0.4)) V.opciones.push(...libres.splice(libres.indexOf(sigue[azar.ent(sigue.length)]), 1));
+    const concha = libres.find((m) => m.id === 'caparazon');
+    if (concha && V.cuenta.golpes >= 2) V.opciones.push(...libres.splice(libres.indexOf(concha), 1));
+    const quedan = sigue.filter((m) => libres.includes(m));
+    if (quedan.length && V.opciones.length < st.opciones && (tengo.length > 1 || azar() < 0.4)) V.opciones.push(...libres.splice(libres.indexOf(quedan[azar.ent(quedan.length)]), 1));
     while (V.opciones.length < st.opciones && libres.length) V.opciones.push(libres.splice(azar.ent(libres.length), 1)[0]);
     for (let i = V.opciones.length - 1; i > 0; i--) { const k = azar.ent(i + 1); [V.opciones[i], V.opciones[k]] = [V.opciones[k], V.opciones[i]]; }
     V.fase = 'mutacion'; V.suelta(); bus.emite('mutacion', V.opciones);
@@ -483,7 +487,7 @@ export function creaViaje(cfg) {
     const premioSellos = (cfg.sellos || []).reduce((s, x) => s + (x.premio || 0), 0);
     return {
       mundo: mundo.id, presion: P, prof, gemas: Math.round((V.gan + bonoProf) * (1 + premioSellos) * (1 + 0.2 * P)), comido: V.comido, comidoAliado: V.comidoAliado, bonoProf,
-      mineral: mineralTotal, jornal: entero ? jornal : 0, entero, vale, desenterrado: V.mineral, fuentes: { ...V.sacado }, dur: V.dur, gano: V.gano, guardianCaido: V.guardianCaido, hallazgos: V.hallazgos.slice(), huevos: V.huevos.slice(), cofres: V.cofres.slice(),
+      visto: !!V.visto, mineral: mineralTotal, jornal: entero ? jornal : 0, entero, vale, desenterrado: V.mineral, fuentes: { ...V.sacado }, dur: V.dur, gano: V.gano, guardianCaido: V.guardianCaido, hallazgos: V.hallazgos.slice(), huevos: V.huevos.slice(), cofres: V.cofres.slice(),
       cuenta: { ...V.cuenta, prof }, estrellas: V.estrellas.map((s) => s.slice()), valorPermanente: st.valorPermanente, semilla: cfg.semilla,
     };
   };
@@ -567,6 +571,8 @@ export function creaViaje(cfg) {
     if (gd && !V.guardianCaido && !V.guardian && J.y > g.fondo - gd.filas - 2) {
       V.guardian = ctx.crea('guardian', COLS / 2, g.fondo - gd.filas / 2 - 4);
       ctx.energia((gd.energia || 8) * (1 - 0.3 * verde) * (mundo.estratos[g.estratoDe(J.y)].gasto || 1));     // en segundos
+      V.visto = true;
+      if (cfg.heridas) texto(COLS / 2, J.y + 6, 'Sigue herido de la última vez', '#8dffb0', 19);
       bus.emite('guardian_llega', pide, llevas); texto(COLS / 2, J.y + 3, gd.nombre, '#ff9ab8', 34);
       if (verde) texto(COLS / 2, J.y + 4.5, 'Fuerza recomendada ' + pide + ' · tienes ' + llevas, '#ffd0ea', 19);
     }
