@@ -1,5 +1,5 @@
 // Las 12 mascotas: pequeñas, de una sola forma clara. Estados: reposo, feliz y viaje.
-import { TAU, TINTA, mezcla, alfa, pieza, destello, disco, linea, halo, sombraSuave, pCirculo, pElipse, pPoli, pBlando, estrella } from './materiales.js';
+import { TAU, TINTA, mezcla, alfa, pieza, destello, disco, linea, halo, sombraSuave, sprite, estampa, pCirculo, pElipse, pPoli, pBlando, estrella } from './materiales.js';
 import { ojo } from './personajes.js';
 
 const sen = Math.sin, abs = Math.abs, NADA = {};
@@ -29,6 +29,12 @@ const CUERPO = {
 };
 /** Mascota centrada en (x,y), tam ≈ alto. o: {id, estado:'reposo'|'feliz'|'viaje', mx, my, sombra} */
 export function mascota(g, x, y, tam, t, o = NADA) {
+  if (tam > 64) return pintaMascota(g, x, y, tam, t, o);
+  const k = Math.floor(t * 10) % 12, L = Math.round(tam), mx = o.mx === undefined ? '' : Math.round(o.mx * 2) / 2;
+  const s = sprite(`mas|${o.id}|${o.estado}|${L}|${mx}|${k}|${o.sombra !== false}`, L * 2, L * 2, (q) => pintaMascota(q, 0, 0, L, k / 10, { id: o.id, estado: o.estado, sombra: o.sombra, mx: mx === '' ? undefined : mx }));
+  estampa(g, s, x, y);
+}
+function pintaMascota(g, x, y, tam, t, o) {
   const id = MASCOTAS[o.id] ? o.id : 'pelusa', col = MASCOTAS[id].color, feliz = o.estado === 'feliz', viaje = o.estado === 'viaje';
   g.save(); g.translate(x, y); g.scale(tam / 100, tam / 100); g.lineJoin = g.lineCap = 'round';
   if (o.sombra !== false) sombraSuave(g, 0, 44, 34, 8, 0.4);

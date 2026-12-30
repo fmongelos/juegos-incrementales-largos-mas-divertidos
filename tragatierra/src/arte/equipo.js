@@ -7,19 +7,18 @@ export const HUECOS = ['dientes', 'coraza', 'linterna', 'amuleto'];
 export const NOMBRE_HUECO = { dientes: 'Dientes', coraza: 'Coraza', linterna: 'Linterna', amuleto: 'Amuleto' };
 // La rareza se lee por la FORMA del marco y el número de colmillos; el color solo acompaña.
 export const RAREZAS = {
-  comun: { n: 1, nombre: 'Común', color: '#b9b2c8', marco: 'cuadro' },
-  raro: { n: 2, nombre: 'Raro', color: '#4fb4ff', marco: 'ochavo' },
+  comun: { n: 1, nombre: 'Común', color: '#b9b2c8', marco: 'redondo' },
+  raro: { n: 2, nombre: 'Raro', color: '#4fb4ff', marco: 'cuadro' },
   epico: { n: 3, nombre: 'Épico', color: '#c070ff', marco: 'hexagono' },
-  legendario: { n: 4, nombre: 'Legendario', color: '#ffc23d', marco: 'escudo' },
-  mitico: { n: 5, nombre: 'Mítico', color: '#ff4f86', marco: 'sol' },
+  legendario: { n: 4, nombre: 'Legendario', color: '#ffc23d', marco: 'muescas' },
+  mitico: { n: 5, nombre: 'Mítico', color: '#ff4f86', marco: 'estrella' },
 };
+const LETRA = { c: 'comun', r: 'raro', e: 'epico', l: 'legendario', m: 'mitico', 'común': 'comun', 'épico': 'epico', 'mítico': 'mitico' };
+const rarezaDe = (r) => (RAREZAS[r] ? r : LETRA[String(r || '').toLowerCase()] || 'comun');
 export const MATERIALES_EQ = {
   madera: ['#b0723a', '#d9a060'], piedra: ['#8b8794', '#b8b4c4'], hueso: ['#f2e6c8', '#fffaf0'], metal: ['#8ea0c4', '#dfe8ff'], oro: ['#ffc23d', '#fff0a0'],
   cristal: ['#4fd8e8', '#d0fbff'], coral: ['#ff7a80', '#ffc4b8'], sombra: ['#5a3a8a', '#a878e0'], lava: ['#8a2a24', '#ff9a2a'], hielo: ['#a8d8ff', '#f4fbff'],
 };
-const FORMAS = { dientes: ['colmillos', 'sierra', 'palas', 'agujas'], coraza: ['concha', 'peto', 'escamas', 'puas'], linterna: ['farol', 'candil', 'lupa', 'orbe'], amuleto: ['medallon', 'frasco', 'anillo', 'colgante'] };
-export const FORMAS_EQ = FORMAS;
-
 // ---------- motivos (emblemas), en una caja de radio 1 ----------
 export const MOTIVOS = {
   hoja: (p) => { p.moveTo(-0.8, 0.8); p.bezierCurveTo(-1, -0.4, 0, -1, 1, -0.9); p.bezierCurveTo(1, 0.3, 0.3, 1, -0.8, 0.8); },
@@ -54,13 +53,13 @@ export function dibujaMotivo(g, id, x, y, r, color, lin = TINTA) {
 // ---------- conjuntos ----------
 export const CONJUNTOS = {};
 const COLORES = ['#ff4fa8', '#4dff8c', '#59c8ff', '#ffe14d', '#ff8a3d', '#c070ff', '#4ff0d8', '#ff5f6c', '#d6ff4a', '#f4f0ff'];
-/** Completa lo que falte de forma determinista: basta {id}; opcionales material, motivo, color, formas. */
+/** Completa lo que falte de forma determinista: basta {id}; opcionales rareza, material, motivo, color, formas. */
 export function registraConjuntos(lista) {
   for (const c of lista) {
     let h = 0; for (const ch of c.id) h = (h * 31 + ch.charCodeAt(0)) | 0;
     const elige = (arr, k) => arr[Math.floor(hash(h, k, 5) * arr.length)];
     CONJUNTOS[c.id] = {
-      ...c, nombre: c.nombre || c.id,
+      ...c, nombre: c.nombre || c.id, rareza: rarezaDe(c.rareza),
       material: MATERIALES_EQ[c.material] ? c.material : elige(Object.keys(MATERIALES_EQ), 1),
       motivo: MOTIVOS[c.motivo] ? c.motivo : elige(IDS_MOTIVOS, 2),
       color: c.color || elige(COLORES, 3),
@@ -68,16 +67,20 @@ export function registraConjuntos(lista) {
     };
   }
 }
-registraConjuntos([
-  { id: 'topo', nombre: 'Topo', material: 'piedra', motivo: 'garra', color: '#ff9a6a', formas: { dientes: 'palas', coraza: 'peto', linterna: 'farol', amuleto: 'medallon' } },
-  { id: 'cristal', nombre: 'Cristal', material: 'cristal', motivo: 'cristal', color: '#c070ff', formas: { dientes: 'agujas', coraza: 'escamas', linterna: 'orbe', amuleto: 'colgante' } },
-  { id: 'raiz', nombre: 'Raíz', material: 'madera', motivo: 'hoja', color: '#8ae83f', formas: { dientes: 'colmillos', coraza: 'puas', linterna: 'candil', amuleto: 'anillo' } },
-  { id: 'brasa', nombre: 'Brasa', material: 'lava', motivo: 'llama', color: '#ffb02e', formas: { dientes: 'sierra', coraza: 'concha', linterna: 'candil', amuleto: 'frasco' } },
-  { id: 'marea', nombre: 'Marea', material: 'coral', motivo: 'ola', color: '#4ff0d8', formas: { dientes: 'sierra', coraza: 'concha', linterna: 'orbe', amuleto: 'colgante' } },
-  { id: 'sombra', nombre: 'Sombra', material: 'sombra', motivo: 'luna', color: '#d6ff4a', formas: { dientes: 'colmillos', coraza: 'puas', linterna: 'lupa', amuleto: 'medallon' } },
-  { id: 'aurora', nombre: 'Aurora', material: 'hielo', motivo: 'sol', color: '#ff8ad8' }, { id: 'relojero', nombre: 'Relojero', material: 'oro', motivo: 'engrane', color: '#4ff0d8' },
-]);
-
+/** Acepta ids largos del catálogo ('topo-de-terciopelo', 'raiz_vieja'...). */
+const alias = new Map();
+export function conjuntoDe(id) {
+  if (CONJUNTOS[id]) return id;
+  let k = alias.get(id);
+  if (!k) {
+    const limpio = String(id).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    k = Object.keys(CONJUNTOS).find((c) => limpio.includes(c));
+    if (!k) { registraConjuntos([{ id: String(id) }]); k = String(id); }
+    alias.set(id, k);
+  }
+  return k;
+}
+const set = (id, nombre, rareza, material, motivo, color, dientes, coraza, linterna, amuleto) => ({ id, nombre, rareza, material, motivo, color, formas: { dientes, coraza, linterna, amuleto } });
 // ---------- formas base (caja de 100x100 centrada) ----------
 // m = colores de material, c = color del conjunto, lin = contorno, motivo
 const vol = (q, path, color, lin, d = 7, extra = NADA) => pieza(q, path, { color, contorno: lin, grosor: 2.4, d, ...extra });
@@ -101,19 +104,76 @@ const BASES = {
   colgante(q, m, c, lin, mo) { cuerda(q, [-30, -46, 0, -24, 30, -46], lin, m[1], 3); vol(q, pPoli([0, -30, 24, -6, 0, 46, -24, -6]), c, sombra(c, 0.7), 10); linea(q, [-24, -6, 0, 6, 24, -6, 0, 6, 0, 46], 'rgba(255,255,255,.5)', 2); vol(q, pElipse(0, -26, 17, 10), m[0], lin, 4); destello(q, -8, -10, 6, 0.95); dibujaMotivo(q, mo, 0, 8, 11, m[1], lin); },
 };
 
+Object.assign(BASES, {
+  // ----- dientes -----
+  tenaza(q, m, c, lin, mo) { for (const s of [-1, 1]) { const p = new Path2D(); p.moveTo(s * 4, -30); p.bezierCurveTo(s * 50, -30, s * 46, 30, s * 8, 42); p.bezierCurveTo(s * 26, 16, s * 24, -4, s * 4, -6); p.closePath(); vol(q, p, m[0], lin, 7); } vol(q, pCirculo(0, -20, 15), m[1], lin, 5); dibujaMotivo(q, mo, 0, -20, 10, c, lin); },
+  cuchara(q, m, c, lin, mo) { cuerda(q, [-30, -36, 2, -4], lin, m[0], 11); vol(q, pElipse(14, 12, 30, 23, 0.78), m[1], lin, 10); q.fillStyle = alfa(lin, 0.25); q.fill(pElipse(14, 12, 17, 12, 0.78)); dibujaMotivo(q, mo, -28, -32, 13, c, lin); },
+  cepo(q, m, c, lin, mo) { for (const s of [-1, 1]) { const p = new Path2D(); p.moveTo(-44, s * 4); p.bezierCurveTo(-42, s * 46, 42, s * 46, 44, s * 4); p.lineTo(32, s * 6); p.bezierCurveTo(28, s * 30, -28, s * 30, -32, s * 6); p.closePath(); vol(q, p, m[0], lin, 6); for (const x of [-22, -7, 8, 23]) vol(q, pPoli([x - 6, s * 24, x + 6, s * 24, x, s * 6]), m[1], lin, 2); } for (const s of [-1, 1]) vol(q, pCirculo(s * 39, 0, 8), c, lin, 3); dibujaMotivo(q, mo, 0, 0, 9, c, lin); },
+  aguja(q, m, c, lin, mo) { cuerda(q, [22, -30, 40, -6, 24, 14, 40, 36], lin, c, 3.5); vol(q, pPoli([14, -44, 30, -40, 26, -26, -34, 44, -36, 42, 8, -34]), m[1], lin, 4); q.fillStyle = lin; q.fill(pElipse(19, -35, 3, 7, 0.7)); dibujaMotivo(q, mo, -18, -22, 14, c, lin); },
+  trompa(q, m, c, lin, mo) { cuerda(q, [-20, -28, 4, -4, 2, 24, 18, 34, 30, 22, 22, 14], lin, m[0], 17); vol(q, pElipse(-24, -30, 22, 16, 0.7), m[1], lin, 7); dibujaMotivo(q, mo, -24, -30, 10, c, lin); vol(q, pBlando([-24, 16, -16, 30, -24, 40, -32, 30]), c, lin, 3); },
+  molde(q, m, c, lin, mo) { const hex6 = (r) => { const p = []; for (let i = 0; i < 6; i++) p.push(cos((i / 6) * TAU) * r, sen((i / 6) * TAU) * r); return pPoli(p); }; for (let i = 0; i < 6; i++) { const a = (i / 6) * TAU + TAU / 12; vol(q, pPoli([cos(a - 0.2) * 34, sen(a - 0.2) * 34, cos(a) * 48, sen(a) * 48, cos(a + 0.2) * 34, sen(a + 0.2) * 34]), m[1], lin, 2); } vol(q, hex6(40), m[0], lin, 8); vol(q, hex6(25), mezcla(m[0], TINTA, 0.5), lin, 4); dibujaMotivo(q, mo, 0, 0, 13, c, lin); },
+  // ----- corazas -----
+  muelle(q, m, c, lin, mo) { for (let i = 0; i < 4; i++) { q.lineWidth = 15; q.strokeStyle = lin; q.beginPath(); q.ellipse(0, -18 + i * 17, 31, 10, -0.15, 0, TAU); q.stroke(); q.lineWidth = 8; q.strokeStyle = i % 2 ? m[0] : m[1]; q.stroke(); } vol(q, pElipse(0, -32, 34, 11), m[0], lin, 5); dibujaMotivo(q, mo, 0, -32, 10, c, lin); },
+  babero(q, m, c, lin, mo) { q.lineWidth = 15; q.strokeStyle = lin; q.beginPath(); q.arc(0, -22, 20, Math.PI * 0.95, TAU * 1.02); q.stroke(); q.lineWidth = 8; q.strokeStyle = c; q.stroke(); const p = new Path2D(); p.moveTo(-22, -28); p.quadraticCurveTo(0, -6, 22, -28); p.bezierCurveTo(52, -6, 36, 44, 0, 44); p.bezierCurveTo(-36, 44, -52, -6, -22, -28); vol(q, p, m[0], lin, 10); q.setLineDash([5, 6]); q.lineWidth = 2.5; q.strokeStyle = m[1]; q.stroke(pElipse(0, 14, 29, 22)); q.setLineDash([]); dibujaMotivo(q, mo, 0, 14, 15, c, lin); },
+  zurron(q, m, c, lin, mo) { cuerda(q, [-32, -8, -16, -42, 16, -42, 32, -8], lin, c, 6); vol(q, pBlando([-36, -12, 36, -12, 42, 30, 20, 42, -20, 42, -42, 30]), m[0], lin, 10); vol(q, pBlando([-38, -18, 0, -24, 38, -18, 30, 8, 0, 16, -30, 8]), m[1], lin, 6); for (const x of [-24, -10, 10, 24]) linea(q, [x, 24, x + 3, 33], lin, 2.5); dibujaMotivo(q, mo, 0, -4, 13, c, lin); },
+  gelatina(q, m, c, lin, mo) { const p = new Path2D(); p.moveTo(-44, 36); p.bezierCurveTo(-40, -52, 40, -52, 44, 36); p.quadraticCurveTo(32, 46, 22, 36); p.quadraticCurveTo(11, 46, 0, 36); p.quadraticCurveTo(-11, 46, -22, 36); p.quadraticCurveTo(-32, 46, -44, 36); vol(q, p, c, sombra(c, 0.7), 12); destello(q, -16, -14, 10, 0.95); disco(q, 20, 22, 5, 'rgba(255,255,255,.7)'); dibujaMotivo(q, mo, 0, 8, 17, m[1], lin); },
+  manto(q, m, c, lin, mo) { vol(q, pBlando([-26, -36, 0, -28, 26, -36, 46, 34, 24, 28, 12, 44, 0, 30, -12, 44, -24, 28, -46, 34]), c, sombra(c, 0.75), 11); vol(q, pElipse(0, -30, 32, 13), m[0], lin, 5); for (const x of [-18, 0, 18]) disco(q, x, -30, 3.5, m[1]); dibujaMotivo(q, mo, 0, 6, 17, m[1], lin); },
+  // ----- linternas -----
+  hocico(q, m, c, lin, mo) { halo(q, 0, 8, 48, c, 0.7); for (let i = 0; i < 8; i++) { const a = (i / 8) * TAU; vol(q, pElipse(cos(a) * 29, 8 + sen(a) * 29, 15, 7, a), '#ff8aa0', lin, 3); } vol(q, pCirculo(0, 8, 26), m[0], lin, 8); q.fillStyle = lin; for (const s of [-1, 1]) q.fill(pElipse(s * 9, 10, 4.5, 7)); vol(q, pPoli([-30, -22, -20, -42, 20, -42, 30, -22]), m[1], lin, 4); dibujaMotivo(q, mo, 0, -31, 9, c, lin); },
+  brote(q, m, c, lin, mo) { halo(q, 0, -18, 44, c, 1); cuerda(q, [0, 34, 0, -4], lin, '#4a9a3a', 7); for (const s of [-1, 1]) vol(q, pElipse(s * 21, 8, 21, 10, s * -0.5), '#6ac83a', lin, 4); vol(q, pBlando([0, -44, 17, -24, 10, -4, -10, -4, -17, -24]), c, sombra(c, 0.7), 6); destello(q, -5, -28, 5, 0.95); vol(q, pPoli([-18, 28, 18, 28, 12, 46, -12, 46]), m[0], lin, 5); dibujaMotivo(q, mo, 0, 36, 7, m[1], lin); },
+  brujula(q, m, c, lin, mo) { vol(q, pCirculo(0, -36, 9), m[1], lin, 3); vol(q, pCirculo(0, 6, 37), m[0], lin, 8); vol(q, pCirculo(0, 6, 27), '#f6ecd4', lin, 4); vol(q, pPoli([14, -14, 5, 11, -5, 1]), c, sombra(c, 0.7), 3); vol(q, pPoli([-14, 26, -5, 1, 5, 11]), '#8ea0c4', lin, 3); disco(q, 0, 6, 4, lin); dibujaMotivo(q, mo, 0, 24, 7, c, lin); },
+  gemelos(q, m, c, lin, mo) { cuerda(q, [-22, -26, 0, -40, 22, -26], lin, m[1], 4); for (const s of [-1, 1]) { halo(q, s * 25, 8, 28, c, 1); const p = new Path2D(); p.roundRect(s * 25 - 15, -14, 30, 40, 7); vol(q, p, mezcla(c, '#ffffff', 0.45), lin, 5); vol(q, pPoli([s * 25 - 20, -13, s * 25 - 9, -28, s * 25 + 9, -28, s * 25 + 20, -13]), m[0], lin, 3); vol(q, pElipse(s * 25, 29, 18, 7), m[0], lin, 3); } dibujaMotivo(q, mo, 0, -38, 9, c, lin); },
+  luciernaga(q, m, c, lin, mo) { halo(q, 0, 14, 50, c, 1); for (const s of [-1, 1]) vol(q, pElipse(s * 28, -12, 22, 11, s * -0.55), '#eaffff', lin, 4); vol(q, pElipse(0, 16, 24, 27), c, sombra(c, 0.72), 9); destello(q, -9, 8, 8, 0.95); vol(q, pElipse(0, -16, 20, 16), m[0], lin, 6); for (const s of [-1, 1]) { disco(q, s * 8, -17, 4.5, '#fff'); disco(q, s * 8, -16, 2.6, lin); linea(q, [s * 7, -30, s * 17, -43], lin, 3); disco(q, s * 17, -43, 4, lin); } dibujaMotivo(q, mo, 0, 24, 9, m[1], lin); },
+  cerradura(q, m, c, lin, mo) { halo(q, 0, 0, 46, c, 0.55); const p = new Path2D(); p.roundRect(-32, -42, 64, 84, 30); vol(q, p, m[0], lin, 9); vol(q, pElipse(0, 0, 21, 31), m[1], lin, 4); q.fillStyle = lin; q.fill(pCirculo(0, -7, 11)); q.fill(pPoli([-6, -3, 6, -3, 11, 24, -11, 24])); disco(q, 0, -7, 6, c); dibujaMotivo(q, mo, 0, -32, 7, c, lin); },
+  // ----- amuletos -----
+  monticulo(q, m, c, lin, mo) { vol(q, pBlando([-46, 34, -26, 2, -8, -14, 8, -14, 26, 2, 46, 34, 0, 42]), m[0], lin, 9); q.fillStyle = lin; q.fill(pElipse(0, -8, 13, 6)); vol(q, pCirculo(0, -24, 12), '#8a5a44', lin, 4); for (const s of [-1, 1]) disco(q, s * 4, -26, 2.4, TINTA); disco(q, 0, -20, 3.5, '#ff9a90'); dibujaMotivo(q, mo, 0, 18, 13, c, lin); },
+  semilla(q, m, c, lin, mo) { cuerda(q, [0, -26, 4, -38, 18, -40], lin, '#4a9a3a', 5); vol(q, pElipse(24, -38, 13, 7, -0.3), '#6ac83a', lin, 3); vol(q, pBlando([0, -30, 28, -6, 24, 30, 0, 44, -24, 30, -28, -6]), m[0], lin, 11); linea(q, [-12, -16, -18, 6, -12, 28], m[1], 3); dibujaMotivo(q, mo, 3, 10, 14, c, lin); },
+  iman(q, m, c, lin, mo) { const p = new Path2D(); p.moveTo(-38, 34); p.lineTo(-38, -4); p.bezierCurveTo(-38, -52, 38, -52, 38, -4); p.lineTo(38, 34); p.lineTo(14, 34); p.lineTo(14, 0); p.bezierCurveTo(14, -16, -14, -16, -14, 0); p.lineTo(-14, 34); p.closePath(); vol(q, p, c, sombra(c, 0.72), 9); for (const s of [-1, 1]) { const b = new Path2D(); b.roundRect(s * 26 - 12, 24, 24, 18, 3); vol(q, b, m[1], lin, 3); } dibujaMotivo(q, mo, 0, -28, 10, m[1], lin); },
+  dado(q, m, c, lin, mo) { vol(q, pPoli([0, -42, 38, -22, 0, -2, -38, -22]), m[1], lin, 4); vol(q, pPoli([-38, -22, 0, -2, 0, 42, -38, 22]), m[0], lin, 5); vol(q, pPoli([38, -22, 0, -2, 0, 42, 38, 22]), mezcla(m[0], TINTA, 0.3), lin, 5); for (const [x, y] of [[-19, 8], [-28, -6], [-10, 22], [19, 2], [19, 20]]) disco(q, x, y, 4.5, '#fff4e0'); dibujaMotivo(q, mo, 0, -22, 10, c, lin); },
+  boton(q, m, c, lin, mo) { vol(q, pCirculo(0, 4, 37), m[0], lin, 9); vol(q, pCirculo(0, 4, 27), m[1], lin, 5); for (const x of [-9, 9]) for (const y of [-5, 13]) disco(q, x, y, 4.5, lin); cuerda(q, [-9, -5, 9, 13], lin, c, 4); cuerda(q, [9, -5, -9, 13], lin, c, 4); cuerda(q, [9, -5, 18, -30, 32, -42], lin, c, 4); dibujaMotivo(q, mo, 0, 33, 6, c, lin); },
+  cascabel(q, m, c, lin, mo) { q.lineWidth = 12; q.strokeStyle = lin; q.beginPath(); q.arc(0, -30, 10, 0, TAU); q.stroke(); q.lineWidth = 5; q.strokeStyle = c; q.stroke(); vol(q, pCirculo(0, 8, 31), m[0], lin, 10); linea(q, [-31, 8, 31, 8], lin, 5); linea(q, [-14, 25, 14, 25], lin, 7); disco(q, -14, 25, 6, lin); disco(q, 14, 25, 6, lin); destello(q, -14, -8, 7); dibujaMotivo(q, mo, 0, -6, 11, c, lin); },
+  diapason(q, m, c, lin, mo) { for (const s of [-1, 1]) { q.strokeStyle = alfa(c, 0.9); q.lineWidth = 4; for (const r of [26, 36]) { q.beginPath(); q.arc(0, -18, r, s < 0 ? Math.PI - 0.5 : -0.5, s < 0 ? Math.PI + 0.5 : 0.5); q.stroke(); } } cuerda(q, [-13, -40, -13, -4, 0, 8, 13, -4, 13, -40], lin, m[1], 8); cuerda(q, [0, 8, 0, 34], lin, m[1], 8); vol(q, pCirculo(0, 38, 9), m[0], lin, 4); dibujaMotivo(q, mo, 0, -20, 9, c, lin); },
+  nudo(q, m, c, lin, mo) { for (const s of [-1, 1]) { q.lineWidth = 17; q.strokeStyle = lin; q.beginPath(); q.ellipse(s * 19, -6, 24, 14, s * -0.45, 0, TAU); q.stroke(); q.lineWidth = 9; q.strokeStyle = s < 0 ? c : mezcla(c, '#ffffff', 0.25); q.stroke(); } for (const s of [-1, 1]) cuerda(q, [s * 4, 4, s * 12, 26, s * 24, 42], lin, c, 8); vol(q, pElipse(0, 0, 14, 13), m[0], lin, 5); dibujaMotivo(q, mo, 0, 0, 9, m[1], lin); },
+  gota(q, m, c, lin, mo) { const p = new Path2D(); p.moveTo(0, -46); p.bezierCurveTo(8, -24, 36, -2, 33, 17); p.bezierCurveTo(30, 50, -30, 50, -33, 17); p.bezierCurveTo(-36, -2, -8, -24, 0, -46); vol(q, p, c, sombra(c, 0.72), 12); destello(q, -13, 6, 9, 0.95); dibujaMotivo(q, mo, 4, 18, 13, m[1], lin); },
+  sello(q, m, c, lin, mo) { vol(q, pCirculo(0, -30, 13), m[0], lin, 5); vol(q, pPoli([-9, -24, 9, -24, 17, 6, -17, 6]), m[0], lin, 5); vol(q, pElipse(0, 12, 26, 10), m[1], lin, 3); vol(q, pBlando([-40, 26, -20, 14, 0, 18, 22, 12, 40, 28, 24, 36, 26, 46, 12, 40, -8, 44, -30, 38]), c, sombra(c, 0.72), 6); dibujaMotivo(q, mo, -6, 30, 9, mezcla(c, '#ffffff', 0.5), lin); },
+  corona(q, m, c, lin, mo) { vol(q, pPoli([-38, 24, -42, -28, -20, -6, 0, -38, 20, -6, 42, -28, 38, 24]), m[0], lin, 8); const b = new Path2D(); b.roundRect(-40, 18, 80, 18, 6); vol(q, b, m[1], lin, 5); for (const [x, y] of [[-42, -30], [0, -40], [42, -30]]) vol(q, pCirculo(x, y, 7), c, sombra(c, 0.7), 3); dibujaMotivo(q, mo, 0, 6, 12, c, lin); },
+});
+const FORMAS = {
+  dientes: ['colmillos', 'sierra', 'palas', 'agujas', 'tenaza', 'cuchara', 'cepo', 'aguja', 'trompa', 'molde'],
+  coraza: ['concha', 'peto', 'escamas', 'puas', 'muelle', 'babero', 'zurron', 'gelatina', 'manto'],
+  linterna: ['farol', 'candil', 'lupa', 'orbe', 'hocico', 'brote', 'brujula', 'gemelos', 'luciernaga', 'cerradura'],
+  amuleto: ['medallon', 'frasco', 'anillo', 'colgante', 'monticulo', 'semilla', 'iman', 'dado', 'boton', 'cascabel', 'diapason', 'nudo', 'gota', 'sello', 'corona'],
+};
+export const FORMAS_EQ = FORMAS;
+// Los 12 conjuntos de la primera entrega (08-conjuntos.md §5)
+registraConjuntos([
+  set('topo', 'Topo de Terciopelo', 'raro', 'sombra', 'garra', '#ff9a8a', 'palas', 'manto', 'hocico', 'monticulo'),
+  set('raiz', 'Raíz Vieja', 'epico', 'madera', 'hoja', '#8ae83f', 'colmillos', 'escamas', 'brote', 'semilla'),
+  set('hojalatero', 'Hojalatero del Huerto', 'comun', 'metal', 'gota', '#ff6a5a', 'sierra', 'muelle', 'brujula', 'iman'),
+  set('granjero', 'Granjero Testarudo', 'comun', 'piedra', 'sol', '#ffd23a', 'tenaza', 'puas', 'gemelos', 'medallon'),
+  set('despensa', 'Despensa de Barro', 'comun', 'oro', 'flor', '#ff8a3d', 'cuchara', 'concha', 'luciernaga', 'dado'),
+  set('madriguero', 'Madriguero Novato', 'comun', 'hueso', 'corazon', '#59c8ff', 'agujas', 'babero', 'farol', 'boton'),
+  set('cazador', 'Cazador de Ladrones', 'raro', 'metal', 'ojo', '#c84a3a', 'cepo', 'zurron', 'cerradura', 'cascabel'),
+  set('cantor', 'Cantor de Cristal', 'epico', 'cristal', 'cristal', '#ff8ae0', 'agujas', 'peto', 'orbe', 'diapason'),
+  set('costurera', 'Costurera Fina', 'raro', 'coral', 'espiral', '#ff4fa8', 'aguja', 'gelatina', 'lupa', 'nudo'),
+  set('zangano', 'Zángano Perezoso', 'comun', 'oro', 'hexagono', '#ffb02e', 'trompa', 'peto', 'candil', 'gota'),
+  set('cerero', 'Cerero', 'raro', 'hueso', 'llama', '#ffb02e', 'molde', 'babero', 'candil', 'sello'),
+  set('corona', 'Corona de Obreras', 'legendario', 'oro', 'hexagono', '#ffa51f', 'colmillos', 'manto', 'orbe', 'corona'),
+]);
+
 // ---------- marcos de rareza ----------
 function formaMarco(tipo, r) {
-  if (tipo === 'cuadro') { const p = new Path2D(); p.roundRect(-r, -r, r * 2, r * 2, r * 0.3); return p; }
-  if (tipo === 'ochavo') { const k = r * 0.5; return pPoli([-r + k, -r, r - k, -r, r, -r + k, r, r - k, r - k, r, -r + k, r, -r, r - k, -r, -r + k]); }
+  if (tipo === 'redondo') return pCirculo(0, 0, r * 1.05);
+  if (tipo === 'cuadro') { const p = new Path2D(); p.roundRect(-r, -r, r * 2, r * 2, r * 0.18); return p; }
   if (tipo === 'hexagono') return pPoli([0, -r * 1.14, r * 1.04, -r * 0.56, r * 1.04, r * 0.56, 0, r * 1.14, -r * 1.04, r * 0.56, -r * 1.04, -r * 0.56]);
-  if (tipo === 'escudo') return pPoli([-r * 1.02, -r * 0.82, -r * 0.55, -r, -r * 0.3, -r * 0.82, 0, -r * 1.18, r * 0.3, -r * 0.82, r * 0.55, -r, r * 1.02, -r * 0.82, r, r * 0.45, 0, r * 1.14, -r, r * 0.45]);
-  return estrella(0, 0, r * 1.22, 12, 0.84);
+  if (tipo === 'muescas') { const k = r * 0.24; return pPoli([-r, -r, -k, -r, 0, -r + k, k, -r, r, -r, r, -k, r - k, 0, r, k, r, r, k, r, 0, r - k, -k, r, -r, r, -r, k, -r + k, 0, -r, -k]); }
+  return estrella(0, 0, r * 1.24, 10, 0.8);
 }
 function pintaMarco(q, rareza) {
   const R = RAREZAS[rareza] || RAREZAS.comun;
   const f = formaMarco(R.marco, 41);
   pieza(q, f, { color: R.color, contorno: TINTA, grosor: 2.5, d: 6 });
-  const dentro = formaMarco(R.marco === 'sol' ? 'hexagono' : R.marco, R.marco === 'sol' ? 30 : 33);
+  const dentro = formaMarco(R.marco === 'estrella' ? 'redondo' : R.marco, R.marco === 'estrella' ? 29 : 33);
   pieza(q, dentro, { color: mezcla(R.color, '#1d0926', 0.72), contorno: TINTA, grosor: 1.5, d: 4, brillo: 0.35 });
 }
 function colmillos(q, n, color) {
@@ -127,14 +187,14 @@ function pintaPieza(q, c, hueco) {
  * Icono de una pieza. o: {conjunto, hueco, rareza, marco:true, bloqueada, nivel}. tam = lado de la caja.
  */
 export function dibujaEquipo(g, x, y, tam, t, o) {
-  const c = CONJUNTOS[o.conjunto] || CONJUNTOS.topo, rz = o.rareza || 'comun', marco = o.marco !== false, L = Math.round(tam);
+  const conj = conjuntoDe(o.conjunto ?? 'topo'), c = CONJUNTOS[conj], rz = rarezaDe(o.rareza || c.rareza), marco = o.marco !== false, L = Math.round(tam);
   if (rz === 'mitico' && marco && !o.bloqueada) halo(g, x, y, tam * 0.75, RAREZAS.mitico.color, 0.6 + sen(t * 4) * 0.2);
-  const s = sprite(`eq|${c.nombre}|${o.conjunto}|${o.hueco}|${rz}|${L}|${marco}|${!!o.bloqueada}`, L * 1.1, L * 1.1, (q) => {
+  const s = sprite(`eq|${conj}|${o.hueco}|${rz}|${L}|${marco}|${!!o.bloqueada}`, L * 1.1, L * 1.1, (q) => {
     q.scale(L / 100, L / 100);
     if (marco) pintaMarco(q, rz);
     q.save(); if (marco) q.scale(0.62, 0.62);
     if (o.bloqueada) { // silueta: se reconoce la forma
-      const k = Math.max(1, Math.round(L * (globalThis.devicePixelRatio || 2))), aux = sprite(`eqsil|${o.conjunto}|${o.hueco}|${L}`, k / 2, k / 2, (u) => { u.scale(k / 200, k / 200); pintaPieza(u, c, o.hueco); u.globalCompositeOperation = 'source-in'; u.fillStyle = '#1a0a28'; u.fillRect(-100, -100, 200, 200); });
+      const k = Math.max(1, Math.round(L * (globalThis.devicePixelRatio || 2))), aux = sprite(`eqsil|${conj}|${o.hueco}|${L}`, k / 2, k / 2, (u) => { u.scale(k / 200, k / 200); pintaPieza(u, c, o.hueco); u.globalCompositeOperation = 'source-in'; u.fillStyle = '#1a0a28'; u.fillRect(-100, -100, 200, 200); });
       q.drawImage(aux.c, -50, -50, 100, 100);
     } else pintaPieza(q, c, o.hueco);
     q.restore();
@@ -147,8 +207,8 @@ export function dibujaEquipo(g, x, y, tam, t, o) {
 }
 /** Solo la pieza, sin marco (para vuelos, cofres y el personaje). */
 export function dibujaPieza(g, x, y, tam, conjunto, hueco) {
-  const c = CONJUNTOS[conjunto] || CONJUNTOS.topo, L = Math.max(6, Math.round(tam));
-  estampa(g, sprite(`eqp|${conjunto}|${hueco}|${L}`, L * 1.15, L * 1.15, (q) => { q.scale(L / 100, L / 100); pintaPieza(q, c, hueco); }), x, y);
+  const k = conjuntoDe(conjunto), c = CONJUNTOS[k], L = Math.max(6, Math.round(tam));
+  estampa(g, sprite(`eqp|${k}|${hueco}|${L}`, L * 1.15, L * 1.15, (q) => { q.scale(L / 100, L / 100); pintaPieza(q, c, hueco); }), x, y);
 }
 
 // ---------- equipo puesto ----------
@@ -157,7 +217,7 @@ export function dibujaPieza(g, x, y, tam, conjunto, hueco) {
  * o.equipo = {dientes:'idConjunto', coraza, linterna, amuleto} (o {conjunto, rareza}).
  */
 export function personajeEquipado(g, x, y, tam, t, o) {
-  const eq = o.equipo || NADA, id = (h) => eq[h]?.conjunto || eq[h];
+  const eq = o.equipo || NADA, id = (h) => { const v = eq[h]?.conjunto || eq[h]; return v && conjuntoDe(v); };
   const a = o.ang || 0, fx = cos(a), fy = sen(a), px = -fy, py = fx, r = tam / 2;
   const am = id('amuleto'), li = id('linterna'), co = id('coraza'), di = id('dientes');
   if (li) { // farolillo que flota a un lado
@@ -180,7 +240,7 @@ export function personajeEquipado(g, x, y, tam, t, o) {
 /** Retrato de menú con el equipo puesto alrededor. */
 export function retratoEquipado(g, x, y, tam, t, o) {
   retrato(g, x, y, tam, t, o);
-  const eq = o.equipo || NADA, k = tam / 100, id = (h) => eq[h]?.conjunto || eq[h];
+  const eq = o.equipo || NADA, k = tam / 100, id = (h) => { const v = eq[h]?.conjunto || eq[h]; return v && conjuntoDe(v); };
   const pon = (h, dx, dy, L) => { if (id(h)) dibujaPieza(g, x + dx * k, y + dy * k + sen(t * 2.6 + dx) * k, L * k, id(h), h); };
   if (id('linterna')) halo(g, x + 37 * k, y - 26 * k, 24 * k, CONJUNTOS[id('linterna')].color, 0.8);
   pon('linterna', 37, -26, 27); pon('coraza', -34, 28, 30); pon('dientes', 34, 29, 27); pon('amuleto', 0, 33, 28);
@@ -236,11 +296,11 @@ export function galeria({ escena, rotulo, M, PJ }) {
   const ids = Object.keys(CONJUNTOS), rz = Object.keys(RAREZAS);
   escena('equipo', 'Equipo · conjuntos x huecos, rarezas (tamaño real)', 390, ids.length * 76, (g, t) => {
     g.fillStyle = '#3b2352'; g.fillRect(0, 0, 390, ids.length * 76);
-    ids.forEach((id, i) => { const y = i * 76 + 36; HUECOS.forEach((h, j) => dibujaEquipo(g, 40 + j * 68, y, 62, t, { conjunto: id, hueco: h, rareza: rz[(i + j) % 5] })); dibujaEquipo(g, 40 + 4 * 68, y, 56, t, { conjunto: id, hueco: HUECOS[i % 4], rareza: rz[i % 5], bloqueada: true }); rotulo(g, CONJUNTOS[id].nombre, 355, y + 4); });
+    ids.forEach((id, i) => { const y = i * 76 + 36; HUECOS.forEach((h, j) => dibujaEquipo(g, 40 + j * 68, y, 62, t, { conjunto: id, hueco: h })); dibujaEquipo(g, 40 + 4 * 68, y, 56, t, { conjunto: id, hueco: HUECOS[i % 4], bloqueada: true }); rotulo(g, id, 357, y + 4); });
   });
   escena('rarezas', 'Rarezas: forma y colmillos (color y gris)', 390, 180, (g, t) => {
     g.fillStyle = '#3b2352'; g.fillRect(0, 0, 390, 180);
-    rz.forEach((r, i) => { dibujaEquipo(g, 42 + i * 76, 50, 70, t, { conjunto: 'cristal', hueco: 'amuleto', rareza: r }); rotulo(g, RAREZAS[r].nombre, 42 + i * 76, 94); g.save(); g.filter = 'grayscale(1)'; dibujaEquipo(g, 42 + i * 76, 135, 62, t, { conjunto: 'cristal', hueco: 'amuleto', rareza: r }); g.restore(); });
+    rz.forEach((r, i) => { dibujaEquipo(g, 42 + i * 76, 50, 70, t, { conjunto: 'cantor', hueco: 'amuleto', rareza: r }); rotulo(g, RAREZAS[r].nombre, 42 + i * 76, 94); g.save(); g.filter = 'grayscale(1)'; dibujaEquipo(g, 42 + i * 76, 135, 62, t, { conjunto: 'cantor', hueco: 'amuleto', rareza: r }); g.restore(); });
   });
   escena('puesto', 'Equipo puesto (juego x1 y x2, retrato)', 390, 8 * 130, (g, t) => {
     PJ.IDS_PERSONAJES.forEach((id, i) => {

@@ -236,15 +236,13 @@ export function pintaTerreno(g, mundo, o) {
     g.save(); g.clip(d.area); embaldosa(g, textura(id, e0, C, true), X, Y - C, W, H + C * 2); g.restore();
   }
   // relieve de los bordes: canto claro, borde en penumbra y techo oscuro
-  g.strokeStyle = alfa(col[2], 0.95); g.lineWidth = C * 0.34; g.stroke(k.borde);
-  g.strokeStyle = alfa(col[3], 0.5); g.lineWidth = C * 0.14; g.stroke(k.borde);
-  g.strokeStyle = alfa(col[3], 0.4); g.lineWidth = C * 0.66; g.stroke(k.techo);
+  g.strokeStyle = col[2]; g.lineWidth = C * 0.3; g.stroke(k.borde);
+  g.strokeStyle = alfa(col[3], 0.4); g.lineWidth = C * 0.56; g.lineCap = 'butt'; g.stroke(k.techo); g.lineCap = 'round';
   g.restore();
   // labio superior
   g.save(); g.translate(0, C * 0.07);
   g.strokeStyle = col[3]; g.lineWidth = C * 0.36; g.stroke(k.labio);
   g.strokeStyle = col[4]; g.lineWidth = C * 0.2; g.stroke(k.labio);
-  g.strokeStyle = 'rgba(255,255,255,.4)'; g.lineWidth = C * 0.05; g.translate(0, -C * 0.05); g.stroke(k.labio);
   g.restore();
   adornos(g, M, solido, estr, x0, y0, cols, filas, C);
   g.restore();
@@ -270,7 +268,7 @@ function adornos(g, M, solido, estr, x0, y0, cols, filas, C) {
 }
 
 // ---------- fondo con paralaje (se ve dentro de los túneles) ----------
-const FW = 260, FH = 390;
+const FW = 260, FH = 390, fondos = new Map();
 function capaFondo(q, id, cerca) { // pinta un azulejo FWxFH sin costuras
   const M = MUNDOS[id], estilo = estiloDe(id), col = cerca ? M.cerca : M.lejos, rnd = semilla(M.n * 31 + cerca);
   const rep = (x, y, r, fn) => { for (let dx = -FW; dx <= FW; dx += FW) for (let dy = -FH; dy <= FH; dy += FH) if (x + dx + r > 0 && x + dx - r < FW && y + dy + r > 0 && y + dy - r < FH) fn(x + dx, y + dy); };
@@ -309,18 +307,25 @@ function capaFondo(q, id, cerca) { // pinta un azulejo FWxFH sin costuras
   }
 }
 const azulejoFondo = (id, cerca) => sprite(`fondo|${id}|${cerca}`, FW, FH, (q) => { q.translate(-FW / 2, -FH / 2); capaFondo(q, id, cerca); });
-/** Fondo completo de la pantalla (antes del terreno). o: {w, h, camX:0, camY (px), t} */
+/** Fondo completo de la pantalla (antes del terreno). o: {w, h, camX:0, camY (px), t}. Un solo blit opaco. */
 export function pintaFondo(g, mundo, o) {
-  const id = idDe(mundo), M = MUNDOS[id], { w, h, camX = 0, camY = 0, t = 0 } = o;
-  const gr = sprite(`cielo|${id}`, 4, 64, (q) => { const d = q.createLinearGradient(0, -32, 0, 32); d.addColorStop(0, M.hondo[0]); d.addColorStop(1, M.hondo[1]); q.fillStyle = d; q.fillRect(-2, -32, 4, 64); });
-  g.drawImage(gr.c, 0, 0, w, h);
-  const v0 = g.globalAlpha;
-  for (let cerca = 0; cerca < 2; cerca++) {
-    const s = azulejoFondo(id, cerca), k = cerca ? 0.55 : 0.28;
-    const ox = -((((camX * k) % FW) + FW) % FW), oy = -((((camY * k) % FH) + FH) % FH);
-    g.globalAlpha = v0 * (cerca ? 0.95 : 0.8);
-    for (let x = ox; x < w; x += FW) for (let y = oy; y < h; y += FH) g.drawImage(s.c, x, y, FW, FH);
+  const id = idDe(mundo), M = MUNDOS[id], { w, h, camY = 0, t = 0 } = o;
+  const e = escala(), clave = `${id}|${w}|${h}|${e}`;
+  let f = fondos.get(clave);
+  if (!f) { // degradado y las dos capas, fundidos una vez en un lienzo de alto h + un azulejo
+    f = lienzo(w * e, (h + FH) * e);
+    const q = f.getContext('2d', { alpha: false }); q.scale(e, e);
+    q.fillStyle = mezcla(M.hondo[0], M.hondo[1], 0.55); q.fillRect(0, 0, w, h + FH);
+    for (let cerca = 0; cerca < 2; cerca++) {
+      const a = azulejoFondo(id, cerca); q.globalAlpha = cerca ? 0.95 : 0.8;
+      for (let x = cerca ? -90 : 0; x < w; x += FW) for (let y = 0; y < h + FH; y += FH) q.drawImage(a.c, x, y, FW, FH);
+    }
+    fondos.set(clave, f);
+    if (fondos.size > 2) fondos.delete(fondos.keys().next().value);
   }
+  const sy = Math.round(((((camY * 0.4) % FH) + FH) % FH) * e);
+  g.drawImage(f, 0, sy, f.width, Math.round(h * e), 0, 0, w, h);
+  const v0 = g.globalAlpha;
   // motas en suspensión propias del mundo
   const sube = M.n === 4 || M.n === 5 ? -1 : M.n === 2 || M.n === 7 ? 0.1 : 0.35;
   for (let i = 0; i < 14; i++) {
@@ -334,19 +339,24 @@ export function ambiente(g, mundo, o) {
   const id = idDe(mundo), M = MUNDOS[id], { w, h, jx = w / 2, jy = h / 2, t = 0 } = o;
   if (M.oscuro) {
     const R = o.radio || 110;
-    const s = sprite('linterna', 256, 256, (q) => { const d = q.createRadialGradient(0, 0, 30, 0, 0, 128); d.addColorStop(0, 'rgba(3,0,10,0)'); d.addColorStop(0.55, 'rgba(3,0,10,.35)'); d.addColorStop(1, 'rgba(3,0,10,.94)'); q.fillStyle = d; q.fillRect(-128, -128, 256, 256); });
-    const L = R * 2 * (1 + Math.sin(t * 3) * 0.02), x = jx - L / 2, y = jy - L / 2;
+    const s = sprite('linterna', 256, 256, (q) => { const d = q.createRadialGradient(0, 0, 30, 0, 0, 128); d.addColorStop(0, 'rgba(3,0,10,0)'); d.addColorStop(0.6, 'rgba(3,0,10,.22)'); d.addColorStop(1, 'rgba(3,0,10,.82)'); q.fillStyle = d; q.fillRect(-128, -128, 256, 256); });
+    const L = Math.round(R * 2.4 * (1 + Math.sin(t * 3) * 0.02)), x = Math.round(jx - L / 2), y = Math.round(jy - L / 2);
     g.drawImage(s.c, x, y, L, L);
-    g.fillStyle = 'rgba(3,0,10,.94)';
+    g.fillStyle = 'rgba(3,0,10,.82)';
     if (y > 0) g.fillRect(0, 0, w, y); if (y + L < h) g.fillRect(0, y + L, w, h - y - L);
     if (x > 0) g.fillRect(0, Math.max(0, y), x, Math.min(h, L)); if (x + L < w) g.fillRect(x + L, Math.max(0, y), w - x - L, Math.min(h, L));
     return;
   }
-  halo(g, jx, jy, Math.min(w, h) * 0.34, M.luz, 0.2);
-  const v = sprite(`vin|${id}`, 128, 256, (q) => {
-    q.scale(1, 2); const d = q.createRadialGradient(0, 0, 36, 0, 0, 90); d.addColorStop(0, alfa(M.hondo[1], 0)); d.addColorStop(1, alfa(M.hondo[1], 0.42)); q.fillStyle = d; q.fillRect(-64, -64, 128, 128);
+  const e = escala(), bx = Math.round(w * 0.2), by = Math.round(h * 0.17);
+  const v = sprite(`vin|${id}|${w}|${h}`, w, h, (q) => {
+    q.translate(-w / 2, -h / 2);
+    for (const [x0, y0, x1, y1, x, y, a, b, k] of [[0, 0, 0, by, 0, 0, w, by, 0.45], [0, h, 0, h - by, 0, h - by, w, by, 0.45], [0, 0, bx, 0, 0, 0, bx, h, 0.3], [w, 0, w - bx, 0, w - bx, 0, bx, h, 0.3]]) {
+      const d = q.createLinearGradient(x0, y0, x1, y1); d.addColorStop(0, alfa(M.hondo[1], k)); d.addColorStop(0.5, alfa(M.hondo[1], k * 0.3)); d.addColorStop(1, alfa(M.hondo[1], 0)); q.fillStyle = d; q.fillRect(x, y, a, b);
+    }
   });
-  g.drawImage(v.c, 0, 0, w, h);
+  // solo se componen las cuatro franjas que tienen color; el centro queda intacto
+  const franja = (x, y, a, b) => g.drawImage(v.c, x * e, y * e, a * e, b * e, x, y, a, b);
+  franja(0, 0, w, by); franja(0, h - by, w, by); franja(0, by, bx, h - by * 2); franja(w - bx, by, bx, h - by * 2);
 }
 
 // ---------- celdas: un lenguaje común a los 8 mundos ----------
@@ -354,8 +364,8 @@ export function ambiente(g, mundo, o) {
 //  gas     = burbuja que late                          peligro = corona de picos (marcaPeligro)
 const caja = (clave, C, k, pintar) => sprite(clave + '|' + C, C * k, C * k, pintar);
 export function dibujaGema(g, x, y, r, color, gorda) {
-  const s = sprite(`gema|${color}|${Math.round(r)}|${gorda ? 1 : 0}`, r * 4.4, r * 4.4, (q) => {
-    halo(q, 0, 0, r * 2.2, color, 1);
+  const s = sprite(`gema|${color}|${Math.round(r)}|${gorda ? 1 : 0}`, r * 3.4, r * 3.4, (q) => {
+    halo(q, 0, 0, r * 1.7, color, 1);
     const p = gorda ? pPoli([0, -r * 1.1, r * 0.95, -r * 0.45, r * 0.75, r * 0.6, 0, r * 1.1, -r * 0.75, r * 0.6, -r * 0.95, -r * 0.45]) : pPoli([0, -r * 1.08, r * 0.8, -r * 0.18, 0, r * 1.08, -r * 0.8, -r * 0.18]);
     q.strokeStyle = 'rgba(255,255,255,.95)'; q.lineWidth = Math.max(3.4, r * 0.55); q.stroke(p); // filo claro: la separa de cualquier suelo
     pieza(q, p, { color, contorno: '#14052a', grosor: Math.max(1, r * 0.13), d: r * 0.45, sombra: mezcla(color, '#2a0b72', 0.3) });

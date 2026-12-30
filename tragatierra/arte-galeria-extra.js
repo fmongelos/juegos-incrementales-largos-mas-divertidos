@@ -25,7 +25,7 @@ export function monta({ escena, rotulo, M, PJ, mundos: W, ...resto }) {
       for (let i = 0; i < 26; i++) { const c = (i * 7 + 3) % 15, r = 3 + ((i * 11) % 22); if (!hueco(c, r)) pon(i % 9 === 0 ? 'gorda' : i % 7 === 3 ? 'roca' : 'gema', c, r, i); }
       [[2, 5], [12, 12], [5, 24]].forEach(([c, r], i) => pon('mineral', c, r, i));
       pon('luz', 13, 17, 1); pon('huevo', 3, 14, 2); pon('raro', 11, 22, 3); pon('gas', 1, 9, 4);
-      propias[id].forEach((tipo, i) => pon(tipo, 1 + ((i * 3) % 13), 17 + (i % 2), i));
+      (propias[W.MUNDOS[id].base || id] || []).forEach((tipo, i) => pon(tipo, 1 + ((i * 3) % 13), 17 + (i % 2), i));
       const jy = 12 * C, jx = (7 + Math.sin(12 * 0.33) * 4.2 + 0.5) * C;
       PJ.personaje(g, jx, jy, 30, t, { id: 'mordi', ang: 1.9, estado: 'muerde', vel: 1 });
       W.ENEMIGOS.filter((e) => e.mundo === id).forEach((e, i) => W.enemigo(g, (4 + i * 6) * C, (i ? 9 : 3) * C, 30, t, { id: e.id, ang: 0.3 }));
@@ -60,6 +60,7 @@ export function monta({ escena, rotulo, M, PJ, mundos: W, ...resto }) {
       g.fillStyle = W.MUNDOS[id].estratos[0][0]; g.fillRect(0, i * 56, 780, 56);
       ['gema', 'gorda', 'mineral', 'luz', 'roca', 'dura', 'muro', 'huevo', 'raro', 'gas', ...new Set(propias[id])].forEach((tipo, j) => W.pintaCelda(g, id, tipo, 30 + j * 50, i * 56 + 28, 30, t, j));
     }));
+    if (W.generaMundo) { const planetas = [9, 14, 23].map((n) => W.generaMundo(n)); escena('planetas', 'Universo sin fin: planetas generados', 3 * 390 + 16, FILAS * C, (g, t) => planetas.forEach((id, i) => escenaMundo(g, id, t, i * 398))); }
   }
   if (W) criaturas({ escena, rotulo, PJ, W });
   if (M) escena('ui', 'Superficies de interfaz y barras', 390, 330, (g) => {
@@ -67,7 +68,6 @@ export function monta({ escena, rotulo, M, PJ, mundos: W, ...resto }) {
     Object.keys(M.MATERIALES).forEach((m, i) => { const x = 10 + (i % 3) * 126, y = 10 + Math.floor(i / 3) * 72; M.superficie(g, m, x, y, 118, 62, {}); rotulo(g, m, x + 59, y + 32); });
     [0.15, 0.6, 1].forEach((v, i) => M.barra(g, 12, 232 + i * 30, 366, 20, v, ['#ff5f6c', '#35d977', '#ffc23d'][i]));
   });
-  if (W.generaMundo) { const planetas = [9, 14, 23].map((n) => W.generaMundo(n)); escena('planetas', 'Universo sin fin: planetas generados', 3 * 390 + 16, FILAS * C, (g, t) => planetas.forEach((id, i) => escenaMundo(g, id, t, i * 398))); }
   for (const m of [W, ...Object.values(resto)]) m?.galeria?.({ escena, rotulo, M, PJ });
 }
 

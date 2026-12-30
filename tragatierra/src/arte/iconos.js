@@ -18,7 +18,8 @@ const huevoM = (q, x, y, r) => { const p = new Path2D(); p.moveTo(x, y - r); p.b
 
 export const ICONOS = {
   // ----- recursos -----
-  gema: (q) => gema(q, 0, 0, 40), ficha: (q) => { v(q, pCirculo(0, 0, 40), '#ffc23d', 10); v(q, pCirculo(0, 0, 28), '#ff4f86', 6); for (let i = 0; i < 8; i++) disco(q, cos((i / 8) * TAU) * 34, sen((i / 8) * TAU) * 34, 3, '#fff4e0'); v(q, estrella(0, 0, 18, 5, 0.48), '#fff2a0', 3); },
+  gema: (q) => gema(q, 0, 0, 40), // ficha de feria: rodaja de madera tallada con la cara del topo y un cordel
+  ficha: (q) => { trazo(q, [-4, -34, -16, -46, 2, -48, 4, -34], '#c84a3a', 5); v(q, pBlando([0, -38, 28, -30, 40, -2, 32, 30, 2, 41, -30, 32, -40, 2, -28, -30]), '#b0723a', 9); q.strokeStyle = 'rgba(70,30,5,.6)'; q.lineWidth = 3; q.stroke(pCirculo(0, 2, 29)); v(q, pElipse(0, 7, 21, 19), '#8a5a3a', 5); for (const x of [-8, 8]) { disco(q, x, 0, 4, TINTA); disco(q, x - 1, -1, 1.4, '#fff'); } v(q, pElipse(0, 12, 9, 7), '#ff9a90', 3); disco(q, 0, -31, 3.5, TINTA); },
   chatarra: (q) => { v(q, (() => { const p = new Path2D(); for (let i = 0; i < 24; i++) { const a = (i / 24) * TAU, r = i % 4 < 2 ? 32 : 24; p[i ? 'lineTo' : 'moveTo'](-9 + cos(a) * r, 7 + sen(a) * r); } p.closePath(); return p; })(), '#8ea0c4', 7); disco(q, -9, 7, 9, TINTA); v(q, pPoli([6, -40, 40, -24, 30, -6, 20, -14, 12, -2, 2, -18]), '#c98a4a', 6); },
   energia: (q) => rayo(q, 0, 0, 1.15), huevo: (q) => huevoM(q, 0, 0, 40), estrellaPremio: (q) => { v(q, estrella(0, 3, 44, 5, 0.5), '#ffd23a', 10); destello(q, -10, -10, 7); },
   hallazgo: (q) => { v(q, caja(-34, -28, 68, 58, 8), '#c98a4a', 8); v(q, caja(-40, -38, 80, 16, 5), '#e8b06a', 5); q.fillStyle = TINTA; q.font = '900 40px system-ui'; q.textAlign = 'center'; q.textBaseline = 'middle'; q.fillStyle = '#fff4e0'; q.strokeStyle = TINTA; q.lineWidth = 8; q.strokeText('?', 0, 5); q.fillText('?', 0, 5); },

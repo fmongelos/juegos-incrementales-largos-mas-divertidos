@@ -13,7 +13,7 @@ export const TENDEROS = {
   mascotas: { nombre: 'Rulo', puesto: 'Mascotas', frase: '¿Uno pequeñito?', color: '#4ff0d8', pared: '#1f4a58', toldo: ['#2fc8b0', '#e0fff8'] },
   armeria: { nombre: 'Sir Cascote', puesto: 'Armería', frase: 'Acero del bueno.', color: '#7aa8ff', pared: '#2c3660', toldo: ['#5a7ae0', '#dfe8ff'] },
   sastreria: { nombre: 'Madame Hilván', puesto: 'Sastrería', frase: '¡Qué percha!', color: '#ff6ab8', pared: '#4a2050', toldo: ['#ff5fa8', '#ffe0f0'] },
-  bazar: { nombre: 'Trotamundos', puesto: 'Bazar viajero', frase: 'Hoy aquí, mañana no.', color: '#8ae83f', pared: '#2f4a2a', toldo: ['#7ac83a', '#f0ffd8'] },
+  bazar: { nombre: 'Trotamundos', puesto: 'Bazar viajero', frase: 'Siempre guardo algo para ti.', color: '#8ae83f', pared: '#2f4a2a', toldo: ['#7ac83a', '#f0ffd8'] },
 };
 export const IDS_TENDEROS = Object.keys(TENDEROS);
 
@@ -140,6 +140,6 @@ export function galeria({ escena, rotulo }) {
     puesto(g, 0, y, 390, 186, t, { id });
     tendero(g, 195, y + 104, 120, t, { id, estado: (t % 6) > 4.5 ? 'feliz' : 'reposo', sombra: false });
     mostrador(g, 0, y, 390, 186, t, { id });
-    rotulo(g, `${P.nombre}: «${P.frase}»`, 195, y + 181, '#fff4e0', 10);
+    rotulo(g, `${P.nombre}: «${P.frase}»`, 102, y + 56, '#fff4e0', 10);
   }));
 }

@@ -18,7 +18,15 @@ Galería: `tragatierra/arte-galeria.html` (`?s=id` una sección).
   - `enemigo(g,x,y,diam,t,{id,ang,vx,botin})`, `ENEMIGOS`; `guardian(g,x,y,ancho,t,{mundo,estado,herido,vida})`; `corazon(g,x,y,ancho,t,{mundo,despierto,progreso})`.
   - `generaMundo(n)` → id de planeta sin fin.
 
-## Coste
-- Fondo: ~12 `drawImage` por fotograma. Terreno: solo al repintar un trozo (unos ms); el motor debe cachearlo.
-- Celdas: un sprite (más halo o picos si toca). Personaje: cuerpo cacheado (32 ángulos) y 20-60 trazos vivos.
-- Caché con tope ~28 MB; texturas, 14 como máximo. Con `configura({escala:1.5})` baja memoria y relleno.
+- `equipo.js`: `dibujaEquipo(g,x,y,tam,t,{conjunto,hueco,rareza,marco,bloqueada,nivel})`, `dibujaPieza(g,x,y,tam,conjunto,hueco)`, `personajeEquipado(...,{...,equipo:{dientes,coraza,linterna,amuleto}})`, `retratoEquipado`, `cofre(g,x,y,ancho,t,{tipo,estado,p})`, `registraConjuntos`, `conjuntoDe(id)`. Los 12 conjuntos: topo, raiz, hojalatero, granjero, despensa, madriguero, cazador, cantor, costurera, zangano, cerero, corona (vale cualquier id que los contenga). Rareza: marco (redondo, cuadrado, hexágono, muescas, estrella) y 1-5 colmillos.
+- `aliados.js`: `aliado(g,x,y,tam,t,{id,ang,estado,formas,sombra})`, `huevo(g,x,y,tam,t,{mundo,estado})`, `ALIADOS`.
+- `mascotas.js`: `mascota(g,x,y,tam,t,{id,estado,mx,sombra})`, `MASCOTAS`.
+- `tenderos.js`, por capas: `puesto(g,x,y,w,h,t,{id})`, `tendero(g,x,y,tam,t,{id,estado})`, `mostrador(...)`. Ids: taller, nidal, mascotas, armeria, sastreria, bazar.
+- `ruleta.js`: `ruleta(g,x,y,radio,t,{ang,sectores:[{tipo,p}],gana,encendido})`, `anguloDe(i,sectores)`. Cada sector mide su probabilidad. Tipos: gemas, mineral, mutacion, especial.
+- `iconos.js`: `icono(g,id,x,y,tam,{gris,brillo})`, `IDS_ICONOS`, `MINERAL_DE`, `RAMA_DE`.
+
+## Coste (medido sin GPU, CPU x4, 390x844 @2x)
+- `pintaFondo`: un blit, 0,4 ms. `ambiente`: 6-7 ms; es lo primero que quitar si falta margen.
+- `pintaTerreno`: trozo 15x6 ≈ 20 ms (40 con muchas cuevas), mordisco 4x3 ≈ 6 ms. Cachear en trozos y repintar fuera de la animación.
+- Personaje ≈ 3,5 ms; 4 aliados y mascota ≈ 2 ms (fotogramas cacheados hasta 64 px).
+- Caché con tope ~28 MB. `configura({escala:1.5})` baja memoria y relleno.

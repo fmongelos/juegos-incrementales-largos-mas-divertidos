@@ -103,7 +103,7 @@ export function enemigo(g, x, y, tam, t = 0, o = NADA) {
   const r = tam / 2, info = ENEMIGOS.find((e) => e.id === o.id);
   g.save(); g.translate(x, y); g.lineJoin = g.lineCap = 'round';
   sombraSuave(g, r * 0.2, r * 0.3, r * 1.3, r * 1.2, 0.35);
-  if (info.dana) marcaPeligro(g, 0, 0, tam * 1.12, t);
+  if (info.dana) marcaPeligro(g, 0, 0, tam * 0.94, t);
   f(g, r, t, o.ang ?? (o.vx !== undefined ? (o.vx < 0 ? Math.PI : 0) : 0));
   g.restore();
   if (o.botin) { // lo robado, a la vista
