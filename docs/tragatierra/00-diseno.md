@@ -104,3 +104,15 @@ Presión 10, viaje **Sin Fondo** (infinito, con récord) y **Planeta Mezclado** 
 - El resultado se decide antes de girar: sin «casi lo consigues» fingidos.
 
 **Orden de aparición:** Taller desde el inicio, Nidal en el primer huevo, Armería y Ruleta en el Mundo 1, Mascotas y Bazar en el 2, Sastrería en el 3. Todos los puestos se ven desde el principio como obras con cartel de lo que falta.
+
+## Decisiones v1.3 tras la lluvia de ideas (`07-lluvia-de-ideas.md`)
+1. **Se empieza excavando:** la primera vez no hay menú; en 3 s ya se muerde. La Madriguera se presenta al volver.
+2. **Mando:** se conserva el del prototipo (la criatura va hacia el dedo), que gustó. Mejora: la criatura apunta algo por encima del dedo para que no la tape, y en Ajustes hay «timón relativo». Se prueban los dos.
+3. **Habilidad con dos caminos:** botón visible abajo y también soltar y tocar dos veces. Nunca obligatoria para sobrevivir.
+4. **Solo tres tipos de moneda:** gemas, mineral de cada mundo y fichas de ruleta. Aliados, equipo y bazar usan gemas y minerales; no hay otras.
+5. **La Plaza no ahoga:** es un único sitio; los puestos abren de uno en uno, y volver a viajar está siempre a un toque desde cualquier pantalla. Entre viaje y viaje bastan 5 s si se quiere.
+6. **Primer aliado antes del minuto 5** (huevo asegurado en el tercer viaje). Primera compra asegurada tras el primero.
+7. **Toda mejora se nota:** cada nivel cambia al menos un 12 % algo visible (ancho, velocidad, alcance) o desbloquea algo. Las que solo dan ingresos son pocas y con el techo ya fijado.
+8. **Se distingue todo de un vistazo:** gema brilla, piedra es mate y angulosa, gas es una burbuja que late, peligro lleva siempre la misma señal. También en escala de grises.
+9. **Promesa del juego: «tu túnel es tu arma».** La forma del túnel sirve: encerrar topos, dirigir agua, derrumbar rocas sobre guardianes.
+10. **Nada se pierde:** un viaje fallido paga y enseña. Al volver tras días, el diario dice qué hacías y qué toca.
