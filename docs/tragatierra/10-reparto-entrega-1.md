@@ -61,3 +61,9 @@ Mundos 1-3 completos con guardián; Mordi, Bolo, Hilda y Zumbo; 6 aliados con su
 - **Mineral del mundo anterior:** `informe.antiguo = {id, n}`.
 - **Día especial:** `cfg.evento = {id, nombre, desc}` (ya se rotula al arrancar; se puede mostrar en preparar con `eventoDe(p, datos)`).
 - **Aliados:** `def.hitos = [{nivel, desc}]` para enseñar qué gana a nivel 3 y 7.
+
+## Sistemas → Contenido: Panal con perfiles reales
+- **Los 7 m del perfil pelado no son un muro para nadie:** con 38 de energía y gasto x6 en «Cera tierna» el viaje dura 6-7 s (0 golpes: se acaba la energía). Al Panal solo se llega con el corazón de las Grutas; los perfiles de `tools/economia.mjs` (bot normal, 3 semillas) entran en el viaje 76-78 y bajan de media 202 m, y al acabarlo 466 m. Nada que arreglar, salvo que se abra un Panal de prueba sin mejoras.
+- Al llegar, el guardián no cae nunca (0 %) y al acabar el Panal cae en 1 de cada 5 viajes. Los conjuntos casi no cambian la profundidad.
+- Corona «Mandíbula real» mordía alrededor y rompía miel (−22 % de gemas al llegar); ahora solo coge la gema de al lado.
+- `src/datos/conjuntos-mundos4-8.js`: diseño de los conjuntos 13-30, sin importar todavía.

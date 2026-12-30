@@ -17,7 +17,7 @@ export const MUTACIONES = [
   { id: 'cuernos', nombre: 'Cuernos', desc: 'Las rocas no te dañan y pagan', color: '#e0c9a0', mods(st) { st.cuernoRoca = true; } },
   { id: 'linterna', desde: 68, nombre: 'Luciérnaga', desc: 'La energía que encuentras dura el doble', color: '#fff6a0', mods(st) { st.luz *= 2; } },
   { id: 'piel', nombre: 'Piel dura', desc: 'Los golpes quitan la mitad', color: '#a0b0d0', mods(st) { st.golpe *= 0.5; } },
-  { id: 'manadita', si: (V) => V.aliados.length > 0, nombre: 'Voz de mando', desc: 'Tus aliados rinden el doble', color: '#ff9ad2', mods(st) { st.aliadoFuerza *= 2; st.aliadoVel *= 1.3; } },
+  { id: 'manadita', desde: 90, si: (V) => V.aliados.length > 0, nombre: 'Voz de mando', desc: 'Tus aliados rinden el doble', color: '#ff9ad2', mods(st) { st.aliadoFuerza *= 2; st.aliadoVel *= 1.3; } },
   {
     id: 'sifon', desde: 58, nombre: 'Sifón', desc: '+1 s cada 25 gemas', color: '#6ae0ff',
     ganchos: { alGema(ctx, yo) { if ((yo.n = (yo.n || 0) + 1) % 25 === 0) { ctx.energia(1); ctx.texto(ctx.J.x, ctx.J.y - 1.5, '+1 s', '#8dffb0', 19); } } },

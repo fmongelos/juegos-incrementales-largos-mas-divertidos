@@ -75,7 +75,7 @@ export const CONJUNTOS = [
 
 // Con las cuatro puestas, estos conjuntos se quedan sin las pegas de sus piezas.
 const porId = (id) => CONJUNTOS.find((c) => c.id === id);
-for (const id of ['topo', 'raiz', 'hojalatero', 'granjero', 'cazador', 'madriguero']) { porId(id).sinPegas = true; porId(id).cuatro.desc += '. Sus piezas pierden las pegas'; }
+for (const id of ['topo', 'raiz', 'hojalatero', 'granjero', 'cazador']) { porId(id).sinPegas = true; porId(id).cuatro.desc += '. Sus piezas pierden las pegas'; }
 // Premios que no son gemas: casco, mineral o cofre. Se suman al efecto que ya tiene cada conjunto.
 function ademas(id, desc, ganchos) {
   const e = porId(id).cuatro, antes = e.ganchos || {};

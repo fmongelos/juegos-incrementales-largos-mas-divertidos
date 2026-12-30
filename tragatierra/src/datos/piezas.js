@@ -131,7 +131,7 @@ const TABLA = {
     p('Sello de cera', 'Al bajar de estrato sellas el túnel a tu espalda', 'No puedes volver por él', null, { alEstrato(ctx, yo) { for (let c = 0; c < ctx.COLS; c++) { const r = Math.floor(ctx.J.y - 3); if (ctx.leer(c, r) === 'vacio') ctx.pon(c, r, 'dura'); } ctx.energia(1 * k(yo)); } }),
   ],
   corona: [
-    p('Mandíbula real', 'Cada quinto bocado es el doble de ancho', 'El resto, algo más estrecho', M((st) => { st.rad *= 0.98; }), { alGema(ctx, yo) { if ((yo.n = (yo.n || 0) + 1) % 5 === 0 && !yo.dentro) { yo.dentro = true; ctx.muerde(ctx.J.x, ctx.J.y, ctx.J.rad * 1.3 * k(yo), 0.3, 'lejos'); yo.dentro = false; } } }),
+    p('Mandíbula real', 'Cada quinto bocado se lleva también la gema de al lado', 'El resto, algo más estrecho', M((st) => { st.rad *= 0.98; }), { alGema(ctx, yo, c, r) { if ((yo.n = (yo.n || 0) + 1) % 5 === 0) racimo(ctx, yo, c, r, Math.round(k(yo))); } }),
     p('Manto de jalea', 'Tus aliados muerden con más fuerza', 'Tú atraes a los enemigos: golpes más duros', M((st, f) => { st.aliadoFuerza *= 1 + 0.2 * f; st.golpe *= 1.08; })),
     p('Ámbar encendido', 'Tus aliados alcanzan más lejos', 'Las luces dan menos energía', M((st, f) => { st.aliadoAlcance *= 1 + 0.15 * f; st.luz *= 0.97; })),
     p('Corona enana', 'Usar tu habilidad anima a los aliados', 'La habilidad carga más despacio', M((st) => { st.carga *= 0.85; }), paso((ctx, yo, dt) => {
