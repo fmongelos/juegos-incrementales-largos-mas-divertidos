@@ -29,3 +29,21 @@ Mundos 1-3 completos con guardián; Mordi, Bolo, Hilda y Zumbo; 6 aliados con su
 - El tendero del bazar dice «Hoy aquí, mañana no»: contradice que nada se pierde. Cambiar la frase.
 - La interfaz provisional es texto en cajas: se sustituye entera con las superficies, tenderos e iconos del arte.
 - Demasiada roca marrón igual en el Mundo 1: el terreno nuevo del arte sustituye a las celdas cuadradas.
+
+## Avisos de Contenido (motor y datos de los mundos 2 y 3)
+
+### Para Pantallas
+- **Eventos nuevos del bus:** `cofre_aparece(tipo,x,y,guardado)`, `cofre(tipo,x,y)`, `guardian_duerme(faltan)`, `resuena(c,r,n)`, `acorde(n)`, `miel(c,r)`, `cera_cierra(c,r)`, `rebote(x,y)`, `se_rompe(c,r,id)`, `olfa(c,r)`, `red(x,y)`, `enjambre(obreras)`.
+- **Celdas nuevas** (mismos ids que `arte.pintaCelda`): `cristal_r|v|a`, `cristal_negro`, `estalactita`, `miel`, `cera`, `cofre_*`. **Enemigos:** `esquirla`, `abeja` (`e.pegada > 0` = atrapada). **Guardianes:** dibujar por `mundo.id`; puntos de vida con `e.vida` y `e.vidaMax` (ya no siempre 3); Reina pegada: `e.pegada > 0`.
+- Lo que cae (`V.fis.rocas`, temblores) trae `q.id`: `roca` o `estalactita`.
+- `V.despertar = {pide, llevas}`: barra «el guardián despierta con N mejoras de este mundo» (también `mundo.despierta`).
+- El enjambre de Zumbo está en `yo.obreras` del personaje (se entrega en el evento). `V.mascota` es el id de la mascota.
+- El resumen trae `jornal` (mineral por jugar), `desenterrado` y `mineral` (el total abonado), `presion`, `cofres`.
+- `guardian.pista(V.ctx, guardian)` devuelve a dónde ir: sirve para una flecha de ayuda.
+
+### Para Sistemas (peticiones; no he tocado `meta/`)
+1. `configViaje`: pasar `presion: p.presion?.[mundo.id] || 0` (1-5, solo con `rm.corazon`) y una acción para elegirla.
+2. Una acción para activar y quitar retos en `p.sellos` (`datos.SELLOS`, ya en `sellos.js`).
+3. `cumple()` de atajos: usar el récord **del mundo del atajo**, no el del Huerto.
+4. Nombre del mineral en la tienda: cada mundo tiene `mundo.mineral` (`ambar`, `prisma`, `jalea`).
+- Ya hecho en datos: `FUENTES_BONOS` = las vuestras más `datos/veterania.js` (bono `oficio`, en `motor/bonos.js`).

@@ -5,7 +5,7 @@ Todo vive en `tragatierra/src/datos/` y se registra en su `index.js`. No se toca
 ## Ganchos y `ctx`
 Ganchos (`ganchos`; en mundos `regla` o lista `reglas`): `alIniciar(ctx,yo)`, `porPaso(ctx,yo,dt)`, `alRomper(ctx,yo,c,r,id,quien)`, `alGema(ctx,yo,c,r,base)`, `alGolpe(ctx,yo,seg,fuente)`→segundos, `alEstrato(ctx,yo,i)`, `alImpulso`, `alMoverse(ctx,yo,dx,dy)`, `alCofre(ctx,yo,tipo,x,y)`.
 
-`ctx`: `J` (x, y, ang, e, rad, escudo), `st`, `V`, `azar`; `leer/celda/pon/rompe/muerde/busca/atrae`; `energia`, `dano`, `gana`, `mineral`; `impulsa({clave,seg,vel,rad,fuerza,fijo})`; `crea(tipo,x,y)`, `tiraRoca(c,r)`, `tiraGuardian()`; `chispas`, `texto`, `sacude`, `sonido`; `cuenta(k,n)`, `maximo(k,v)`.
+`ctx`: `J` (x, y, ang, e, rad, escudo), `st`, `V`, `azar`; `leer/celda/pon/rompe/muerde/busca/atrae`; `energia`, `dano`, `gana`, `mineral`; `impulsa({clave,seg,vel,rad,fuerza,fijo})`; `crea(tipo,x,y)`, `tiraRoca(c,r,id)`, `acelera(f)`, `rebota(x,y)`, `tiraGuardian()`; `chispas`, `texto`, `sacude`, `sonido`; `cuenta(k,n)`, `maximo(k,v)`.
 
 `mods(st,nivel)` cambia estadísticas (ver `statsBase`). El motor limita `valor` (x8) y lo que comen los aliados (35 %). El dinero temporal va en `st.bono`.
 
@@ -17,7 +17,7 @@ export default { id:'x', nombre:'X', profundo:480, paleta, mineral:{id:'cuarzo',
   enemigos:[{id:'bicho', r:.6, porPaso(ctx,e,dt){}, alTocar(ctx,e){ e.vivo=false; }, alRoca(ctx,e){}}],
   guardian:{id, nombre, r:2, filas:24, porPaso, alTocar /* ctx.tiraGuardian() */}, regla:{}, genera(){}, atajos:[] };
 ```
-Cada estrato admite `genera(gen)` (`ci, ri, pon, disco, veta, linea, aparece`). Mundo generado: `datos.generaMundo(id)` devuelve este mismo objeto.
+`genera(gen)` (del mundo y de cada estrato) recibe `ci, ri, pon, disco, veta, linea, aparece`. Además: `despierta:40` (mejoras del mundo que pide el guardián), `requiere:{corazon:'huerto'}`, `guarda(ctx,c,r)` para cofres, `guardian.pista(ctx,g)` para bots. Celdas: `cae`, `rompeAlCaer`, `golpe`. Mundo generado: `datos.generaMundo(id)` devuelve este mismo objeto.
 
 ## Personaje (`personajes.js`)
 ```js
