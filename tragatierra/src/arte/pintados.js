@@ -2,7 +2,7 @@
 // personajes.js dibuja la versión por código.
 import { RECORTES } from './recortes-datos.js';
 import { imagen } from './imagenes.js';
-import { ESQUELETOS, hojaEsqueleto, pintaEsqueleto, sostenido, terrones } from './esqueleto.js';
+import { ESQUELETOS, hojaEsqueleto, pintaEsqueleto, sostenido, terrones, rebote, chispazo } from './esqueleto.js';
 import { TAU, TINTA, mezcla, disco, linea, halo, pElipse } from './materiales.js';
 
 const sen = Math.sin, cos = Math.cos, abs = Math.abs, max = Math.max, min = Math.min;
@@ -320,6 +320,8 @@ export function pintaJuego(g, img, H, p, k) {
   // Mordi: 1 cuenta, 4 anillos sobre el recorrido real y la cabeza (base + boca + ojos) = 8 estampas como mucho
   const h = hoja(img, d, id, col, k);
   H.ruta(p);
+  const casa = !p.retrato && !p.o.cola && p.o.vel === undefined && e === 'reposo', vez = (t / 3.6 + 0.6) % 1, G = casa && vez < 0.34 ? sen((vez / 0.34) * Math.PI) : 0; // bosteza
+  const roca = p.o.choque && muerde ? rebote(t) : null;
   // cavando: estira el cuello, clava el bocado y traga; el cuerpo lo empuja en ondas, anillo a anillo
   const cava = (muerde && !p.retrato), u = t * (e === 'furia' ? 2.6 : 1.9), w = sostenido(u), golpe = cava ? sen(w * TAU) : 0;
   const onda = (i) => (p.retrato ? 0 : cava ? 0.19 : va ? 0.12 : 0.05) * sen((cava ? u : t * (va ? 1.7 : 0.5)) * TAU - i * 1.5);
@@ -333,15 +335,19 @@ export function pintaJuego(g, img, H, p, k) {
   const s = aplana(m.s), volteo = -s; // la portada mira a la izquierda
   const inclina = va ? m.s * Math.atan2(m.dy, abs(m.dx) + 0.12) * 0.34 + m.dx * 0.16 : 0, lanza = va && muerde ? ab * 5 : 0;
   const gx = entre(Math.round(p.mx * 1.4), -1, 1), gy = entre(Math.round(p.my * 1.4), -1, 1);
-  const ojos = e === 'dolor' ? 'dolor' : e === 'feliz' ? 'feliz' : parp ? 'parp' : e === 'furia' ? 'furia' : `${volteo < 0 ? -gx : gx},${gy}`;
+  const ojos = e === 'dolor' || roca?.duele ? 'dolor' : e === 'feliz' ? 'feliz' : parp ? 'parp' : e === 'furia' ? 'furia' : casa ? `${Math.round(sen(t * 0.9))},${G > 0.5 ? -1 : 0}` : `${volteo < 0 ? -gx : gx},${gy}`;
+  if (roca) { g.save(); g.translate(m.dx * roca.d, m.dy * roca.d); }
+  if (casa) { g.save(); g.translate(0, sen(t * 2.4) * 2.5 - G * 9); g.rotate(sen(t * 0.55) * 0.16); }
   g.save(); g.translate(m.dx * (lanza + golpe * 11), m.dy * (lanza + golpe * 11)); g.rotate(inclina + golpe * 0.16 * m.s); g.scale(volteo * d.escala * (1 + golpe * 0.07), d.escala * (1 - golpe * 0.07));
   pon(g, h.base[(((t * 4) | 0) % 2)]);
   const [bx, by] = d.boca, hx = (volteo < 0 ? -m.dx : m.dx) * 9, hy = m.dy * 6; // cara hacia donde va
   if (e === 'dolor') linea(g, [bx - 42, by + 42, bx - 10, by + 30, bx + 22, by + 44, bx + 52, by + 26], d.linea, 7);
-  else { g.save(); g.translate(bx + hx, by + 6 + hy); g.scale(1, 0.28 + (e === 'habilidad' ? 1.2 : cava ? max(0, sen(w * TAU + 1.6)) * 1.15 : ab) * 0.72); g.translate(-bx, -by - 6); pon(g, h.boca); g.restore(); }
+  else { g.save(); g.translate(bx + hx, by + 6 + hy); g.scale(1, 0.28 + (e === 'habilidad' ? 1.2 : casa ? 0.1 + G * 1.3 : cava ? max(0, sen(w * TAU + 1.6)) * 1.15 : ab) * 0.72); g.translate(-bx, -by - 6); pon(g, h.boca); g.restore(); }
   pon(g, h.gesto(ojos), hx * 0.7, hy * 0.7);
   g.restore();
-  if (cava) terrones(g, m.dx * 34, m.dy * 34 + 22, w - 0.25);
+  if (casa) g.restore();
+  if (roca) { g.restore(); chispazo(g, m.dx * 50, m.dy * 50 + 6, m.dx, m.dy, roca.chispa); }
+  else if (cava) terrones(g, m.dx * 34, m.dy * 34 + 22, w - 0.25);
 }
 
 /** Cómo colocar la figura en una caja de retrato de 100x100: [escala del títere, x, y]. */

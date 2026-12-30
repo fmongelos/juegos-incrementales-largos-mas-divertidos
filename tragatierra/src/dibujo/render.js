@@ -299,6 +299,9 @@ export function creaRender(cv) {
       opc.id = V.cfg.personaje.id; opc.ang = V.fase === 'listo' ? Math.PI / 2 : J.ang; opc.cola = cola; opc.mira = mira;
       opc.estado = J.furia > 0 ? 'furia' : dolor ? 'dolor' : impulso ? 'habilidad' : mordiendo ? 'muerde' : feliz ? 'feliz' : 'reposo';
       opc.vel = impulso ? 1 : undefined; opc.equipo = enViaje;
+      // topa con algo duro (roca, tierra dura o muro justo delante): el dibujo rebota, entorna los ojos y echa chispas
+      const delante = V.reg.tipos[V.g.ver(Math.floor(J.x + Math.cos(J.ang) * 0.7), Math.floor(J.y + Math.sin(J.ang) * 0.7))];
+      opc.choque = V.fase === 'juego' && J.furia <= 0 && ((J.muerde && (delante.roca || delante.dura)) || !!delante.solida);
       (enViaje ? personajeEquipado : personaje)(g, X(J.x), Y(J.y), tam, t, opc);
     }
     // la combinación se ve: una chispa en órbita por cada mutación y un aro por cada evolución

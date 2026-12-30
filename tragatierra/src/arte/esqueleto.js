@@ -112,9 +112,9 @@ const BOLO = {
       ha = 0.2 + sen(t * 14) * 0.25; by = -salto * 14; cr = sen(t * 7) * 0.18; br = -0.25;
       mc = [-26 - salto * 8, 6 - salto * 22 + sen(t * 14) * 8]; ml = [50 + sen(t * 14) * 6, -12 - salto * 16]; pc = [-20 - salto * 6, 44 - salto * 16]; pl = [-4 + salto * 6, 44 - salto * 16]; abre = 0.2 + salto * 0.4;
     } else { // en casa: respira, mira a los lados y se rasca el cuerno
-      const r = sen(t * 2.4), mirar = sen(t * 0.9), rasca = max(0, sen(t * 0.55 - 1)) > 0.8 ? 1 : 0;
+      const r = sen(t * 2.4), mirar = sen(t * 0.9);
       ha = 0.05; br = -0.42; by = r * 2.4; cr = 0.24 + suave(entre(mirar * 2, -1, 1) / 2 + 0.5) * 0.36 - 0.34; cx = mirar * 4;
-      mc = [24, 26 + r * 3]; ml = rasca ? [44 + sen(t * 16) * 4, -20 + sen(t * 16) * 6] : [32, 18 - r * 3]; pc = [-20, 44]; pl = [0, 44]; abre = 0.04 + max(0, r) * 0.08;
+      const G = a.G; mc = [24 + G * 16, 26 + r * 3 - G * (48 - sen(t * 16) * 6)]; ml = [32 + G * 12, 18 - r * 3 - G * 30]; cr -= G * 0.25; ha += G * sen(t * 16) * 0.12; pc = [-20, 44]; pl = [0, 44]; abre = 0.04 + max(0, r) * 0.08;
     }
     const tronco = (x, y) => { const c = cos(br), s = sen(br); return [bx + x * c - y * s, by + x * s + y * c]; };
     const pierna = (raiz, fin, l) => a.miembro(l ? 'muslol' : 'muslo', l ? 'piel' : 'pie', tronco(...raiz), [fin[0], fin[1]], 17, 18, -1);
@@ -179,7 +179,7 @@ const HILDA = {
       if (modo === 'embiste') return andar(u + grupo * 0.5, x * 1.1, y - 4, 18, 20);
       if (modo === 'golpe') return [x * 1.2 + sen(t * 34 + i) * 6, i % 2 ? y : y - 34];
       if (modo === 'feliz') return i === 0 ? [x + sen(t * 14 + lejos * 3) * 9, -30] : [x, y - abs(sen(t * 7)) * 12 * grupo];
-      return i === 0 && !lejos && bate > 0.3 ? [x + 4, y - 14 - bate * 8] : [x, y];
+      return i === 0 ? [x - 4 * a.G + lejos * 4, y - a.G * (52 - sen(t * 15 + lejos * PI) * 12)] : [x, y + (i === 1 && bate > 0.6 ? -8 : 0)];
     };
     for (let i = 0; i < 4; i++) { const h = k.en(8 - i * 7, 8), f = pie(i, 1), dx = f[0] - h[0], dy = f[1] - h[1]; a.pon('lejos', h[0], h[1], Math.atan2(dy, dx) - 0.12, entre(Math.hypot(dx, dy) / 44, 0.55, 1.15), dx > 0 ? 1 : -1); }
     a.pon('abdomen', ...k.en(-25, -3 + sen(u * TAU * 2) * 3), k.br - 0.2 + sen(u * TAU) * 0.14, 1 - k.golpe * 0.06, 1 + k.golpe * 0.07);
@@ -202,7 +202,7 @@ const ZUMBO = {
   }),
   anima(a) {
     const k = cuerpo(a), { modo, u, t } = a, vuelo = sen(t * TAU * 2.1) * (modo === 'casa' ? 4 : 6);
-    k.by += vuelo;
+    k.by += vuelo - a.G * 20; k.br += a.G * sen(t * 13) * 0.35;
     const bate = sen(t * TAU * (modo === 'casa' ? 3.6 : 7.3)), ala = (x, y, fase) => a.pon('ala', ...k.en(x, y), k.br - 0.25 + fase + bate * 0.85, 1, 0.8 + abs(bate) * 0.3);
     ala(6, -16, 0.45);
     for (let i = 0; i < 3; i++) a.pon('pata', ...k.en(-22 + i * 11, 15), 1.75 + sen(u * TAU * (modo === 'cava' ? 2 : 1) + i * 2.1) * 0.55 + (modo === 'embiste' ? 0.8 : 0));
@@ -232,7 +232,7 @@ const PERLA = {
   },
   anima(a) {
     const k = cuerpo(a), { modo, u, t } = a, nada = u * TAU * (modo === 'casa' ? 2 : 1), amp = modo === 'casa' ? 0.22 : modo === 'golpe' ? 0.7 : 0.55;
-    k.br += sen(nada) * 0.1;
+    k.br += sen(nada) * 0.1 + a.G * sen(t * 24) * 0.22; k.cr += a.G * sen(t * 24 + 1.5) * 0.35; // se sacude como recién salido del agua
     const rema = (x, y, fase, n) => a.pon(n, ...k.en(x, y), 1.6 + sen(nada + fase) * (modo === 'casa' ? 0.2 : 0.85) + (modo === 'embiste' ? 0.9 : 0));
     rema(8, 8, PI, 'patal'); rema(-20, 7, 0, 'patal');
     const c0 = k.en(-24, 2), a1 = PI + k.br + sen(nada - 1) * amp, c1 = [c0[0] + cos(a1) * 22, c0[1] + sen(a1) * 22], a2 = a1 + sen(nada - 2.4) * amp * 1.5;
@@ -248,7 +248,7 @@ const PERLA = {
 
 // ---------- salamandra ----------
 const BRASA = {
-  color: '#f36f2b', cabeza: { e: 0.315, p: [48, -52] }, mordida: 0.7,
+  color: '#f36f2b', cabeza: { e: 0.315, p: [48, -52] }, mordida: 0.7, bostezo: 1,
   piezas: (c, lin) => {
     const l = lejosDe(c, lin), panza = '#ffd166';
     return {
@@ -262,6 +262,7 @@ const BRASA = {
   anima(a) {
     const k = cuerpo(a), { modo, u, t } = a, corre = modo === 'anda' || modo === 'embiste';
     if (corre) { const s = sen(u * TAU); k.br = s * 0.2; k.by = -abs(s) * 8 + 3; k.cy = -s * 3; }
+    k.cr -= a.G * 0.45; k.cy -= a.G * 6; // bosteza y la llama se crece
     const estira = corre ? 1 + sen(u * TAU) * 0.13 : 1 - k.golpe * 0.05;
     const pata = (x, del, lejos) => {
       let f;
@@ -273,7 +274,7 @@ const BRASA = {
     };
     pata(17, true, 1); pata(-17, false, 1);
     const onda = u * TAU * (modo === 'casa' ? 3 : 1), c0 = k.en(-26 * estira, 1), a1 = PI + 0.35 + sen(onda) * 0.45 + k.br, c1 = [c0[0] + cos(a1) * 24, c0[1] + sen(a1) * 24], a2 = a1 + 0.55 + sen(onda - 1.6) * 0.6, c2 = [c1[0] + cos(a2) * 20, c1[1] + sen(a2) * 20];
-    a.pintada('llama', c2[0], c2[1], sen(t * 21) * 0.28 - 0.35, 0.85 + sen(t * 34) * 0.1, 1 + sen(t * 27) * 0.2 + (a.e === 'furia' ? 0.5 : 0), 0.3);
+    a.pintada('llama', c2[0], c2[1], sen(t * 21) * 0.28 - 0.35, 0.85 + sen(t * 34) * 0.1, 1 + sen(t * 27) * 0.2 + (a.e === 'furia' ? 0.5 : 0), 0.3 * (1 + a.G * 0.7));
     a.pon('cola2', c1[0], c1[1], a2); a.pon('cola', c0[0], c0[1], a1);
     a.pon('tronco', ...k.en(-5, 6), k.br, estira, 2 - estira);
     pata(-21, false, 0);
@@ -319,10 +320,10 @@ const TICTAC = {
       a.pon(`taladro${modo === 'casa' ? 0 : (giro + lejos) % 2}`, codo[0], codo[1], dir, entre(Math.hypot(f[0] - codo[0], f[1] - codo[1]) / 26, 0.75, 1.25));
     };
     brazo(8, -2, 1); pierna(12, 1);
-    const g0 = t * (modo === 'casa' ? 2.5 : 8);
+    const g0 = modo === 'casa' ? t * 2.5 + a.G * sen((t / 3.6) * TAU) * 4 + (a.G ? t * 14 : 0) : t * 8; // en casa se da cuerda
     a.pintada('llave', ...k.en(-30, -12), k.br - PI / 2, max(0.18, abs(cos(g0))), 1, 0.33);
     pierna(-12, 0);
-    a.cabeza(...k.en(k.cx * 0.5, -7 + k.cy * 0.6), k.br + k.cr * 0.5, 0);
+    a.cabeza(...k.en(k.cx * 0.5, -7 + k.cy * 0.6 - a.G * 15), k.br + k.cr * 0.5 + a.G * sen(t * 9) * 0.2, 0);
     brazo(-4, 9, 0);
     if (modo === 'cava') a.tierra(48, 30, u - 0.25);
   },
@@ -339,8 +340,8 @@ const NOX = {
   atlas: { alaI: ['alaI', -44, 4], alaD: ['alaD', 36, 4] },
   anima(a) {
     const k = cuerpo(a), { modo, u, t } = a, bate = sen(t * TAU * (modo === 'casa' ? 0.8 : modo === 'cava' || modo === 'embiste' ? 4.2 : 3.2));
-    k.by += -bate * (modo === 'casa' ? 2.5 : 6);
-    const ab = modo === 'casa' ? 0.15 : 0.75;
+    k.by += -bate * (modo === 'casa' ? 2.5 : 6) - a.G * 14; k.cr -= a.G * 0.25;
+    const ab = modo === 'casa' ? 0.15 + a.G * 0.9 : 0.75; // se despereza abriendo mucho las alas
     a.pintada('alaD', ...k.en(-2, -9), k.br + 0.5 + bate * ab, -(0.95 - abs(bate) * 0.1), 0.9, 0.23);
     for (let i = 0; i < 2; i++) a.pon('pata', ...k.en(-18 + i * 13, 11), 1.9 + sen(u * TAU + i * 2.5) * 0.6);
     a.pon('panza', ...k.en(-17, 6), k.br - 0.3 + bate * 0.12);
@@ -365,6 +366,28 @@ export function terrones(g, x, y, fase) {
     for (let i = 0; i < 5; i++) { const an = g0 + (i / 5) * TAU, rr = t_ * (i % 2 ? 0.7 : 1.15); g[i ? 'lineTo' : 'moveTo'](px + cos(an) * rr, py + sen(an) * rr); }
     g.closePath(); g.stroke(); g.fill();
   }
+}
+
+// ---------- contra la roca ----------
+/** Ciclo del rebote (3 golpes por segundo): embiste, sale despedido y vuelve. d: empuje hacia delante. */
+export function rebote(t) {
+  const h = frac(t * 3.2), d = h < 0.16 ? (h / 0.16) * 10 : -17 * (1 - (h - 0.16) / 0.84) ** 1.4 + (h < 0.55 ? sen(t * 70) * 2.5 : 0);
+  return { d, duele: h > 0.12 && h < 0.72, chispa: h > 0.1 && h < 0.52 ? (h - 0.1) / 0.42 : -1 };
+}
+/** Estallido en el punto de contacto (x,y), con rumbo (ux,uy); v de 0 a 1. */
+export function chispazo(g, x, y, ux, uy, v) {
+  if (v < 0) return;
+  const r = 9 + v * 9, a0 = Math.atan2(uy, ux);
+  g.save(); g.translate(x, y); g.lineJoin = g.lineCap = 'round';
+  if (v < 0.6) {
+    g.beginPath(); for (let i = 0; i < 16; i++) { const a = (i / 16) * TAU + 0.2, rr = i % 2 ? r * 0.42 : r * (i % 4 ? 0.85 : 1.25); g[i ? 'lineTo' : 'moveTo'](cos(a) * rr, sen(a) * rr); }
+    g.closePath(); g.lineWidth = 4; g.strokeStyle = TINTA; g.stroke(); g.fillStyle = '#ffe14a'; g.fill(); disco(g, 0, 0, r * 0.32, '#ffffff');
+  }
+  for (const s of [-1.9, -1.15, 1.15, 1.9]) { // rayos que saltan hacia los lados y atrás
+    const a = a0 + s, d0 = r + v * 26, d1 = d0 + 13 * (1 - v);
+    linea(g, [cos(a) * d0, sen(a) * d0, cos(a) * d1, sen(a) * d1], TINTA, 6); linea(g, [cos(a) * d0, sen(a) * d0, cos(a) * d1, sen(a) * d1], '#fff6b0', 3);
+  }
+  g.restore();
 }
 
 // ---------- hoja de estampas ----------
@@ -394,16 +417,22 @@ const CADENCIA = { cava: 1.9, anda: 1.7, embiste: 3.2, golpe: 1, feliz: 1, casa:
  */
 export function pintaEsqueleto(g, H, d, id, p, m) {
   const { t, e } = p, E = ESQUELETOS[id], o = p.o;
-  const modo = e === 'dolor' || o.choque ? 'golpe' : e === 'habilidad' ? 'embiste' : e === 'muerde' || e === 'furia' ? 'cava' : e === 'feliz' ? 'feliz' : o.vel === 0 || (!o.cola && o.vel === undefined) ? 'casa' : 'anda';
+  const modo = e === 'dolor' ? 'golpe' : e === 'habilidad' ? 'embiste' : e === 'muerde' || e === 'furia' ? 'cava' : e === 'feliz' ? 'feliz' : o.vel === 0 || (!o.cola && o.vel === undefined) ? 'casa' : 'anda';
   let u = t * CADENCIA[modo] * (e === 'furia' ? 1.35 : 1) * (modo === 'anda' ? 0.75 + min(1, p.vel) : 1);
   // cavando: cuatro poses clave, cada una sostenida un par de cuadros y un paso rápido entre ellas
   if (modo === 'cava') u = sostenido(u);
-  const casa = modo === 'casa', lado = casa ? 1 : (m.s < 0 ? -1 : 1) * max(0.35, abs(m.s)), cabeceo = casa ? 0 : Math.atan2(m.dy, abs(m.dx) + 1e-3);
-  const gesto = modo === 'golpe' ? (((t * 12) | 0) % 2 ? 'blanco' : 'dolor') : e === 'feliz' ? 'feliz' : e === 'furia' ? 'furia' : (t % 3.4) > 3.24 ? 'parp' : 'n';
-  const vuelta = casa ? 0 : 1 - min(1, abs(m.s)); // al darse la vuelta se estira hacia arriba
-  g.save(); g.scale(lado, 1 + vuelta * 0.14); g.rotate(cabeceo);
+  // en casa: cada pocos segundos se da la vuelta a mirar y hace un gesto suyo (G va de 0 a 1 y vuelve)
+  const casa = modo === 'casa', semilla = id.charCodeAt(0) * 0.37, mira = casa ? entre(sen(t * 0.55 + semilla) * 7, -1, 1) : m.s, lado = (mira < 0 ? -1 : 1) * max(0.35, abs(mira));
+  const cabeceo = casa ? 0 : Math.atan2(m.dy, abs(m.dx) + 1e-3), vez = frac(t / 3.6 + semilla), G = casa && vez < 0.34 ? sen((vez / 0.34) * PI) : 0;
+  const roca = o.choque && !casa && modo !== 'golpe' ? rebote(t) : null;
+  const gesto = modo === 'golpe' ? (((t * 12) | 0) % 2 ? 'blanco' : 'dolor') : roca?.duele ? 'dolor' : e === 'feliz' ? 'feliz' : e === 'furia' ? 'furia' : (t % 3.4) > 3.24 ? 'parp' : 'n';
+  const vuelta = 1 - min(1, abs(mira)); // al darse la vuelta se estira hacia arriba
+  g.save();
+  if (roca) g.translate(m.dx * roca.d, m.dy * roca.d);
+  g.scale(lado, 1 + vuelta * 0.14); g.rotate(cabeceo);
+  if (roca && roca.d < 0) g.scale(1 + roca.d / 110, 1 - roca.d / 130);
   const a = {
-    modo, u, t, e, ab: entre(p.ab, 0, 1.2),
+    modo, u, t, e, G, ab: entre(p.ab, 0, 1.2),
     pon(n, x, y, ang = 0, sx = 1, sy = 1) { g.save(); g.translate(x, y); g.rotate(ang); g.scale(sx, sy); pon(g, H.piezas[n]); g.restore(); },
     /** Dos huesos desde `raiz` hasta `fin`; `codo` dice hacia qué lado dobla. */
     miembro(na, nb, raiz, fin, la, lb, codo) {
@@ -420,7 +449,7 @@ export function pintaEsqueleto(g, H, d, id, p, m) {
       pon(g, H.cara(gesto));
       const giro = ang - cabeceo * 0.45; // donde cae la base del cuerno ya girada la cabeza
       // masticar: abre y cierra de golpe
-      const boca = modo === 'cava' ? max(0, sen(u * TAU * 2)) : modo === 'golpe' ? 0 : modo === 'embiste' ? 0.9 : 0;
+      const boca = roca?.duele ? 0 : casa ? G * (E.bostezo || 0) : modo === 'cava' ? max(0, sen(u * TAU * 2)) : modo === 'golpe' ? 0 : modo === 'embiste' ? 0.9 : 0;
       if (boca > 0.25 && E.boca !== false) mordisco(g, d.boca[0], d.boca[1] - 6, d.boca[2] * 1.15 * (E.mordida || 1), boca * (0.55 + abierta * 0.4), d.linea);
       g.restore();
       if (cuerno !== undefined) {
@@ -433,4 +462,5 @@ export function pintaEsqueleto(g, H, d, id, p, m) {
   };
   E.anima(a);
   g.restore();
+  if (roca) chispazo(g, m.dx * 52, m.dy * 52 + 4, m.dx, m.dy, roca.chispa);
 }
