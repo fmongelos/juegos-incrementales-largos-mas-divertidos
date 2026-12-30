@@ -3,9 +3,10 @@ import { TAU } from './formas.js';
 import { creaTerreno } from './terreno.js';
 import { creaParticulas } from './particulas.js';
 import { creaCamara } from './camara.js';
+import { creaInterpola } from './interpola.js';
 import { COLS } from '../motor/mundo.js';
 import * as M from '../arte/materiales.js';
-import { alCargar } from '../arte/imagenes.js';
+import { alCargar, precarga } from '../arte/imagenes.js';
 import * as W from '../arte/mundos.js';
 import { personaje } from '../arte/personajes.js';
 import { aliado, huevo } from '../arte/aliados.js';
@@ -14,7 +15,9 @@ import { personajeEquipado, cofre } from '../arte/equipo.js';
 import { mascota } from '../arte/mascotas.js';
 import { icono } from '../arte/iconos.js';
 
-const PUNTOS = [3, 9], SIN = [], FH = 390;
+const FH = 390;
+// el cuerpo sigue el camino de verdad: puntos cada tanto (en casillas) por detrás de la cabeza
+const TRAMO = 0.6, ANILLOS = 5;
 const SUELO = new Set(['vacio', 'tierra', 'dura']);
 
 export function creaRender(cv) {
@@ -23,7 +26,7 @@ export function creaRender(cv) {
   const terreno = creaTerreno((q, c, r, x, y) => fija(q, c, r, x, y), (q, x0, y0, w, h) => adornos.pinta(q, x0, y0, w, h)), fx = creaParticulas(), camara = creaCamara();
   const vista = { W: 0, H: 0, C: 24, CP: 36, ox: 0, dpr: 1, tope: 1.5 };
   let V = null, t = 0, fondo = null, cielo = null, gemas = null, raices = new Map(), golpe = 0, mascotaId = null, equipo = null;
-  const cola = [{ x: 0, y: 0 }, { x: 0, y: 0 }, { x: 0, y: 0 }], pet = { x: 7, y: 0 };
+  const cola = Array.from({ length: ANILLOS }, () => ({ x: 0, y: 0 })), huellas = [], pet = { x: 7, y: 0 };
   const opc = {}, opcAliado = { perezoso: true }, opcCelda = {};
   const arteDe = () => (W.MUNDOS[V.mundo.id] ? V.mundo.id : W.MUNDOS[V.mundo.base] ? V.mundo.base : 'huerto');
 
@@ -75,7 +78,7 @@ export function creaRender(cv) {
   }
   function preparaTodo() { caliente = false; telon = V.fase === 'listo' || V.fase === 'mutacion'; raices = new Map(); horneaFondo(); horneaGemas(); adornos.prepara(V, arteDe(), vista.C, vista.dpr); terreno.prepara(V, vista, { fondo, cielo, alto: FH }); }
 
-  let estela = null, reloj = 0, caliente = false, telon = false, tareas = [], resto = 0; const rastro = [];
+  let estela = null, migas = 0, reloj = 0, caliente = false, telon = false, tareas = [], resto = 0; const rastro = [];
   const ESTADOS = ['reposo', 'muerde', 'furia', 'dolor', 'feliz', 'habilidad'];
   // Todo lo que costaría un tirón (dibujos de cada gesto, aliados, fondo, gemas) se crea a trocitos,
   // tras un telón del color de la tierra, antes del primer toque.
@@ -98,12 +101,14 @@ export function creaRender(cv) {
   // se dibuja más grande que su colisión, para que se le lea la cara
   const talla = (f = 1) => Math.min(vista.C * 2.9, vista.C * (0.66 + Math.max(0, V.st.rad - 0.8) * 0.34) * 2.9 * f);
   let enViaje = null;
-  alCargar((id) => { if (V && !id.startsWith('silueta')) preparaTodo(); });
+  alCargar((id) => { if (V && /^(fondo_|parte_)/.test(id)) preparaTodo(); }); // personajes, guardianes y aliados se pintan cada cuadro: no hay que rehornear
   function carga(viaje, extra = {}) {
-    V = viaje; estela = extra.estela || null; rastro.length = 0; mascotaId = extra.mascota || null; equipo = extra.equipo && Object.keys(extra.equipo).length ? extra.equipo : null;
+    V = viaje; estela = extra.estela || null; rastro.length = 0; huellas.length = 0; mascotaId = extra.mascota || null; equipo = extra.equipo && Object.keys(extra.equipo).length ? extra.equipo : null;
     // en la partida solo va el farolillo, que flota aparte: el resto taparía la cara
     enViaje = equipo?.linterna ? { linterna: equipo.linterna } : null;
     M.configura({ escala: vista.dpr });
+    precarga([`fondo_${V.mundo.id}`, `pj_${V.cfg.personaje.id}`]); // pedidas al empezar: llegan antes de verse
+    const suyo = `guardian_${V.mundo.id}`; setTimeout(() => precarga([suyo]), 6000); // el guardián espera al fondo: que no pese al arrancar
     fx.limpia(); camara.centra(V, vista); preparaTodo(); camara.centra(V, vista); golpe = 0; pet.x = V.J.x - 2; pet.y = V.J.y - 1;
     fx.conecta(V.bus, () => gemas);
     V.bus.on('sucia', terreno.repinta);
@@ -111,7 +116,23 @@ export function creaRender(cv) {
     caliente = false;
   }
 
+  const interpola = creaInterpola(), propios = [camara, pet];
+  const antes = () => interpola.antes(V, propios);
+  function anota() {
+    const J = V.J, h = huellas[0];
+    if (h && Math.abs(J.y - h.y) > 4) { huellas.length = 0; return; }
+    if (h && (J.x - h.x) ** 2 + (J.y - h.y) ** 2 < 0.04) return;
+    const n = huellas.length >= 40 ? huellas.pop() : {};
+    n.x = J.x; n.y = J.y; huellas.unshift(n);
+  }
   function actualiza(dt) {
+    anota();
+    // velocidad que se note: migas de tierra que quedan atrás cuando corre
+    const h = huellas[3];
+    if (h && V.fase === 'juego' && !fx.reducido && (migas += dt) > 0.09 && Math.hypot(V.J.x - h.x, V.J.y - h.y) > 0.5) {
+      migas = 0; const e = V.mundo.estratos[V.J.estrato];
+      if (e) fx.chispas(V.J.x - Math.cos(V.J.ang) * 0.7, V.J.y - Math.sin(V.J.ang) * 0.7, e.tierra[0], 2, 3);
+    }
     t += dt; golpe = Math.max(0, golpe - dt * 2.5);
     fx.actualiza(V.J, dt);
     if (estela && (reloj += dt) > 0.045) { reloj = 0; rastro.unshift({ x: V.J.x, y: V.J.y }); if (rastro.length > 10) rastro.pop(); }
@@ -188,14 +209,18 @@ export function creaRender(cv) {
       const x = X(e.x), y = Y(e.y), r = e.r * C;
       if (y < -r * 2 || y > vista.H + r * 2) continue;
       if (PELIGRO.has(e.def.id)) marca(g, x, y, r * 1.35);
-      if (e.tipo === 'guardian') W.guardian(g, x, y, r * 2.5, t, { mundo: id, estado: e.inv > 0 ? 'herido' : 'activo', vida: e.vida, vidaMax: e.vidaMax });
+      if (e.tipo === 'guardian') W.guardian(g, x, y, r * 2.5, t, { mundo: id, estado: e.inv > 0 ? 'herido' : e.vida === 1 && e.vidaMax > 1 ? 'furioso' : 'activo', vida: e.vida, vidaMax: e.vidaMax });
       else if (W.ENEMIGOS.some((q) => q.id === e.def.id)) W.enemigo(g, x, y, r * 2.3, t, { id: e.def.id, vx: e.vx, botin: e.botin });
       else e.def.dibuja?.(g, x, y, r * 2, t, e);
     }
   }
 
   // dedo: {activo, x, y (px del lienzo), ax, ay (punto al que apunta)}
-  function dibuja(dedo) {
+  function dibuja(dedo, alfa = 1) {
+    interpola.pon(V, propios, alfa);
+    try { escena(dedo); } finally { interpola.quita(); }
+  }
+  function escena(dedo) {
     const { W: ancho, H, C, CP, dpr, ox } = vista, J = V.J, camY = camara.y;
     const juego = V.fase === 'juego', impulso = V.ctx.impulsado();
     g.setTransform(1, 0, 0, 1, 0, 0);
@@ -245,12 +270,7 @@ export function creaRender(cv) {
     entidades(X, Y);
     let mira;
     if (dedo.activo) mira = Math.atan2(dedo.ay - Y(J.y), dedo.ax - ox - X(J.x));
-    if (dedo.activo && juego) {
-      g.strokeStyle = '#ffffff88'; g.lineWidth = 3; g.setLineDash(PUNTOS); g.lineDashOffset = -t * 40; g.beginPath(); g.moveTo(X(J.x), Y(J.y)); g.lineTo(dedo.ax - ox, dedo.ay); g.stroke(); g.setLineDash(SIN);
-      g.lineWidth = 2.5; g.beginPath(); g.arc(dedo.x - ox, dedo.y, 30, 0, TAU); g.stroke();
-    }
     const st = V.st;
-    if (st.iman && V.fase !== 'fin') { g.strokeStyle = '#8df2ff2a'; g.lineWidth = 1.5; g.beginPath(); g.arc(X(J.x), Y(J.y), st.iman * C * (0.93 + 0.07 * Math.sin(t * 7)), 0, TAU); g.stroke(); }
     const RC = C * (0.66 + Math.max(0, st.rad - 0.8) * 0.34);
     if (estela) { g.fillStyle = estela; for (let k = 2; k < rastro.length; k++) { g.globalAlpha = 0.45 * (1 - k / 10); g.beginPath(); g.arc(X(rastro[k].x) + Math.sin(k * 2.3 + t * 6) * C * 0.25, Y(rastro[k].y) + Math.cos(k * 1.7 + t * 5) * C * 0.25, C * (0.3 - k * 0.018), 0, TAU); g.fill(); } g.globalAlpha = 1; }
     for (let k = 0; k < V.aliados.length; k++) {
@@ -259,8 +279,15 @@ export function creaRender(cv) {
       aliado(g, X(a.x), Y(a.y), C * (1.25 + a.nivel * 0.03), t + k, opcAliado);
     }
     if (mascotaId) mascota(g, X(pet.x), Y(pet.y), C * 1.1, t, { id: mascotaId, estado: 'viaje' });
-    for (let k = 0; k < 3; k++) { cola[k].x = X(V.cola[k].x) - X(J.x); cola[k].y = Y(V.cola[k].y) - Y(J.y); }
-    if (impulso && !fx.reducido) { g.strokeStyle = '#ffffff99'; g.lineWidth = 4; g.lineCap = 'round'; const cx = Math.cos(J.ang), cy = Math.sin(J.ang); for (let k = -2; k <= 2; k++) { const u = (t * 5 + k * 0.37 + 3) % 1, x = X(J.x) - cx * C * (1 + u * 2) - cy * k * C * 0.45, y = Y(J.y) - cy * C * (1 + u * 2) + cx * k * C * 0.45; g.beginPath(); g.moveTo(x, y); g.lineTo(x - cx * C * 0.8, y - cy * C * 0.8); g.stroke(); } }
+    // se recorre lo andado hacia atrás y se deja un punto cada TRAMO casillas
+    for (let k = 0, i = 0, px = J.x, py = J.y, falta = TRAMO; k < ANILLOS; ) {
+      const h = huellas[i];
+      if (!h) { cola[k].x = X(px) - X(J.x); cola[k].y = Y(py) - Y(J.y); k++; continue; }
+      const d = Math.hypot(h.x - px, h.y - py);
+      if (d < falta) { falta -= d; px = h.x; py = h.y; i++; continue; }
+      px += ((h.x - px) / d) * falta; py += ((h.y - py) / d) * falta; falta = TRAMO;
+      cola[k].x = X(px) - X(J.x); cola[k].y = Y(py) - Y(J.y); k++;
+    }
     const mordiendo = J.muerde || J.feliz > 0, dolor = J.inv > 0 || J.aturd > 0, feliz = J.feliz > 0 || V.fase === 'gloria' || V.fase === 'canon';
     fx.dibuja(g, C, yc, COLS, 'debajo');
     const tam = talla((J.furia > 0 ? 1.25 : 1) * (V.impulsos[1].t > 0 && V.impulsos[1].rad > 0.8 ? 1.3 : 1));
@@ -274,7 +301,8 @@ export function creaRender(cv) {
     // la combinación se ve: una chispa en órbita por cada mutación y un aro por cada evolución
     for (let i = 0, k = 0; i < V.mutaciones.length; i++) {
       const m = V.mutaciones[i].def;
-      if (m.requiere) { g.strokeStyle = m.color; g.lineWidth = 4; g.setLineDash([9, 7]); g.lineDashOffset = t * (30 + k * 20); g.beginPath(); g.arc(X(J.x), Y(J.y), RC * (1.75 + 0.3 * k++), 0, TAU); g.stroke(); g.setLineDash(SIN); continue; }
+      // evolución: un collar de cuentas que gira (un aro a rayas parecía un fallo de pantalla)
+      if (m.requiere) { const R = RC * (1.75 + 0.3 * k), v = t * (0.9 + k * 0.5); k++; g.fillStyle = m.color; g.beginPath(); for (let j = 0; j < 7; j++) { const x = X(J.x) + Math.cos(v + (j * TAU) / 7) * R, y = Y(J.y) + Math.sin(v + (j * TAU) / 7) * R; g.moveTo(x + C * 0.12, y); g.arc(x, y, C * 0.12, 0, TAU); } g.fill(); continue; }
       const a = t * 2.2 + (i * TAU) / V.mutaciones.length;
       g.fillStyle = m.color; g.beginPath(); g.arc(X(J.x) + Math.cos(a) * RC * 1.45, Y(J.y) + Math.sin(a) * RC * 1.45, C * 0.2, 0, TAU); g.fill();
     }
@@ -293,5 +321,5 @@ export function creaRender(cv) {
     if (fx.destello > 0) { g.globalAlpha = fx.destello * 0.6; g.fillStyle = '#fff'; g.fillRect(0, 0, ancho, H); g.globalAlpha = 1; }
   }
 
-  return { g, vista, camara, particulas: fx, medir, carga, actualiza, dibuja, get tiempo() { return t; }, get templando() { return telon; } };
+  return { g, vista, camara, particulas: fx, medir, carga, antes, actualiza, dibuja, get tiempo() { return t; }, get templando() { return telon; } };
 }

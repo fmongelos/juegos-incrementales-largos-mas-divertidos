@@ -30,22 +30,23 @@ function pegar(raiz, app) {
 }
 
 export function monta(raiz, app) {
-  const a = { efectos: 0.8, musica: 0.6, ...app.perfil.ajustes }, rehaz = () => monta(raiz, app);
-  const pon = (k, v) => { app.cambia((p) => { p.ajustes[k] = v; }); app.suena('clic'); rehaz(); };
-  const sino = (k, titulo, sub, icono) => boton([ic(icono, 36), el('div', { class: 'datos' }, el('strong', {}, titulo), el('small', {}, sub)), el('span', { class: 'interruptor' + (a[k] ? ' si' : '') })], () => pon(k, !a[k]), 'tarjeta ' + (a[k] ? 'madera' : ''));
-  const volumen = (k, titulo, icono) => el('div', { class: 'tarjeta' }, ic(icono, 36), el('div', { class: 'datos' }, el('strong', {}, titulo)),
-    boton('−', () => pon(k, Math.max(0, Math.round((a[k] - 0.2) * 10) / 10)), 'paso'), el('b', {}, Math.round(a[k] * 5) + '/5'), boton('+', () => pon(k, Math.min(1, Math.round((a[k] + 0.2) * 10) / 10)), 'paso'));
+  const fila = (icono, titulo, sub, fn) => boton([ic(icono, 56), el('div', { class: 'datos' }, el('strong', {}, titulo), el('small', {}, sub))], fn, 'quieta alta');
+  const grupo = (titulo, partes) => () => {
+    const a = { efectos: 0.8, musica: 0.6, ...app.perfil.ajustes };
+    const pon = (k, v) => { app.cambia((p) => { p.ajustes[k] = v; }); app.suena('clic'); grupo(titulo, partes)(); };
+    const sino = (k, t, icono) => boton([ic(icono, 32), el('div', { class: 'datos' }, el('strong', {}, t)), el('span', { class: 'interruptor' + (a[k] ? ' si' : '') })], () => pon(k, !a[k]), 'quieta' + (a[k] ? ' lista' : ''));
+    const volumen = (k, t, icono) => el('div', { class: 'volumen' }, ic(icono, 32), el('strong', {}, t),
+      boton('−', () => pon(k, Math.max(0, Math.round((a[k] - 0.2) * 10) / 10)), 'paso'), el('b', {}, Math.round(a[k] * 5) + '/5'), boton('+', () => pon(k, Math.min(1, Math.round((a[k] + 0.2) * 10) / 10)), 'paso'));
+    hoja(raiz, [el('h2', {}, titulo), ...partes.map(([tipo, ...x]) => (tipo === 'v' ? volumen(...x) : sino(...x)))]);
+  };
   marco(raiz, app, {
-    titulo: 'Ajustes', monedas: [],
+    titulo: 'Ajustes', monedas: [], volver: 'madriguera', clase: 'calma-cueva',
     cuerpo: [
-      sino('mudo', 'Silencio', 'Apaga todo', 'est_cerrar'),
-      sino('sinVibrar', 'Sin vibración', 'El móvil no tiembla', 'rayo'),
-      volumen('musica', 'Música', 'ritmo'), volumen('efectos', 'Efectos', 'eco'),
-      sino('relativo', 'Timón relativo', 'El dedo hace de palanca', 'brujula'),
-      sino('grande', 'Letra grande', 'Textos más grandes', 'mision_cazar'),
-      sino('quieto', 'Menos movimiento', 'Sin sacudidas ni destellos', 'mision_tiempo'),
-      boton([ic('mision_cofre', 36), el('div', { class: 'datos' }, el('strong', {}, 'Copiar partida'), el('small', {}, 'Para guardarla'))], () => copiar(raiz, app), 'tarjeta arena'),
-      boton([ic('huevo', 36), el('div', { class: 'datos' }, el('strong', {}, 'Pegar partida'), el('small', {}, 'Recupera una guardada'))], () => pegar(raiz, app), 'tarjeta arena'),
+      fila('ritmo', 'Sonido', 'Música, efectos y silencio', grupo('Sonido', [['s', 'mudo', 'Silencio', 'est_cerrar'], ['v', 'musica', 'Música', 'ritmo'], ['v', 'efectos', 'Efectos', 'eco']])),
+      fila('brujula', 'Mando y lectura', 'Letra grande, movimiento', grupo('Mando y lectura', [['s', 'relativo', 'Timón relativo', 'brujula'], ['s', 'grande', 'Letra grande', 'mision_cazar'], ['s', 'quieto', 'Menos movimiento', 'mision_tiempo'], ['s', 'sinVibrar', 'Sin vibración', 'rayo']])),
+      fila('mision_cofre', 'Copiar partida', 'Para guardarla', () => copiar(raiz, app)),
+      fila('huevo', 'Pegar partida', 'Recupera una guardada', () => pegar(raiz, app)),
+      boton(app.perfil.ajustes.fps ? 'Ocultar FPS' : 'Ver FPS', () => { app.cambia((p) => { p.ajustes.fps = !p.ajustes.fps; }); monta(raiz, app); }, 'quieta corta'),
     ],
   });
 }

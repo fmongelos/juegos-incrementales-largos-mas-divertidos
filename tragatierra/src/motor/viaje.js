@@ -19,6 +19,8 @@ export const RECORD_CADA = 40, RECORD_PAGA = 2;     // bajar por primera vez pag
 export const VIAJE_VALE = 30;
 export const PAGA_METRO = 5;       // gemas por metro jugado (x valor del estrato): que llegar hondo pague aunque comas regular
 
+// Ritmo del viaje: avanza y gasta a la vez un 25 % más deprisa, así cada metro cuesta la misma energía.
+export const AVANCE = 1.25;
 export const statsBase = () => ({
   energia: 38, tope: 6, vel: 3.1, giro: 13, rad: 0.8, iman: 0, fuerza: 1, dura: 1, roca: 1, rocaGana: 2, golpeRoca: 1.5, golpe: 1,
   valor: 1, gorda: 1, mineral: 1, minerales: 0, veta: 0, geoda: 0, raro: 0, luz: 3.4, combo: 1.3, frenesi: 3.6, meta: 28,
@@ -55,7 +57,7 @@ export function creaViaje(cfg) {
     Object.assign(st, statsBase());
     for (const p of permanentes) { p.def.mods?.(st, p.nivel, p.yo); p.def.desventaja?.mods?.(st, p.nivel, p.yo); }
     cfg.evento?.mods?.(st);
-    if (cfg.animo) { st.energia = Math.round(st.energia * (1 + 0.07 * cfg.animo)); st.golpe *= 1 - 0.07 * cfg.animo; }
+    if (cfg.animo) { st.energia = Math.round(st.energia * (1 + 0.06 * cfg.animo)); st.bono *= 1 + 0.12 * cfg.animo; st.golpe *= 1 - 0.05 * cfg.animo; }
     aplicaBonos(st, cfg.bonos);                 // conjuntos, museo, constelación...
     st.golpe *= 1 + 0.15 * P; st.gastoMult *= 1 + 0.08 * P;
     st.valorPermanente = st.valor = Math.min(cfg.techoValor || TECHO_VALOR, st.valor);
@@ -241,7 +243,11 @@ export function creaViaje(cfg) {
     }
     return ok ? hallada : null;
   }
+  // «Sin comer»: el imán duerme mientras haya una estrella de ayuno pendiente y sin romper (si no, comería por ti).
+  let ayunos = null;
+  const imanDormido = () => (ayunos ||= misiones.flatMap((m) => m.def.estrellas.filter((s, i) => s.como?.ayuno && !m.hechas[i]))).some((s) => s.si(V.cuenta, V));
   function atrae(x, y, R, prob) {
+    if (imanDormido()) return;
     for (let r = Math.floor(y - R); r <= y + R; r++) for (let c = Math.floor(x - R); c <= x + R; c++) {
       if (c < 0 || c >= COLS) continue;
       if (reg.tipos[g.ver(c, r)].atraible && (c + 0.5 - x) ** 2 + (r + 0.5 - y) ** 2 < R * R && azar() < prob) rompe(c, r, 'iman');
@@ -310,6 +316,14 @@ export function creaViaje(cfg) {
     bus.emite('habilidad', per.id);
     return true;
   };
+  function aterriza() {
+    V.aterrizado = true;
+    // lo que quedó atrás o encima del punto de caída no se regala: ni bichos ni apariciones
+    V.ents.length = 0;
+    for (let i = g.apariciones.length - 1; i >= 0; i--) if (g.apariciones[i].y < J.y + 10) g.apariciones.splice(i, 1);
+    for (const k in V.cuenta) if (k !== 'prof') V.cuenta[k] = 0;
+    J.combo = 0; V.cadena = 0; V.ultimaRaiz = -9; for (const b of V.impulsos) b.t = 0; if (V.res?.q) V.res.q.length = 0;
+  }
   function arranca() {
     V.fase = inicio > 4 ? 'canon' : 'juego';
     V.mueveDedo();
@@ -387,6 +401,9 @@ export function creaViaje(cfg) {
     const L = mundo.escenas.lista, k = (cfg.viajeMundo || 0) * 3;
     let d = inicio + 24 + azar() * 16;
     for (let i = 0; i < 3; i++) { escenas.push({ def: L[(k + i) % L.length], d: Math.round(d), fila: 0, visto: false }); d += 80 + azar() * 70; }
+    // estrella de cámara oculta pendiente: la cámara sale siempre
+    const oculta = L.find((x) => x.id.endsWith('escondite'));
+    if (oculta && !escenas.some((s) => s.def === oculta) && misiones.some((m) => m.def.estrellas.some((s, i) => s.como?.busca === 'porAbajo' && !m.hechas[i]))) escenas[0].def = oculta;
   }
   V.escenas = escenas;
   if (escenas.some((s) => s.def.mapa.some((l) => l.includes('C')))) cofreEn = Infinity;     // la cámara ya trae el cofre del viaje
@@ -452,8 +469,10 @@ export function creaViaje(cfg) {
       if (!e.vivo) { l[i] = l[l.length - 1]; l.pop(); if (e.elite && e.cazado) { mineral(4, e.x, e.y, 'elite'); texto(e.x, e.y - 2, '¡presa dorada!', '#ffe14d', 26); ctx.cuenta('elites'); } }
     }
   }
+  // las estrellas solo cuentan lo jugado: con atajo, nada de lo que pasa en el cañón, y los metros son los que excavas tú
   function revisaMisiones() {
-    const c = V.cuenta;
+    if (inicio > 4 && !V.aterrizado) return;
+    const c = inicio > 4 ? { ...V.cuenta, prof: Math.max(0, Math.round(J.max - inicio)) } : V.cuenta;
     for (const m of misiones) for (let i = 0; i < m.def.estrellas.length; i++) {
       if (m.hechas[i] || V.estrellas.some((s) => s[0] === m.def.id && s[1] === i)) continue;
       const s = m.def.estrellas[i], v = (c[s.cuenta] || 0) + (s.total ? m.total[s.cuenta] || 0 : 0);
@@ -479,7 +498,7 @@ export function creaViaje(cfg) {
     let metros = 0;
     for (let y = 0; y < prof; y += 5) metros += Math.min(5, prof - y) * (mundo.estratos[g.estratoDe(y)].val || 1) * (y < saltado ? PAGA_SALTADO : 1);
     const bonoProf = prof > 3 ? Math.round(metros * PAGA_METRO * st.valor * st.bono * activo) + 10 : 0;
-    const jornal = prof > 15 ? Math.round(activo * Math.min(1, V.dur / 30) * (JORNAL.base + JORNAL.hondo * prof / g.fondo)) : 0;
+    const jornal = prof > 15 ? Math.round(activo * Math.min(1, V.dur / 30) * (JORNAL.base + JORNAL.hondo * prof / g.fondo) * (1 + 0.1 * (cfg.animo || 0))) : 0;
     // Jugar paga, abandonar no: a medias (al salir o si se corta) se cobra lo comido, medio mineral y nada de jornal;
     // y el viaje solo «vale» (cofres, Oficio, puestos...) si acabó jugando o llevaba 30 s de excavación activa.
     const entero = V.gano || (V.fase === 'fin' && !V.abandonado), vale = entero || V.tActivo >= VIAJE_VALE;
@@ -504,7 +523,7 @@ export function creaViaje(cfg) {
       g.asegurar(Math.ceil(J.y) + 48);
       for (let y = antes; y <= J.y; y += 0.8) muerde(J.x + Math.sin(y * 0.12) * 2.5, y, 2.1, 99);
       J.x = COLS / 2 + Math.sin(J.y * 0.12) * 2.5; J.combo = 0; J.e = J.emax; sacude(5); J.max = J.y; sigueCola();
-      if (J.y >= inicio) { V.fase = 'juego'; J.carga = 0; V.barra = 0; J.estrato = g.estratoDe(J.y); for (const a of V.aliados) { a.x = J.x; a.y = J.y; } fis.explota(J.x, J.y, 3.5, true); }
+      if (J.y >= inicio) { V.fase = 'juego'; J.carga = 0; V.barra = 0; J.estrato = g.estratoDe(J.y); for (const a of V.aliados) { a.x = J.x; a.y = J.y; } fis.explota(J.x, J.y, 3.5, true); aterriza(); }
       fis.paso(dt);
       return;
     }
@@ -513,7 +532,7 @@ export function creaViaje(cfg) {
     V.sinMover += dt; if (!dedo.activo) V.sinDedo += dt; else V.sinDedo = 0;
     const est = mundo.estratos[J.estrato];
     J.inv -= dt; J.tc -= dt; if (J.tc <= 0) J.combo = 0;
-    if (J.furia > 0) J.furia -= dt; else J.e -= dt * (est.gasto || 1) * st.gastoMult;
+    if (J.furia > 0) J.furia -= dt; else J.e -= dt * (est.gasto || 1) * st.gastoMult * AVANCE;
     J.muerde = false;
     let vel = 1, extraRad = 0, extraF = 1, fijo = null;
     for (const b of V.impulsos) if (b.t > 0) { b.t -= dt; vel = Math.max(vel, b.vel); extraRad = Math.max(extraRad, b.rad); extraF = Math.max(extraF, b.fuerza); if (b.fijo !== null) fijo = b.fijo; }
@@ -526,7 +545,7 @@ export function creaViaje(cfg) {
     if (fijo !== null) quiere = fijo;
     if (vel > 1) marcha = 1;
     let da = quiere - J.ang; da = Math.atan2(Math.sin(da), Math.cos(da)); J.ang += da * Math.min(1, dt * (vel > 1 ? st.giro * 0.5 : st.giro));
-    let v = st.vel * marcha * (J.furia > 0 ? 1.55 : 1) * vel;
+    let v = st.vel * AVANCE * marcha * (J.furia > 0 ? 1.55 : 1) * vel;
     const rad = J.rad = st.rad + (J.furia > 0 ? 0.8 : 0) + extraRad, cx = Math.cos(J.ang), cy = Math.sin(J.ang);
     if (J.aturd > 0) { J.aturd -= dt; v *= 0.25; }
     v *= J.mult; J.mult = 1;

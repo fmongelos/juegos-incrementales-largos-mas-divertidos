@@ -53,6 +53,7 @@ let perfil = guardado.carga();
 window.addEventListener('storage', () => { if (guardado.estado().activa) guardado.guarda(perfil); });
 
 const render = creaRender(cv), sonido = creaSonido();
+render.vista.tope = 1.25;
 const AJUSTES = { mudo: false, relativo: false, efectos: 0.8, musica: 0.6, grande: false, quieto: false };
 const calmado = matchMedia('(prefers-reduced-motion: reduce)').matches;
 function aplicaAjustes() {
@@ -61,7 +62,7 @@ function aplicaAjustes() {
   document.documentElement.classList.toggle('grande', a.grande); document.documentElement.classList.toggle('quieto', a.quieto);
   render.particulas.reducido = a.quieto || calmado; reduce(a.quieto || calmado);
 }
-let calidad = 1.5, V = null, pantalla = '', pausado = false, forzada = null, cinta = null, trasHistoria = null;
+let calidad = 1.25, V = null, pantalla = '', pausado = false, forzada = null, cinta = null, trasHistoria = null;
 const dedo = { activo: false, x: 0, y: 0, ax: 0, ay: 0, id: -1 }, ancla = { x: 0, y: 0, jx: 0, jy: 0 };
 let subida = 0, subX = 0, subY = 0;
 
@@ -124,16 +125,16 @@ function pausa() {
   addEventListener('keydown', (e) => { if (e.key === 'Escape' && pausado && !dialogos.firstChild) { pausado = false; capa.replaceChildren(); } }, { once: true });
 }
 
-// tras el primer viaje, dos láminas antes de seguir adonde fuera (nunca antes de excavar)
+// tras el primer viaje, dos láminas al volver a casa (nunca entre el resultado y Mejoras ni al pulsar VIAJAR)
 function cuentaHistoria(sigue) {
-  if (trasHistoria || perfil.viajes < 1 || perfil.ajustes.historia || pantalla !== 'resultado') return false;
+  if (trasHistoria || perfil.viajes < 1 || perfil.ajustes.historia) return false;
   trasHistoria = sigue; pantalla = 'historia';
   historia.monta(capa, app, () => { app.cambia((p) => { p.ajustes.historia = true; }); const s = trasHistoria; trasHistoria = null; s(); });
   return true;
 }
 function abrir(nombre, extra) {
   if (nombre === 'juego') return viajar();
-  if (cuentaHistoria(() => abrir(nombre, extra))) return;
+  if (nombre === 'madriguera' && cuentaHistoria(() => abrir(nombre, extra))) return;
   trasHistoria = null;
   if (V && V.fase !== 'fin' && V.fase !== 'listo') V.abandona();
   V = null; pantalla = nombre; pausado = false; dedo.activo = false;
@@ -144,7 +145,6 @@ function abrir(nombre, extra) {
 }
 
 function viajar(semilla, antes) {
-  if (cuentaHistoria(() => viajar(semilla))) return;
   const cfg = P.configViaje(perfil, datos, { semilla: semilla ?? forzada ?? undefined });
   V = creaViaje(cfg);
   cinta = graba(V);
@@ -174,6 +174,8 @@ function viajar(semilla, antes) {
 }
 
 // ---------- entrada ----------
+// en la app del iPhone el juego va en un iframe: sin esto, arrastrar puede mover la página de fuera
+for (const t of ['touchstart', 'touchmove']) cv.addEventListener(t, (e) => e.preventDefault(), { passive: false });
 let caja = null;   // medir el lienzo en cada movimiento del dedo obliga a recalcular la página
 const toque = (e) => { const b = caja ||= cv.getBoundingClientRect(); dedo.x = e.clientX - b.left; dedo.y = e.clientY - b.top; };
 cv.addEventListener('pointerdown', (e) => {
@@ -181,7 +183,7 @@ cv.addEventListener('pointerdown', (e) => {
   if (pantalla !== 'juego' || !V) return;
   if (pausado) return;
   if (performance.now() - subida < 300 && Math.hypot(dedo.x - subX, dedo.y - subY) < 48) V.usaHabilidad();   // soltar y tocar dos veces
-  dedo.activo = true; dedo.id = e.pointerId;
+  dedo.activo = true; dedo.id = e.pointerId; llegada = null;
   ancla.x = dedo.x; ancla.y = dedo.y; ancla.jx = V.J.x; ancla.jy = V.J.y - render.camara.y;
   V.mueveDedo();
   try { cv.setPointerCapture(e.pointerId); } catch { /* evento sintético */ }
@@ -192,7 +194,9 @@ cv.addEventListener('pointerup', suelta); cv.addEventListener('pointercancel', s
 cv.addEventListener('contextmenu', (e) => e.preventDefault());
 
 // La criatura apunta algo por encima del dedo para que no la tape. Con timón relativo, el dedo es una palanca.
-const ALZA = 40;
+// el destino es donde está el dedo, como en el prototipo. Al alcanzar un dedo quieto no da vueltas a su
+// alrededor: sigue recto (tirando hacia abajo) hasta que el dedo se mueva
+let llegada = null;
 function apunta() {
   if (!dedo.activo) return;
   const { C, ox } = render.vista, cam = render.camara.y;
@@ -200,39 +204,78 @@ function apunta() {
   if (perfil.ajustes.relativo) {
     x = V.J.x + ((dedo.x - ancla.x) / C) * 1.6; y = V.J.y + ((dedo.y - ancla.y) / C) * 1.6;
     if (Math.hypot(dedo.x - ancla.x, dedo.y - ancla.y) < 6) y = V.J.y + 3;
-  } else { x = (dedo.x - ox) / C; y = (dedo.y - ALZA) / C + cam; }
+  } else {
+    x = (dedo.x - ox) / C; y = dedo.y / C + cam;
+    if (llegada && Math.hypot(dedo.x - llegada.x, dedo.y - llegada.y) > 12) llegada = null;
+    if (!llegada && Math.hypot(x - V.J.x, y - V.J.y) < 0.7 && V.fase === 'juego') llegada = { x: dedo.x, y: dedo.y, a: V.J.ang };
+    if (llegada) {
+      const d = Math.PI / 2 - llegada.a; llegada.a += Math.atan2(Math.sin(d), Math.cos(d)) * 0.03;
+      x = V.J.x + Math.cos(llegada.a) * 4; y = V.J.y + Math.sin(llegada.a) * 4;
+    }
+  }
   x = Math.round(x * 100) / 100; y = Math.round(y * 100) / 100;
   dedo.ax = x * C + ox; dedo.ay = (y - cam) * C;
   V.apunta(x, y);
 }
 
 // ---------- bucle ----------
-let raf = 0, quietos = 0, antes = 0, resto = 0, sumaDt = 0, marcos = 0, chequeo = 0;
+let raf = 0, quietos = 0, antes = 0, resto = 0, chequeo = 0;
 function paso() {
   apunta();
+  render.antes();
   V.paso(PASO);
   render.actualiza(PASO);
 }
 function aplicaCalidad(prepara) {
-  if (calidad >= render.vista.tope || calidad >= render.vista.dpr) return false;
+  if (render.vista.dpr === Math.min(devicePixelRatio || 1, calidad)) return false;
   render.vista.tope = calidad; render.medir(prepara); return true;
+}
+// Se empieza con la nitidez de un móvil flojo y se sube si sobra: se baja tapado por las cartas y solo se sube
+// entre viajes. Un tope del navegador a 30 (bajo consumo, iframes) no cuenta como ir lento.
+const NIVELES = [1, 1.25, 1.5, 2], tramos = [];
+let trabajo = 0;
+function juzga(intervalo, ms) {
+  tramos.push(intervalo); trabajo += ms;
+  if (tramos.length < 90) return;
+  tramos.sort((a, b) => a - b);
+  const periodo = tramos[9], lentos = tramos.filter((x) => x > periodo * 1.6).length / 90, media = trabajo / 90, i = NIVELES.indexOf(calidad);
+  if ((lentos > 0.2 || media > 12 || periodo > 40) && i > 0) calidad = NIVELES[i - 1];
+  else if (lentos < 0.03 && media < 5 && i < NIVELES.length - 1) calidad = NIVELES[i + 1];
+  tramos.length = 0; trabajo = 0;
+  try { almacen.setItem('tt-nitidez', calidad); } catch { /* sin almacén */ }
+}
+// lectura para mandar en una captura (Ajustes > Ver FPS)
+const motor = /Chrom|Edg/.test(navigator.userAgent) ? 'Chromium' : /AppleWebKit/.test(navigator.userAgent) ? 'WebKit' + (/iPhone|iPad/.test(navigator.userAgent) ? ' iOS' : '') : 'otro';
+const lectura = el('div', { style: 'position:fixed;left:4px;right:4px;bottom:calc(2px + var(--sa));z-index:20;font:700 11px/1.4 monospace;color:#fff;background:#000c;padding:2px 6px;border-radius:6px;pointer-events:none;text-align:center' });
+let vistos = 0, peor = 0, desde = 0, obra = 0;
+function mideFps(ms, intervalo, coste) {
+  if (!perfil.ajustes.fps) { lectura.remove(); return; }
+  if (!lectura.isConnected) document.body.append(lectura);
+  vistos++; peor = Math.max(peor, intervalo); obra += coste;
+  if (ms - desde < 500) return;
+  lectura.textContent = `${Math.round((vistos * 1000) / (ms - desde))} fps · peor ${Math.round(peor)} ms · js ${(obra / vistos).toFixed(1)} ms · dpr ${render.vista.dpr}/${devicePixelRatio} · ${cv.width}x${cv.height} · ${motor}`;
+  vistos = 0; peor = 0; obra = 0; desde = ms;
 }
 function cuadro(ms) {
   raf = requestAnimationFrame(cuadro);
-  const dt = antes ? Math.min(0.05, (ms - antes) / 1000) : PASO; antes = ms; resto += dt;
-  if (!V) { resto = 0; return; }
+  const t0 = performance.now(), intervalo = antes ? ms - antes : PASO * 1000;
+  // sin cámara lenta hasta 15 fps: cada fotograma da los pasos que le tocan y dibuja el punto intermedio
+  const dt = Math.max(0, Math.min(0.1, intervalo / 1000)); antes = ms; resto += dt;
+  if (!V) { resto = 0; mideFps(ms, intervalo, 0); return; }
   if (pausado || V.fase === 'mutacion') { resto = 0; if (quietos++ > 1) return; } else quietos = 0;
-  let n = 0; while (resto >= PASO * 0.75 && n++ < 3) { if (!pausado) paso(); resto -= PASO; }
+  let n = 0; while (resto >= PASO - 1e-4 && n++ < 7) { if (!pausado) paso(); resto -= PASO; }
+  if (resto >= PASO) resto = 0;
   // bajar la resolución rehace los dibujos: se hace tapado por las cartas y a trocitos
-  if (V.fase === 'mutacion' && (aplicaCalidad(true) || render.templando)) quietos = 0;
+  if (V.fase === 'mutacion' && ((calidad < render.vista.dpr && aplicaCalidad(true)) || render.templando)) quietos = 0;
   if (V.fase === 'mutacion' && render.templando) bloquea(120);   // las cartas esperan a que esté todo redibujado
   render.particulas.franja = hud.franja;
-  render.dibuja(dedo);
+  render.dibuja(dedo, pausado || V.fase === 'mutacion' ? 1 : Math.max(0, resto / PASO));
   hud.actualiza(V);
-  if (V.fase !== 'juego') { sumaDt = marcos = 0; return; }
+  const coste = performance.now() - t0;
+  mideFps(ms, intervalo, coste);
+  if (V.fase !== 'juego') return;
   if ((chequeo += dt) > 4) { chequeo = 0; perfil.enCurso = V.resumen(); guardado.guarda(perfil); }
-  sumaDt += dt;
-  if (++marcos >= 45) { const d = Math.min(render.vista.dpr, calidad); if (sumaDt / marcos > 0.022 && d > 0.8) calidad = d > 1 ? 1 : 0.8; sumaDt = marcos = 0; }
+  if (!pausado) juzga(intervalo, coste);
 }
 
 function alOcultar() {
@@ -253,6 +296,7 @@ window.addEventListener('pagehide', () => { if (V && V.fase !== 'fin' && V.fase 
 let medida = '';
 addEventListener('scroll', () => { caja = null; }, true); addEventListener('resize', () => { caja = null; });
 new ResizeObserver(() => { caja = null; const m = cv.clientWidth + 'x' + cv.clientHeight; if (m === medida) return; const giro = medida && (cv.clientWidth > cv.clientHeight) !== (+medida.split('x')[0] > +medida.split('x')[1]); medida = m; render.medir(); if (giro) pausa(); }).observe(cv);
+{ let n = 0; try { n = +almacen.getItem('tt-nitidez'); } catch { /* sin almacén */ } if ([1, 1.25, 1.5, 2].includes(n)) calidad = render.vista.tope = n; }
 render.medir(); medida = cv.clientWidth + 'x' + cv.clientHeight;
 document.fonts?.load(`30px 'Dela Gothic One'`).then(() => render.particulas.olvidaFuentes(), () => {});
 vistePiel(); aplicaAjustes();

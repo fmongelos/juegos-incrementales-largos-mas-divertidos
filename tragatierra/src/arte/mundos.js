@@ -148,7 +148,8 @@ function granoPintura() {
 function textura(id, e, C, dura) {
   const k = `${id}|${e}|${C}|${dura}|${escala()}`;
   let t = texturas.get(k); if (t) return t;
-  const M = MUNDOS[id], P = Math.round(C * 8), es = escala(), c = lienzo(P * es, P * es), q = c.getContext('2d');
+  // 8 casillas justas y un número entero de píxeles: redondear P dejaba una fila a medio pintar, una raya en cada repetición
+  const M = MUNDOS[id], P = C * 8, es = escala(), c = lienzo(Math.round(P * es), Math.round(P * es)), q = c.getContext('2d');
   q.scale(es, es); q.lineJoin = q.lineCap = 'round';
   const col = M.estratos[e];
   const rnd = semilla(M.n * 100 + e * 7 + (dura ? 3 : 0));

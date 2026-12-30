@@ -1,5 +1,6 @@
 // Marcador del viaje en DOM (solo se toca lo que cambia) y botón de habilidad al alcance del pulgar.
 import { el, pic, ic, chip } from './componentes.js';
+import { AVANCE } from '../motor/viaje.js';
 import { fmt } from '../meta/numeros.js';
 import { iconoMutacion } from './mutacion.js';
 import { retrato } from '../arte/personajes.js';
@@ -17,7 +18,7 @@ export function creaHud(raiz, app) {
   const fijadas = el('div', { class: 'fijadas' }), build = el('div', { style: 'position:absolute;left:8px;bottom:14px;display:flex;flex-wrap:wrap;gap:3px;max-width:55%;pointer-events:none' });
   const tramos = el('div', { style: 'position:absolute;inset:0;display:flex;flex-direction:column;border-radius:6px;overflow:hidden' });
   const marcaYo = el('span'), yo = el('div', { class: 'yo' }, marcaYo), record = el('div', { class: 'record' });
-  const fin = el('div', { style: 'position:absolute;left:-10px;bottom:-30px' });
+  const fin = el('div', { style: 'position:absolute;left:-25px;bottom:-45px' });
   const cinta = el('div', { class: 'cinta' }, tramos, record, yo, fin);
   const aviso = el('div', { class: 'aviso-hud', hidden: true }, '¡Poca energía!');
   const jefe = el('div', { class: 'jefe', hidden: true });
@@ -45,14 +46,14 @@ export function creaHud(raiz, app) {
     bolsa.replaceChildren(nGemas, nMineral);
     const fondo = V.g.fondo, est = V.mundo.estratos;
     tramos.replaceChildren(...est.map((e, i) => el('i', { style: `flex:${(est[i + 1]?.d ?? fondo) - e.d};background:${e.tierra[0]};border-bottom:2px solid var(--tinta)` })));
-    fin.replaceChildren(pic(30, 30, (g, w, h, t) => corazon(g, w / 2, h / 2, w, t, { mundo: V.mundo.id, despierto: true })));
+    fin.replaceChildren(pic(60, 60, (g, w, h, t) => corazon(g, w / 2, h / 2, 28, t, { mundo: V.mundo.id, despierto: true })));
     const r = app.perfil.mundos[V.mundo.id]?.record || 0;
     record.hidden = !r || r >= fondo; record.style.top = (r / fondo) * 100 + '%';
     const p = V.cfg.personaje;
     cara.replaceChildren(pic(66, 66, (g, w) => retrato(g, w / 2, w / 2 + 2, w * 0.9, 1, { id: p.id, sombra: false })));
     nombre.textContent = p.habilidad?.nombre || '';
     habilidad = p.habilidad; carga = 0; globo.hidden = true; explicada = !!app.perfil.ajustes.habilidadVista;
-    const vistas = app.perfil.fijadas.map((id) => V.misiones.find((m) => m.def.id === id)).filter(Boolean).slice(0, 3);
+    const vistas = app.perfil.fijadas.map((id) => V.misiones.find((m) => m.def.id === id)).filter(Boolean).slice(0, 1);   // una sola: lo demás distrae
     fijadas.replaceChildren(...vistas.map((m) => { const b = el('span'); const n = el('div', { class: 'fija', title: m.def.nombre }, ic(iconoMision(m.def), 26, m.def.nombre), b); n.m = m; n.b = b; return n; }));
     const l = V.fase === 'listo';
     tutorial.hidden = !l;
@@ -90,7 +91,7 @@ export function creaHud(raiz, app) {
       if (ahora - ultimo < 50 && V.fase === 'juego') return;   // el DOM a 20 Hz basta
       ultimo = ahora;
       const J = V.J, fondo = V.g.fondo;
-      const seg = J.e / ((V.mundo.estratos[J.estrato].gasto || 1) * (V.st.gastoMult || 1));   // la energía se gasta más deprisa en lo hondo: se enseñan segundos reales
+      const seg = J.e / ((V.mundo.estratos[J.estrato].gasto || 1) * (V.st.gastoMult || 1) * AVANCE);   // la energía se gasta más deprisa en lo hondo: se enseñan segundos reales
       const poca = seg < 6 && V.fase === 'juego';
       if (poca && !prev.poca) app.suena('poca');
       pon('e', Math.round(Math.max(0, Math.min(1, J.e / J.emax)) * 200), (v) => { relleno.style.transform = `scaleX(${v / 200})`; });
@@ -113,7 +114,7 @@ export function creaHud(raiz, app) {
       pon('listo', V.fase === 'listo', (v) => { if (!v) tutorial.style.display = 'none'; });
       for (const n of fijadas.children) {
         const m = n.m, i = m.def.estrellas.findIndex((s, k) => !m.hechas[k] && !V.estrellas.some((x) => x[0] === m.def.id && x[1] === k));
-        let texto = '✓';
+        let texto = '¡Misión cumplida!';
         if (i >= 0) { const s = m.def.estrellas[i]; texto = `${Math.min(s.meta, Math.floor((V.cuenta[s.cuenta] || 0) + (s.total ? m.total[s.cuenta] || 0 : 0)))}/${s.meta}`; }
         if (n.b.textContent !== texto) { n.b.textContent = texto; n.classList.toggle('hecha', i < 0); }
       }

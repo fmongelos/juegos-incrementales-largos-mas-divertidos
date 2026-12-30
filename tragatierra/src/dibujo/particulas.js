@@ -83,7 +83,7 @@ export function creaParticulas() {
       for (const [color, l] of porColor) {
         if (!l.length) continue;
         g.fillStyle = color; g.beginPath();
-        for (const p of l) { const s = p.s * C * Math.min(1, p.v * 4); g.rect(X(p.x) - s / 2, Y(p.y) - s / 2, s, s); }
+        for (const p of l) { const s = p.s * C * Math.min(1, p.v * 4); const x = X(p.x), y = Y(p.y), q = s * 0.56; g.moveTo(x + q, y); g.arc(x, y, q, 0, TAU); }
         g.fill();
       }
       for (let i = 0; i < F.length; i++) {

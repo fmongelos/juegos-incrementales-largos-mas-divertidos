@@ -34,3 +34,4 @@ Dejar aquí qué se hizo, qué se midió, qué falla y qué sigue. Resumen breve
 - Llegan 15 ilustraciones: A5-A7, B1, B3-B5, C1-C4, D1-D4. Faltan B2 (La Fragua), E1 y E2 (aliados) y E3 (tenderos).
 - Decisión: Mordi conserva el diseño de portada, icono y D4 (coinciden entre sí); el de C3 (con bombillas y brazos) no se usa para jugar. Los otros siete salen de C3 y C4; los guardianes, de C1 y C2.
 - Llegan B2, E1, E2 y E3: lista de Gemini completa. Decisión: Miga (mini tragatierra) sigue el diseño de las crías de D4, no el de E1, para que se parezca a Mordi.
+- 0.5 en el enlace: movimiento interpolado, sin juntas ni línea guía, dedo sin desfase, avance +25 %, Ver FPS y todo el arte de Gemini. Sin las pantallas simplificadas ni la economía repartida (en curso).

@@ -83,3 +83,10 @@ WebP de 720x1280 (9-12 KB), ya en `img/lista.json`, con el mismo encuadre que la
 | `calma_tablon` | Misiones |
 
 Uso: CSS `url(../../img/calma_tablon.webp) center/cover` (sin más degradado encima) o `dibujaImagen(g,'calma_plaza',…)`. Los puestos de la Plaza y la ruleta no van pintados en el fondo.
+
+## Sistemas: colección repartida (diseño v3.0)
+- **Polvo estelar: `p.estelar`** (entero). Contenido lo gasta en la Constelación. No usar `polvo`: es el mineral de la Luna.
+- Con la colección templada, `abrirCofre` devuelve por pieza `accion` y `premio` = `{tipo:'estelar'|'mineral'|'aspecto', cantidad?, id?, nombre?}`; el cofre trae además `estelar`. El mineral queda en `p.ruleta.mineral` para `ruleta.elegirMineral`. Pantallas debe enseñarlo.
+- `botin.mejorPara(p, hueco)` → `{id, nombre, porque (≤5 palabras), puesta}` o null. `botin.recomendado(p)` → `{puesto, accion:'abrir'|'equipar'|'fundir'|'girar'|'fabricar'|'subir'|'comprar', id, texto}` o null.
+- Ritmo: ~1 pieza nueva cada 3 viajes; sin ella en 5, el siguiente cofre la trae. Primer cofre (viaje 2 como tarde): `madriguero-dientes` (boca más ancha), para enseñar a equipar. Encargos: viajes 5, 9, 13…
+- Fabricar pide 2 piezas del conjunto; la 4.ª no se fabrica. Granjero y Despensa son ahora de las Grutas.
