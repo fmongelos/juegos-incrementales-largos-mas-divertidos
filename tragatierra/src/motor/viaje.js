@@ -498,7 +498,8 @@ export function creaViaje(cfg) {
     const gd = mundo.guardian;
     if (gd && !V.guardianCaido && !V.guardian && J.y > g.fondo - gd.filas - 2) {
       V.guardian = ctx.crea('guardian', COLS / 2, g.fondo - gd.filas / 2 - 4);
-      ctx.energia((gd.energia || 8) * (1 - 0.3 * verde) * (mundo.estratos[g.estratoDe(J.y)].gasto || 1));     // en segundos bus.emite('guardian_llega', pide, llevas); texto(COLS / 2, J.y + 3, gd.nombre, '#ff9ab8', 34);
+      ctx.energia((gd.energia || 8) * (1 - 0.3 * verde) * (mundo.estratos[g.estratoDe(J.y)].gasto || 1));     // en segundos
+      bus.emite('guardian_llega', pide, llevas); texto(COLS / 2, J.y + 3, gd.nombre, '#ff9ab8', 34);
       if (verde) texto(COLS / 2, J.y + 4.5, 'Fuerza recomendada ' + pide + ' · tienes ' + llevas, '#ffd0ea', 19);
     }
     // presas doradas: una o dos por viaje, sueltan mineral al cazarlas

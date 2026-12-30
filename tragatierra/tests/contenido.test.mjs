@@ -49,3 +49,18 @@ test('el jornal de mineral no se paga a quien no juega', () => {
   const r = juega(configViaje(p, datos, { semilla: 3 }), 'bueno');
   assert.ok(r.mineral > r.jornal, 'el mineral se gana jugando');
 });
+
+test('al llegar al guardián salta guardian_llega en cada mundo', () => {
+  for (const m of datos.MUNDOS) {
+    const V = creaViaje(configViaje(nuevoPerfil(), datos, { mundo: m.id, semilla: 1 }));
+    const avisos = [];
+    V.bus.on('guardian_llega', (pide, llevas) => avisos.push([pide, llevas]));
+    V.apunta(7, 6); V.paso(1 / 60);
+    V.g.asegurar(V.g.fondo);
+    V.J.y = V.J.max = V.g.fondo - V.mundo.guardian.filas - 1;
+    V.apunta(7, V.J.y + 3);
+    for (let i = 0; i < 5; i++) V.paso(1 / 60);
+    assert.deepEqual(avisos, [[V.mundo.recomienda, 0]], m.id);
+    assert.ok(V.guardian, m.id);
+  }
+});
