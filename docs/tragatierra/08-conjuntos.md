@@ -368,7 +368,7 @@ Al salir del viaje, cada repetida pide un toque: **fundir** (la pieza que ya se 
 
 ### Resultados de la simulación
 
-`node tragatierra/tools/simular-conjuntos.mjs` (semilla 7, 1000 jugadores; lee las tablas de este documento). La historia son unos 500 viajes (15-20 h).
+`node tragatierra/tools/simular-conjuntos.mjs` (semilla 7, 1000 jugadores, 200 por perfil; lee las tablas de este documento). La historia son unos 500 viajes (15-20 h).
 
 
 #### Catálogo de 60 (juego completo)
@@ -461,14 +461,14 @@ Reparto real de rarezas: común 40.6 %, raro 29.0 %, épico 17.7 %, legendario 7
 
 | Perfil | Colección: viajes | horas | P90 | Conjuntos al 500 | Niveles al 500 | Giros al 500 | Bolsas de gemas o mineral | Cosméticos | Todo al máximo: viajes |
 |---|---|---|---|---|---|---|---|---|---|
-| Mezcla (referencia) | 923 | 30 | 1059 | 50 | 189 | 5 | 4 | 0 | 6086 |
-| Funde todo | 1033 | 34 | 1187 | 49 | 253 | 1 | 1 | 0 | 5075 |
-| Todo a chatarra | 850 | 28 | 975 | 50 | 113 | 22 | 16 | 1 | 9694 |
-| Fabricar primero | 746 | 25 | 850 | 53 | 0 | 0 | 0 | 0 | 6785 |
-| Todo a la ruleta | 894 | 29 | 1011 | 49 | 0 | 56 | 39 | 2 | no sube con chatarra |
+| Mezcla (referencia) | 925 | 30 | 1050 | 50 | 188 | 5 | 4 | 0 | 6125 |
+| Funde todo | 1035 | 34 | 1200 | 49 | 253 | 1 | 1 | 0 | 5119 |
+| Todo a chatarra | 869 | 29 | 975 | 50 | 113 | 22 | 16 | 1 | 9700 |
+| Fabricar primero | 732 | 24 | 850 | 53 | 0 | 0 | 0 | 0 | 6775 |
+| Todo a la ruleta | 893 | 29 | 1025 | 49 | 0 | 56 | 39 | 2 | no sube con chatarra |
 
 Perfiles superados en todo por otro: ninguno.
-Colección: el perfil más lento tarda ×1.38 que el más rápido.
+Colección: el perfil más lento tarda ×1.41 que el más rápido.
 
 #### Mejora permanente con todo completo
 
@@ -509,8 +509,8 @@ Tipos usados: 30. Ninguno sube el valor por celda ni añade explosiones.
 
 
 **Lectura:**
-- **Repetidas en la primera mitad:** por debajo del 40 % (meta: menos del 60 %). En toda la colección siguen siendo ≈80 %: la segunda mitad vive de fundir y de la chatarra.
-- **Tiempo de colección:** casi igual que antes (923 → ≈915 viajes, ≈30 h): lo marcan los míticos y la protección contra sequía, no las repetidas.
+- **Repetidas en la primera mitad:** ≈40 % (meta: menos del 60 %). En toda la colección siguen siendo ≈80 %: la segunda mitad vive de fundir y de la chatarra.
+- **Tiempo de colección:** no cambia (923 viajes antes y ahora, ≈30 h; con los 126, 1389 → 1450): lo marcan los míticos y la protección contra sequía, no las repetidas.
 - **Cuatro maneras:** fabricar primero completa antes (≈24 h) sin subir nada; fundir sube más niveles y tarda más (≈34 h); la ruleta da más premios y ningún nivel; todo a chatarra queda en medio. Ninguna gana en todo.
 - **Flojo:** llevar todas las piezas al máximo pide más de 5000 viajes (≈170 h); es contenido de fondo, no una meta. En la primera entrega se puede pasar ≈40 viajes sin pieza nueva esperando al guardián.
 - Son hipótesis (frecuencia de cofres, ritmo de mundos, cómo decide cada perfil): hay que volver a medir con el motor real (v1.7, punto 3). Las misiones se simulan garantizadas en una ventana.
