@@ -75,3 +75,14 @@ Presión 10, viaje **Sin Fondo** (infinito, con récord) y **Planeta Mezclado** 
 2. **Primera entrega jugable:** Mundos 1-3, 4 personajes, 6 aliados, mutaciones, misiones, Madriguera. Debe durar unas 4-5 h. **El usuario la juega y opina antes de seguir.**
 3. **Segunda entrega:** Mundos 4-8, resto de personajes y aliados, final.
 4. En cada entrega: bots de economía, jugadores simulados, arte, errores.
+
+## Ajustes v1.1 tras la investigación (`01-investigacion.md`)
+1. **Techo de ingresos:** en el prototipo el valor se multiplicaba hasta x67. Ahora todas las mejoras permanentes juntas suben los ingresos **por celda** como mucho x8 dentro de un mundo; el resto del crecimiento viene de llegar más hondo y jugar mejor.
+2. **Los precios no alargan el juego:** si falta duración se añade contenido (reglas, rutas, misiones), nunca coste.
+3. **Cada personaje tiene una desventaja clara** además de su habilidad, para que cambiar de personaje sea una decisión.
+4. **Misiones con 3 estrellas**, cada una con una condición distinta; se puede volver por las que falten. Los mundos se abren con hitos de juego (corazón y estrellas), no con dinero.
+5. **Atajos** permanentes entre estratos: se construyen una vez y ahorran camino, pero lo saltado paga menos, para que no sean siempre lo mejor.
+6. **Sellos de peligro voluntarios:** antes de viajar se pueden activar 1-3 retos por más premio. Son la base de Presión.
+7. **El museo abre cosas de verdad:** completar un conjunto da una mutación, un talento o una entrada secreta.
+8. **Los aliados ayudan, no juegan solos:** aportan como máximo un 35 % de lo comido, medido con bots. Con el dedo quieto, el viaje rinde muy poco.
+9. **Fusiones secretas** de mutaciones: se insinúan en el museo y se descubren probando.
