@@ -64,32 +64,46 @@ function envuelve(P, x, y, r, fn) {
 // Las texturas son de bajo contraste a propósito: lo que brilla, amenaza o se recoge va encima.
 const DIBUJA_TEX = {
   huerto(q, P, c, lin, C, rnd, e) {
-    for (let i = 0; i < 26; i++) { const x = rnd() * P, y = rnd() * P, r = C * (0.25 + rnd() * 0.45), a = rnd() * 3; envuelve(P, x, y, r * 1.4, (X, Y) => { disco(q, X + 1.5, Y + 2, r, alfa(c[1], 0.38)); disco(q, X, Y, r * 0.86, alfa(mezcla(c[0], c[2], 0.3), a > 1.5 ? 0.5 : 0.22)); }); }
+    for (let i = 0; i < 24; i++) { // terrones: sombra, cuerpo, cara con luz arriba a la izquierda y filo ciruela abajo
+      const x = rnd() * P, y = rnd() * P, r = C * (0.28 + rnd() * 0.46), s0 = (rnd() * 1e4) | 0, claro = rnd() < 0.5;
+      envuelve(P, x, y, r * 1.5, (X, Y) => {
+        const forma = (k, dx, dy) => { const h = semilla(s0), p = []; for (let a = 0; a < 7; a++) { const t = (a / 7) * TAU, v = r * k * (0.82 + h() * 0.36); p.push(X + dx + Math.cos(t) * v, Y + dy + Math.sin(t) * v * 0.82); } return pBlando(p); };
+        q.fillStyle = alfa(mezcla(c[1], '#3a0c2c', 0.45), 0.42); q.fill(forma(1.04, r * 0.12, r * 0.18));
+        q.fillStyle = mezcla(c[0], claro ? c[2] : c[1], 0.28); q.fill(forma(0.96, 0, 0));
+        q.fillStyle = alfa(c[2], claro ? 0.55 : 0.3); q.fill(forma(0.52, -r * 0.2, -r * 0.24));
+      });
+    }
     if (e === 1) for (let i = 0; i < 6; i++) { const x = rnd() * P, y = rnd() * P; envuelve(P, x, y, C, (X, Y) => linea(q, [X - C * 0.6, Y, X, Y + C * 0.12, X + C * 0.7, Y - C * 0.05], alfa(c[1], 0.8), C * 0.14)); }
-    for (let i = 0; i < 4; i++) { const x = rnd() * P, y = rnd() * P, d = rnd() < 0.5 ? -1 : 1; envuelve(P, x, y, C * 2, (X, Y) => {
-      q.strokeStyle = alfa('#f0c890', e === 2 ? 0.45 : 0.25); q.lineWidth = C * 0.09; q.beginPath(); q.moveTo(X - C, Y - C * 0.6 * d); q.bezierCurveTo(X - C * 0.2, Y + C * 0.5, X + C * 0.2, Y - C * 0.5, X + C * 1.1, Y + C * 0.3 * d); q.stroke();
-      q.lineWidth = C * 0.05; q.beginPath(); q.moveTo(X, Y); q.quadraticCurveTo(X + C * 0.3, Y + C * 0.6 * d, X + C * 0.6, Y + C * 0.7 * d); q.stroke(); }); }
+    for (let i = 0; i < 3; i++) { const x = rnd() * P, y = rnd() * P, d = rnd() < 0.5 ? -1 : 1; envuelve(P, x, y, C * 2, (X, Y) => { // raíces con volumen
+      const raiz = () => { q.beginPath(); q.moveTo(X - C, Y - C * 0.6 * d); q.bezierCurveTo(X - C * 0.2, Y + C * 0.5, X + C * 0.2, Y - C * 0.5, X + C * 1.1, Y + C * 0.3 * d); q.moveTo(X, Y); q.quadraticCurveTo(X + C * 0.3, Y + C * 0.6 * d, X + C * 0.6, Y + C * 0.7 * d); };
+      q.strokeStyle = alfa('#3a0c2c', 0.35); q.lineWidth = C * 0.16; raiz(); q.stroke(); q.strokeStyle = alfa('#e8b47c', e === 2 ? 0.6 : 0.42); q.lineWidth = C * 0.08; raiz(); q.stroke(); }); }
+    for (let i = 0; i < 9; i++) { const x = rnd() * P, y = rnd() * P, r = C * (0.07 + rnd() * 0.08); envuelve(P, x, y, r * 2, (X, Y) => { disco(q, X + 1, Y + 1.5, r * 1.15, alfa('#3a0c2c', 0.45)); disco(q, X, Y, r, mezcla(c[2], '#cbb0a0', 0.35)); disco(q, X - r * 0.3, Y - r * 0.35, r * 0.45, alfa('#ffe8cc', 0.55)); }); }
     motas(q, 0, 0, P, P, 90, alfa(c[1], 0.7), 0.6, 1.6, rnd); motas(q, 0, 0, P, P, 50, alfa(c[2], 0.8), 0.5, 1.3, rnd);
   },
   cristal(q, P, c, lin, C, rnd, e) {
     const N = 4, L = P / N, m = (v) => ((v % N) + N) % N, pt = (i, j) => [i * L + (hash(m(i), m(j), e + 3) - 0.5) * L * 0.8, j * L + (hash(m(j), m(i), e + 9) - 0.5) * L * 0.8];
+    const cara = (a, b, d, k) => { const t = pPoli([...a, ...b, ...d]), gr = q.createLinearGradient(Math.min(a[0], d[0]), Math.min(a[1], b[1]), Math.max(b[0], d[0]), Math.max(b[1], d[1]));
+      gr.addColorStop(0, alfa(c[2], 0.14 + k * 0.28)); gr.addColorStop(0.55, alfa(c[2], k * 0.1)); gr.addColorStop(1, alfa(mezcla(c[1], '#2a0840', 0.4), 0.2 + (1 - k) * 0.3)); q.fillStyle = gr; q.fill(t); q.strokeStyle = alfa('#1a0830', 0.2); q.lineWidth = 1.3; q.stroke(t); };
     for (let i = -1; i <= N; i++) for (let j = -1; j <= N; j++) {
       const a = pt(i, j), b = pt(i + 1, j), d = pt(i, j + 1), f = pt(i + 1, j + 1), h = hash(m(i), m(j), 5);
-      q.fillStyle = alfa(c[2], 0.05 + h * 0.18); q.fill(pPoli([...a, ...b, ...d]));
-      q.fillStyle = alfa(c[1], 0.12 + (1 - h) * 0.3); q.fill(pPoli([...b, ...f, ...d]));
-      q.strokeStyle = alfa(c[2], 0.25); q.lineWidth = 1; q.stroke(pPoli([...a, ...b, ...d]));
+      cara(a, b, d, h); cara(b, f, d, 1 - h);
+      if (h > 0.55) linea(q, [a[0] + 2, a[1] + 2, b[0] - 2, b[1] + 2], alfa(mezcla(c[2], '#ffffff', 0.5), 0.38), 1);
     }
+    for (let i = 0; i < 5; i++) { const x = rnd() * P, y = rnd() * P, r = C * (0.18 + rnd() * 0.16), a = rnd() - 0.5; envuelve(P, x, y, r * 2, (X, Y) => { q.save(); q.translate(X, Y); q.rotate(a); const t = pPoli([0, -r * 1.5, r * 0.6, -r * 0.4, r * 0.4, r, -r * 0.4, r, -r * 0.6, -r * 0.4]); q.fillStyle = alfa(c[4], 0.3); q.fill(t); q.fillStyle = alfa('#ffffff', 0.18); q.fill(pPoli([0, -r * 1.5, 0, r, -r * 0.4, r, -r * 0.6, -r * 0.4])); q.strokeStyle = alfa('#1a0830', 0.45); q.lineWidth = 1.4; q.stroke(t); q.restore(); }); }
     motas(q, 0, 0, P, P, 50, alfa(c[2], 0.6), 0.5, 1.2, rnd);
   },
   panal(q, P, c, lin, C, rnd, e) {
     const nx = 5, ny = 6, w = P / nx, h = P / ny, R = w / Math.sqrt(3);
     for (let j = -1; j <= ny; j++) for (let i = -1; i <= nx; i++) {
-      const x = i * w + (j & 1 ? w / 2 : 0), y = j * h, k = hash(((i % nx) + nx) % nx, ((j % ny) + ny) % ny, e + 1);
+      const x = i * w + (j & 1 ? w / 2 : 0), y = j * h, k = hash(((i % nx) + nx) % nx, ((j % ny) + ny) % ny, e + 1), llena = k < 0.18;
       const p = []; for (let a = 0; a < 6; a++) { const t = (a / 6) * TAU + Math.PI / 6; p.push(x + Math.cos(t) * R * 0.84, y + Math.sin(t) * R * 0.84); }
-      const hex = pPoli(p);
-      q.fillStyle = alfa(k < 0.16 ? c[2] : c[1], k < 0.16 ? 0.45 : 0.38); q.fill(hex);
-      q.save(); q.clip(hex); q.translate(2, 3); q.strokeStyle = alfa(lin, 0.3); q.lineWidth = 4; q.stroke(hex); q.restore();
-      q.strokeStyle = alfa(c[2], 0.55); q.lineWidth = C * 0.08; q.stroke(hex);
+      const hex = pPoli(p), gr = q.createRadialGradient(x + R * (llena ? -0.25 : 0.22), y + R * (llena ? -0.3 : 0.26), R * 0.1, x, y, R * 0.95);
+      gr.addColorStop(0, llena ? alfa(mezcla(c[2], '#ffe070', 0.5), 0.75) : alfa(mezcla(c[1], '#3a0c10', 0.4), 0.55)); gr.addColorStop(1, llena ? alfa(c[2], 0.25) : alfa(c[1], 0.16));
+      q.fillStyle = gr; q.fill(hex);
+      q.strokeStyle = alfa('#3a0c1c', 0.35); q.lineWidth = C * 0.15; q.stroke(hex); // pared de cera: línea ciruela y canto con luz
+      q.strokeStyle = alfa(c[2], 0.75); q.lineWidth = C * 0.07; q.stroke(hex);
+      linea(q, [p[4], p[5], p[6], p[7], p[8], p[9]], alfa('#fff0b0', 0.32), C * 0.045);
+      if (llena) disco(q, x - R * 0.28, y - R * 0.3, R * 0.11, alfa('#fff6d0', 0.6));
     }
     motas(q, 0, 0, P, P, 40, alfa(c[2], 0.6), 0.6, 1.4, rnd);
   },
@@ -124,6 +138,13 @@ export function engrane(x, y, r, n, a = 0, p = new Path2D()) {
   for (let i = 0; i < n; i++) { const t = a + (i / n) * TAU, d = TAU / n; for (const [u, k] of [[0, 0.76], [0.14, 1], [0.42, 1], [0.56, 0.76]]) p[!i && !u ? 'moveTo' : 'lineTo'](x + Math.cos(t + u * d) * r * k, y + Math.sin(t + u * d) * r * k); }
   p.closePath(); return p;
 }
+let grano = null;
+function granoPintura() {
+  if (grano) return grano;
+  grano = lienzo(128, 128); const u = grano.getContext('2d'), d = u.createImageData(128, 128), r = semilla(5);
+  for (let i = 0; i < d.data.length; i += 4) { const v = r() - 0.5; d.data[i] = v > 0 ? 255 : 46; d.data[i + 1] = v > 0 ? 236 : 8; d.data[i + 2] = v > 0 ? 210 : 56; d.data[i + 3] = Math.abs(v) * 36; }
+  u.putImageData(d, 0, 0); return grano;
+}
 function textura(id, e, C, dura) {
   const k = `${id}|${e}|${C}|${dura}|${escala()}`;
   let t = texturas.get(k); if (t) return t;
@@ -132,26 +153,37 @@ function textura(id, e, C, dura) {
   const col = M.estratos[e];
   const rnd = semilla(M.n * 100 + e * 7 + (dura ? 3 : 0));
   if (dura) { // piedra: sillares angulosos y mates, grises, sin brillo en ningún mundo
-    q.fillStyle = '#45414f'; q.fillRect(0, 0, P, P);
+    q.fillStyle = '#3a2c48'; q.fillRect(0, 0, P, P);
     const n = 6, L = P / n;
-    for (let j = 0; j < n; j++) for (let i = -1; i <= n; i++) {
-      const m = ((i % n) + n) % n, h = hash(m, j, M.n), x = i * L + (j & 1 ? L / 2 : 0) + L / 2, y = j * L + L / 2, p = [];
-      for (let a = 0; a < 6; a++) { const t = (a / 6) * TAU + 0.5, r = L * (0.5 + hash(m * 9 + a, j, 3) * 0.14); p.push(x + Math.cos(t) * r, y + Math.sin(t) * r); }
-      const base = mezcla(h < 0.5 ? '#716d7c' : '#807b8a', col[0], 0.14);
-      q.fillStyle = base; q.fill(pPoli(p));
-      q.fillStyle = mezcla(base, '#1d0926', 0.28); q.fill(pPoli([p[0], p[1], p[2], p[3], p[4], p[5], x, y]));
-      q.strokeStyle = '#27212f'; q.lineWidth = 1.4; q.stroke(pPoli(p));
+    for (let j = -1; j <= n; j++) for (let i = -1; i <= n; i++) { // peñascos con facetas: cada cara según le da la luz
+      const m = ((i % n) + n) % n, k = ((j % n) + n) % n, h = hash(m, k, M.n), x = i * L + (j & 1 ? L / 2 : 0) + L / 2, y = j * L + L / 2, p = [];
+      for (let a = 0; a < 7; a++) { const t = (a / 7) * TAU + h * 3, r = L * (0.5 + hash(m * 9 + a, k, 3) * 0.16); p.push(x + Math.cos(t) * r, y + Math.sin(t) * r); }
+      const base = mezcla(h < 0.5 ? '#766a86' : '#85788f', col[0], 0.16), cx = x - L * 0.08, cy = y - L * 0.1;
+      for (let a = 0; a < 7; a++) {
+        const b = (a + 1) % 7, mx = (p[a * 2] + p[b * 2]) / 2 - x, my = (p[a * 2 + 1] + p[b * 2 + 1]) / 2 - y, luz_ = -(mx + my) / (Math.hypot(mx, my) * 1.41 || 1);
+        q.fillStyle = luz_ > 0 ? mezcla(base, '#f2e2ee', luz_ * 0.34) : mezcla(base, '#2a0e38', -luz_ * 0.42);
+        q.fill(pPoli([p[a * 2], p[a * 2 + 1], p[b * 2], p[b * 2 + 1], cx, cy]));
+      }
+      const cima = []; for (let a = 0; a < 7; a++) cima.push(cx + (p[a * 2] - cx) * 0.5, cy + (p[a * 2 + 1] - cy) * 0.5);
+      q.fillStyle = mezcla(base, '#f2e2ee', 0.08); q.fill(pPoli(cima));
+      q.strokeStyle = '#2b1236'; q.lineWidth = 2.2; q.stroke(pPoli(p));
     }
   } else { q.fillStyle = col[0]; q.fillRect(0, 0, P, P); DIBUJA_TEX[estiloDe(id)](q, P, col, col[3], C, rnd, e); }
+  for (let i = 0; i < 14; i++) { // manchas de pincel: luz y sombra amplias y suaves
+    const x = rnd() * P, y = rnd() * P, r = C * (1 + rnd() * 1.4), clara = i % 2 === 0;
+    envuelve(P, x, y, r, (X, Y) => { const gr = q.createRadialGradient(X, Y, 0, X, Y, r); gr.addColorStop(0, clara ? 'rgba(255,226,190,.11)' : 'rgba(50,8,60,.13)'); gr.addColorStop(1, clara ? 'rgba(255,226,190,0)' : 'rgba(50,8,60,0)'); q.fillStyle = gr; q.fillRect(X - r, Y - r, r * 2, r * 2); });
+  }
+  q.save(); q.setTransform(1, 0, 0, 1, 0, 0); q.fillStyle = q.createPattern(granoPintura(), 'repeat'); q.fillRect(0, 0, c.width, c.height); q.restore();
   t = { c, P };
   texturas.set(k, t);
   if (texturas.size > 14) texturas.delete(texturas.keys().next().value);
   return t;
 }
-/** Rellena un rectángulo (en px de mundo) con la textura repetida. */
+/** Rellena un rectángulo (en px de mundo) con la textura repetida: un solo relleno, sin juntas entre azulejos. */
 function embaldosa(g, t, x, y, w, h) {
-  const P = t.P;
-  for (let j = Math.floor(y / P); j * P < y + h; j++) for (let i = Math.floor(x / P); i * P < x + w; i++) g.drawImage(t.c, i * P, j * P, P, P);
+  const p = g.createPattern(t.c, 'repeat'), k = t.P / t.c.width;
+  p.setTransform(new DOMMatrix([k, 0, 0, k, 0, 0]));
+  g.fillStyle = p; g.fillRect(x, y, w, h);
 }
 
 // ---------- terreno de bordes blandos (marching squares sobre la rejilla dual) ----------
@@ -234,11 +266,13 @@ export function pintaTerreno(g, mundo, o) {
   if (dura) {
     const d = contorno(dura, x0 - 1, x0 + cols + 1, y0 - 2, y0 + filas + 1, C, true);
     g.strokeStyle = '#1c1624'; g.lineWidth = C * 0.24; g.stroke(d.borde);
-    g.save(); g.clip(d.area); embaldosa(g, textura(id, e0, C, true), X, Y - C, W, H + C * 2); g.restore();
+    g.save(); g.clip(d.area); embaldosa(g, textura(id, e0, C, true), X, Y - C, W, H + C * 2); g.strokeStyle = 'rgba(240,225,245,.38)'; g.lineWidth = C * 0.3; g.stroke(d.labio); g.restore();
   }
-  // relieve de los bordes: canto claro, borde en penumbra y techo oscuro
+  // relieve de los bordes: penumbra suave, canto claro con filo de luz y techo oscuro
+  g.strokeStyle = 'rgba(52,8,52,.2)'; g.lineWidth = C * 0.82; g.stroke(k.borde);
   g.strokeStyle = col[2]; g.lineWidth = C * 0.3; g.stroke(k.borde);
-  g.strokeStyle = alfa(col[3], 0.4); g.lineWidth = C * 0.56; g.lineCap = 'butt'; g.stroke(k.techo); g.lineCap = 'round';
+  g.strokeStyle = 'rgba(255,238,205,.4)'; g.lineWidth = C * 0.09; g.stroke(k.borde);
+  g.strokeStyle = alfa(col[3], 0.4); g.lineWidth = C * 0.56; g.stroke(k.techo);
   g.restore();
   // labio superior
   g.save(); g.translate(0, C * 0.07);
@@ -250,7 +284,7 @@ export function pintaTerreno(g, mundo, o) {
 }
 /** Briznas, piedrecillas, gotas... que asoman en suelos y techos. Sin picos: los picos son peligro. */
 function adornos(g, M, solido, estr, x0, y0, cols, filas, C) {
-  for (let r = y0; r < y0 + filas; r++) for (let c = x0; c < x0 + cols; c++) {
+  for (let r = Math.max(0, y0 - 1); r <= y0 + filas; r++) for (let c = x0 - 1; c <= x0 + cols; c++) {
     if (!solido(c, r)) continue;
     const h = hash(c, r, 31), col = M.estratos[estr(r)];
     const x = (c + 0.25 + hash(c, r, 32) * 0.5) * C;
@@ -419,7 +453,7 @@ function bloquePiedra(q, r, base, n, rnd) {
   const p = [];
   for (let i = 0; i < n; i++) { const t = (i / n) * TAU - 2.5, k = 0.9 + rnd() * 0.22; p.push(Math.cos(t) * r * k, Math.sin(t) * r * k); }
   const f = pPoli(p);
-  q.lineJoin = 'miter'; q.strokeStyle = '#17121e'; q.lineWidth = Math.max(2.5, r * 0.3); q.stroke(f);
+  q.lineJoin = 'round'; q.strokeStyle = '#2b1236'; q.lineWidth = Math.max(2.5, r * 0.3); q.stroke(f);
   q.fillStyle = base; q.fill(f);
   for (let i = 0; i < n; i++) { const j = (i + 1) % n, a = Math.atan2(p[2 * i + 1] + p[2 * j + 1], p[2 * i] + p[2 * j]), l = -Math.cos(a - Math.PI * 1.25); // cara según la luz
     q.fillStyle = l < 0 ? `rgba(255,255,255,${-l * 0.2})` : `rgba(20,8,34,${l * 0.42})`; q.fill(pPoli([0, 0, p[2 * i], p[2 * i + 1], p[2 * j], p[2 * j + 1]])); }
@@ -450,7 +484,7 @@ function cristalCol(q, C, col, forma) {
 }
 // Celdas fijas, pintadas una vez: (q, C, M)
 const FIJAS = {
-  roca(q, C, M) { bloquePiedra(q, C * 0.52, mezcla('#8b8794', M.estratos[0][0], 0.1), 7, semilla(M.n)); linea(q, [-C * 0.08, -C * 0.34, C * 0.08, -C * 0.08, -C * 0.04, C * 0.1, C * 0.06, C * 0.3], 'rgba(20,8,34,.6)', 1.4); },
+  roca(q, C, M) { bloquePiedra(q, C * 0.52, mezcla('#85788f', M.estratos[0][0], 0.14), 7, semilla(M.n)); q.fillStyle = 'rgba(242,226,238,.16)'; q.fill(pElipse(-C * 0.1, -C * 0.13, C * 0.23, C * 0.17)); linea(q, [-C * 0.08, -C * 0.34, C * 0.08, -C * 0.08, -C * 0.04, C * 0.1, C * 0.06, C * 0.3], 'rgba(20,8,34,.6)', 1.4); },
   dura(q, C, M) { bloquePiedra(q, C * 0.53, mezcla('#6d6978', M.estratos[0][0], 0.16), 5, semilla(M.n + 9)); },
   muro(q, C) { bloquePiedra(q, C * 0.66, '#45414f', 4, semilla(2)); for (const a of [-1, 1]) for (const b of [-1, 1]) disco(q, a * C * 0.22, b * C * 0.22, C * 0.06, '#17121e'); },
   huevo(q, C, M) { const p = new Path2D(); p.moveTo(0, -C * 0.58); p.bezierCurveTo(C * 0.55, -C * 0.55, C * 0.55, C * 0.5, 0, C * 0.5); p.bezierCurveTo(-C * 0.55, C * 0.5, -C * 0.55, -C * 0.55, 0, -C * 0.58); halo(q, 0, 0, C, '#fff6c0', 0.9); pieza(q, p, { color: '#fff1d0', contorno: '#5a2a30', grosor: 1.8, d: C * 0.18, textura: (u) => { for (const [x, y, r] of [[-0.14, -0.18, 0.13], [0.18, 0.08, 0.15], [-0.1, 0.3, 0.09]]) disco(u, x * C, y * C, r * C, M.acento); } }); destello(q, -C * 0.17, -C * 0.26, C * 0.09); },

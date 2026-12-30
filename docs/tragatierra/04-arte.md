@@ -47,3 +47,5 @@ Recorte: 390x844 y 430x932 van entre barra y botón (se pierde ≤1,5 %). 320x56
 `pintados.js` los anima (respiración, parpadeo, boca, alas, llave, llama, anillos) y tiñe los trajes. Se cargan al usarse; sin atlas, dibujo por código. Coste CPU x4: 0,5–1,2 ms (Mordi girando: 1,6 la primera vez).
 
 `escenas.tarjetaGuardian(g,mundo,x,y,w,h,t,{nombre,caza})`: cartel de llegada.
+
+Láminas nuevas (fondo blanco): `python3 tragatierra/tools/traer.py c3|c4|e1|e2|e3|c1|c2 archivo.jpg --hoja /tmp/h.png`. Revisar en la hoja ojos (verde) y boca (amarillo); corregir con `--puntos`. Las figuras nuevas van enteras, sin alas ni llave sueltas.

@@ -85,7 +85,7 @@ function figura(g, img, id, d, s) {
     const P = d.partes;
     if (id === 'zumbo' && P.ala) { g.globalAlpha *= 0.55; en(g, P.ala[4] + P.ala[2] * 0.2, P.ala[5] + P.ala[3] * 0.9, (s.f % 2 ? -0.42 : 0.2), 1, 1, () => pieza(g, img, d, 'ala')); g.globalAlpha /= 0.55; }
     const ar = s.arrastre || 0;
-    if (id === 'nox') for (const [n, l] of [['alaI', 1], ['alaD', 0]]) { const a = P[n]; en(g, a[4] + a[2] * l, a[5] + a[3] * 0.45, (l ? 1 : -1) * ar * 0.3, 1 - abs(sen(fase)) * 0.2, 1, () => pieza(g, img, d, n)); }
+    if (id === 'nox') for (const [n, l] of [['alaI', 1], ['alaD', 0]]) { const a = P[n]; if (!a) continue; en(g, a[4] + a[2] * l, a[5] + a[3] * 0.45, (l ? 1 : -1) * ar * 0.3, 1 - abs(sen(fase)) * 0.2, 1, () => pieza(g, img, d, n)); }
     if (P.llave) { const a = P.llave; en(g, a[4] + a[2] / 2, a[5], 0, max(0.18, abs(cos(fase / 2))), 1, () => pieza(g, img, d, 'llave')); }
     if (s.paso) en(g, cx + cw / 2, cy + ch * 0.45, sen(fase) * 0.075, 1 + cos(fase * 2) * 0.02, 1 - cos(fase * 2) * 0.02, () => pieza(g, img, d, 'cuerpo')); // pataleo: contoneo entero, sin cortes
     else pieza(g, img, d, 'cuerpo');

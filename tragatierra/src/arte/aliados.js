@@ -1,5 +1,6 @@
 // Los 12 aliados, sus formas de nivel 5 y 10, y los huevos de cada mundo.
 import { trazo, TAU, TINTA, mezcla, alfa, pieza, destello, disco, linea, halo, sombraSuave, sprite, estampa, pCirculo, pElipse, pPoli, pBlando, estrella , acabadoPintado, escala } from './materiales.js';
+import { imagen, cabe } from './imagenes.js';
 import { ojo, personaje, volumen } from './personajes.js';
 
 const sen = Math.sin, cos = Math.cos, abs = Math.abs, NADA = {};
@@ -138,9 +139,9 @@ export function aliado(g, x, y, tam, t, o = NADA) {
   // fotogramas cacheados (8 por ciclo, 8 direcciones), con el acabado de las pinturas
   const k = Math.floor(t * 8) & 7, a = Math.round((o.ang ?? Math.PI / 2) / (TAU / 8)) & 7, L = Math.round(tam);
   const f = o.formas ? (Array.isArray(o.formas) ? o.formas : Object.values(o.formas)).map((v) => v?.id || v).join() : '';
-  const s = sprite(`al|${o.id}|${f}|${o.estado}|${L}|${a}|${k}|${o.sombra !== false}`, L * 2.2, L * 2.2, (q) => {
+  const s = sprite(`al|${imagen(`al_${o.id}`) ? 'p' : ''}${o.id}|${f}|${o.estado}|${L}|${a}|${k}|${o.sombra !== false}`, L * 2.2, L * 2.2, (q) => {
     pintaAliado(q, 0, 0, L, k * 0.157, { id: o.id, formas: o.formas, estado: o.estado, sombra: false, ang: a * (TAU / 8) });
-    acabadoPintado(q.canvas, Math.max(1.5, L * 0.022 * escala()));
+    if (!imagen(`al_${o.id}`)) acabadoPintado(q.canvas, Math.max(1.5, L * 0.022 * escala()));
     if (o.sombra !== false) { q.globalCompositeOperation = 'destination-over'; sombraSuave(q, 0, L * 0.45, L * 0.45, L * 0.14, 0.35); }
   });
   estampa(g, s, x, y + sen(t * 5) * tam * 0.04);
@@ -155,7 +156,9 @@ function pintaAliado(g, x, y, tam, t, o) {
   g.scale(tm / 100, tm / 100);
   for (const f of fs) DETRAS[f.acc]?.(g, t, f.color, mezcla(f.color, TINTA, 0.78));
   const lin = mezcla(col, TINTA, 0.8);
-  if (id === 'miga') personaje(g, 0, 6, 46, t, { id: 'mordi', ang: a, estado: e, sombra: false });
+  const foto = imagen(`al_${id}`); // lámina pintada (tools/traer.py e1/e2): mira a la izquierda
+  if (foto) { g.save(); if (cos(a) > 0.3) g.scale(-1, 1); const q = e === 'muerde' || e === 'furia' ? abs(sen(t * 12)) * 0.08 : sen(t * 4) * 0.03; g.translate(0, 46); g.scale(1 + q, 1 - q); cabe(g, foto, 0, -46, 100, 100); g.restore(); }
+  else if (id === 'miga') personaje(g, 0, 6, 46, t, { id: 'mordi', ang: a, estado: e, sombra: false });
   else {
     g.rotate(cos(a) * 0.14); if (e === 'furia') halo(g, 0, 0, 60, '#ffd23a', 0.8);
     CUERPO[id](g, t, col, lin, { mx: cos(a) * 0.8, my: sen(a) * 0.8, cara: e === 'dolor' ? 'dolor' : e === 'feliz' ? 'feliz' : (t % 3.4) < 0.12 ? 'cerrado' : '', abre: e === 'muerde' || e === 'furia' || e === 'feliz' });

@@ -1,5 +1,6 @@
 // Los 6 tenderos de La Plaza y sus puestos.
 import { trazo, TAU, TINTA, mezcla, alfa, pieza, destello, disco, linea, halo, sombraSuave, superficie, sprite, estampa, pCirculo, pElipse, pPoli, pBlando, estrella } from './materiales.js';
+import { imagen, cabe } from './imagenes.js';
 import { ojo, volumen } from './personajes.js';
 
 const sen = Math.sin, abs = Math.abs, NADA = {};
@@ -95,7 +96,8 @@ export function tendero(g, x, y, tam, t, o = NADA) {
   if (o.sombra !== false) sombraSuave(g, 0, 60, 62, 14, 0.5);
   const salto = feliz ? abs(sen(t * 8)) * 6 : sen(t * 2) * 1.5;
   g.translate(0, 60); g.scale(1 + sen(t * 2) * 0.008, 1 - sen(t * 2) * 0.012); g.translate(0, -60 - salto);
-  CUERPO[id](g, t, { mx: o.mx ?? sen(t * 0.7) * 0.6, my: o.my ?? 0.2, cara: feliz ? 'feliz' : (t % 3.7) < 0.12 ? 'cerrado' : '' });
+  const foto = imagen(`tend_${id}`); // lámina pintada (tools/traer.py e3)
+  if (foto) cabe(g, foto, 0, -4, 140, 134); else CUERPO[id](g, t, { mx: o.mx ?? sen(t * 0.7) * 0.6, my: o.my ?? 0.2, cara: feliz ? 'feliz' : (t % 3.7) < 0.12 ? 'cerrado' : '' });
   g.restore();
 }
 
