@@ -125,3 +125,28 @@ Donde ese documento y este difieran, manda este.
 4. **Armería:** las 40 piezas propuestas son la base. La primera entrega trae 16, probadas en combinación con bots. Todas con contrapartida; ninguna sube ingresos ni añade explosiones.
 5. **Mascotas:** la lista de 12 es la base; 4 en la primera entrega. No excavan ni dan ingresos.
 6. **Revelaciones de 1,5 s como mucho** y siempre saltables.
+
+## Ampliación v1.5: rarezas, conjuntos, reciclaje y juego infinito (petición del usuario; manda sobre lo anterior)
+**Rarezas:** común, raro, épico, legendario, mítico. Cada una con color, forma de marco y número de colmillos (nunca solo color). La rareza da más efecto y más carácter: común y raro mejoran algo sencillo; de épico en adelante cambian cómo se excava.
+
+**Cofres en el camino:** se encuentran excavando (visibles, a veces custodiados o en la ruta arriesgada). Los hay de madera, hierro, cristal y corazón, con probabilidades distintas y **a la vista**. Protección contra la mala suerte por rareza, con contador visible.
+
+**Conjuntos:** muchos, de 4 piezas (dientes, coraza, linterna, amuleto).
+- **Completar un conjunto da una mejora permanente para siempre**, lleves puesto lo que lleves: perforación, imán, velocidad, energía, racha, aliados, suerte, etc. Hay avances menores con 2 y 3 piezas.
+- Cuenta **haber encontrado** la pieza: venderla o reciclarla nunca quita la mejora.
+- Llevar puestas piezas del mismo conjunto da además un efecto activo.
+- El álbum enseña todos los conjuntos, qué falta y dónde sale.
+- La inspiración es la mecánica general de coleccionar conjuntos; nombres, efectos y arte son propios.
+
+**Sobrantes:** las piezas repetidas se reciclan en **chatarra** (cuarta y última moneda). Reciclar una o todas las repetidas de un toque; lo equipado, lo marcado y la primera copia están protegidos. La chatarra sirve para:
+1. **Fabricar** una pieza concreta que falte (cara, pero segura: ningún conjunto depende solo de la suerte).
+2. **Subir** piezas de nivel y, a partir de cierto punto, de rareza.
+3. **Fichas de ruleta** (cambia la decisión v1.4: ya no salen solo de misiones). Con precio que sube con cada compra y vuelve a bajar al completar viajes, para que girar no sea siempre lo mejor.
+
+**Juego infinito:** la historia tiene final; el juego no.
+- **Universo sin fin:** tras el Mundo 8, planetas generados sin límite que combinan reglas, peligros, guardianes y paletas; cada uno con semilla, nombre y rasgos visibles antes de elegirlo.
+- **Constelación:** árbol permanente que no se agota: ramas con hitos que abren algo y ramas repetibles de efecto decreciente.
+- **Dureza y poder crecen juntos:** los topes de ingresos por mundo valen para la historia; en el universo sin fin manda la profundidad alcanzada.
+- **Variedad, no solo cifras:** cada cierto número de planetas llega una regla, un conjunto, una forma de aliado o una mutación nueva. Agotado lo hecho a mano, siguen combinaciones generadas: es honesto decir que lo infinito son los planetas y las cifras, no el contenido hecho a mano.
+- Números grandes legibles y sin desbordar el cálculo.
+- Sigue en pie: se avanza jugando, sin esperas ni ganancias con el juego cerrado.
