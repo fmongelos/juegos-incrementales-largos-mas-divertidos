@@ -26,3 +26,8 @@ export const COPIAS = [1, 1, 2];                      // o bien copias: a nivel 
 export const NIVEL_PIEZA = 4;
 export const RAREZA_CERRADA = 3;                      // repetidas de una rareza ya completa: chatarra x3
 export const FICHA = { base: 150, sube: 1.4, bajaCada: 4 };
+
+// Retos voluntarios: pagan mineral (parte del mineral del viaje) o fichas, no gemas. Solo si el viaje llega a la mitad de tu récord.
+export const PAGA_RETO = { 'sello-hambre': { mineral: 0.4 }, 'sello-cristal': { mineral: 0.3 }, 'sello-solo': { fichas: 1 } };
+export const PAGA_RETO_BASE = { mineral: 0.3 };
+export const textoPagaReto = (p) => (p.fichas ? `+${p.fichas} ficha` : `+${Math.round(p.mineral * 100)} % de mineral`);

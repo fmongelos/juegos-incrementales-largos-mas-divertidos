@@ -52,3 +52,14 @@ export function buscadaPieza(app) {
       n === undefined || n === null ? null : el('small', {}, o.seguroEn !== null ? `Segura: ${viajes(n)}` : `Pieza nueva segura: ${viajes(n)}`))],
   () => app.abrir('armeria', { pestana: 'album' }), 'tarjeta gema buscada');
 }
+
+/** Cuántas mejoras del árbol se pueden pagar A LA VEZ (empezando por las baratas) y entre cuántas se elige. */
+export function paraCuantas(app) {
+  const hay = (p) => P.catalogo(p, app.datos).filter((a) => a.tipo === 'arbol' && a.estado === 'comprable');
+  const coste = (a) => Object.entries(a.coste).reduce((s, [k, n]) => s + (k === 'gemas' ? n : n * 100), 0);
+  const q = structuredClone(app.perfil), entre = hay(q).length;
+  let a, n = 0;
+  while (n < 40 && (a = hay(q).sort((x, y) => coste(x) - coste(y))[0]) && P.comprar(q, app.datos, 'arbol', a.id)) n++;
+  const texto = !n ? '' : n < entre ? `Tienes para ${n === 1 ? '1 mejora' : n + ' mejoras'}: elige entre ${entre}` : n === 1 ? 'Puedes mejorar 1 cosa' : `Puedes mejorar ${n} cosas`;
+  return { n, entre, texto };
+}

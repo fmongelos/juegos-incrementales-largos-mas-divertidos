@@ -2,13 +2,15 @@
 import { el, boton, marco, pic, ic, hoja } from './componentes.js';
 import { premio } from './misiones.js';
 import { equipoPuesto } from './sistemas.js';
-import { siguienteMeta, conjuntoCasi, bajada } from './metas.js';
+import { siguienteMeta, conjuntoCasi, bajada, paraCuantas } from './metas.js';
 import { icono } from '../arte/iconos.js';
 import { planeta } from './dibujos.js';
 import { retrato } from '../arte/personajes.js';
 import { retratoEquipado } from '../arte/equipo.js';
 import { aliado } from '../arte/aliados.js';
 import { mascota } from '../arte/mascotas.js';
+import { MASCOTAS } from '../datos/mascotas.js';
+import { ASPECTOS } from '../datos/aspectos.js';
 import * as P from '../meta/progreso.js';
 import { cofresPendientes, piezas } from '../meta/botin.js';
 
@@ -28,11 +30,13 @@ export function monta(raiz, app, i) {
   const cuerpo = [
     el('div', { class: 'totales' }, el('div', {}, ic('gema', 40, 'gemas'), gem, el('small', {}, 'gemas')), el('div', {}, ic(({ huerto: 'ambar', cristal: 'cuarzo', panal: 'cera' })[mundo.id] || 'ambar', 40, mundo.mineral.nombre), min, el('small', {}, mundo.mineral.nombre.toLowerCase())), el('div', {}, ic('mision_bajar', 40, 'profundidad'), el('b', {}, i.prof + ' m'), el('small', {}, 'hondo'))),
   ];
+  // el marcador solo cuenta lo comido: aquí se ve de dónde sale el resto
+  if (i.hondo > 0 && i.hondo < i.gemas) cuerpo.push(el('div', { class: 'desglose' }, el('span', {}, `${i.gemas - i.hondo} comiendo`), '+', el('span', {}, `${i.hondo} por llegar hondo`)));
   if (i.regalo) cuerpo.push(el('div', { class: 'tarjeta oro' }, ic('estrellaPremio', 36), el('div', { class: 'datos' }, `Regalo de bienvenida: +${i.regalo} gemas`)));
   // primero lo que se puede hacer ahora, a la vista sin desplazar
   const cofres = cofresPendientes(p).total;
-  const puede = P.catalogo(p, datos).filter((a) => a.estado === 'comprable' && a.tipo === 'arbol').length;
-  if (puede) cuerpo.push(boton([ic('rama_boca', 40), el('div', { class: 'datos' }, el('strong', {}, puede === 1 ? 'Puedes mejorar 1 cosa' : `Puedes mejorar ${puede} cosas`))], () => app.abrir('mejoras'), 'tarjeta gema'));
+  const mejoras = paraCuantas(app), puede = mejoras.n;
+  if (puede) cuerpo.push(boton([ic('rama_boca', 40), el('div', { class: 'datos' }, el('strong', {}, mejoras.texto))], () => app.abrir('mejoras'), 'tarjeta gema'));
   if (cofres) cuerpo.push(boton([ic('mision_cofre', 44), el('div', { class: 'datos' }, el('strong', {}, cofres === 1 ? 'Abrir tu cofre' : `Abrir ${cofres} cofres`))], () => app.abrir('cofre'), 'tarjeta arena'));
   if (i.estrellas.length) cuerpo.push(el('div', { class: 'tarjeta oro columna-t' }, i.estrellas.map((s) => el('div', { class: 'logro' }, ic('estrellaPremio', 34), el('div', { class: 'datos' }, el('strong', {}, s.nombre), el('small', {}, s.texto)), premio(app, s.premio, mundo.id)))));
   if (!cofres && !puede) cuerpo.push(...[bajada(app) || siguienteMeta(app)].filter(Boolean));
@@ -43,25 +47,27 @@ export function monta(raiz, app, i) {
   estrenos(raiz, app, i);
 }
 
+export const PUESTO = { nidal: ['El Nidal', ['equipo', { pestana: 'aliados' }]], armeria: ['La Armería', ['armeria']], ruleta: ['La Ruleta del Topo', ['ruleta']], mascotas: ['Las Mascotas', ['mascotas']], bazar: ['El Bazar viajero', ['bazar']], sastreria: ['La Sastrería', ['sastreria']] };
+
 // Lo nuevo se presenta de uno en uno, con su nombre y un botón que lleva allí.
 function estrenos(raiz, app, i) {
   if (i.visto) return;
   i.visto = true;
   const datos = app.datos, busca = (l, id) => l.find((x) => x.id === id)?.nombre;
-  const PUESTO = { nidal: ['El Nidal', ['equipo', { pestana: 'aliados' }]], armeria: ['La Armería', ['armeria']], ruleta: ['La Ruleta del Topo', ['ruleta']], mascotas: ['Las Mascotas', ['mascotas']], bazar: ['El Bazar viajero', ['bazar']], sastreria: ['La Sastrería', ['sastreria']], taller: ['El Taller', ['mejoras']] };
   const cola = [];
+  // un solo puesto nuevo por viaje (los demás esperan su turno) y va el primero
+  if (PUESTO[i.sistema]) cola.push(['Se ha abierto', PUESTO[i.sistema][0], ic('est_hecho', 100), PUESTO[i.sistema][1]]);
   for (const n of i.nuevos) {
     if (n.tipo === 'aliado') cola.push(['Nuevo aliado', busca(datos.ALIADOS, n.id), pic(120, 120, (g, w, h, t) => aliado(g, 60, 64, 100, t, { id: n.id, ang: Math.PI / 2, estado: 'feliz' }), { vivo: true }), ['equipo', { pestana: 'aliados' }]]);
     else if (n.tipo === 'personaje') cola.push(['Nuevo personaje', busca(datos.PERSONAJES, n.id), pic(120, 120, (g) => retrato(g, 60, 64, 110, 1, { id: n.id })), ['equipo', { pestana: 'personajes' }]]);
-    else if (n.tipo === 'mascota') cola.push(['Nueva mascota', 'Un nuevo amigo', pic(120, 120, (g, w, h, t) => mascota(g, 60, 64, 105, t, { id: n.id, estado: 'feliz' }), { vivo: true }), ['mascotas']]);
+    else if (n.tipo === 'mascota') cola.push(['Nueva mascota', busca(MASCOTAS, n.id), pic(120, 120, (g, w, h, t) => mascota(g, 60, 64, 105, t, { id: n.id, estado: 'feliz' }), { vivo: true }), ['mascotas']]);
     else if (n.tipo === 'huevo') cola.push(['Has encontrado', 'Un huevo', ic('huevo', 100), ['equipo', { pestana: 'aliados' }]]);
     else if (n.tipo === 'pieza') cola.push(['Pieza nueva', piezas(app.perfil).find((q) => q.id === n.id)?.nombre || 'Una pieza', ic('caparazon', 100), ['armeria']]);
-    else if (n.tipo === 'aspecto') cola.push(['Nuevo aspecto', 'Para tu criatura', ic('estrellaPremio', 100), ['sastreria']]);
+    else if (n.tipo === 'aspecto') cola.push(['Nuevo aspecto', busca(ASPECTOS, n.id) || 'Para tu criatura', ic('estrellaPremio', 100), ['sastreria']]);
   }
   for (const a of i.abiertos || []) {
     const [tipo, id] = a.split(':');
     if (tipo === 'mundo') cola.push(['Planeta abierto', busca(datos.MUNDOS, id), ic('estrellafugaz', 100), ['mapa']]);
-    else if (PUESTO[id]) cola.push(['Se ha abierto', PUESTO[id][0], ic('est_hecho', 100), PUESTO[id][1]]);
   }
   const sigue = () => {
     const x = cola.shift();

@@ -1,4 +1,5 @@
 import huerto from './huerto.js';
 import cristal from './cristal.js';
 import panal from './panal.js';
-export default [...huerto, ...cristal, ...panal];
+import { aplica } from './retos.js';
+export default aplica([...huerto, ...cristal, ...panal]);

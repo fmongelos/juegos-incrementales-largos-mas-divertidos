@@ -10,7 +10,7 @@ let pestana = 'personajes', mirando = null;
 
 const consigue = (datos, id) => {
   for (const m of datos.MISIONES) { const s = m.estrellas.find((e) => e.premio?.personaje === id); if (s) return `Misión «${m.nombre}»: ${s.texto}`; }
-  return 'Llega en una próxima entrega';
+  return 'Llega pronto';
 };
 
 export function monta(raiz, app, extra) {

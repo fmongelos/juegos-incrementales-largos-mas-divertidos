@@ -1,4 +1,5 @@
 // Misiones: tres fijadas arriba (se ven en el viaje), dificultad en colmillos y tres estrellas.
+import { ASPECTOS } from '../datos/aspectos.js';
 import { el, boton, marco, ic, hoja, barra } from './componentes.js';
 import { iconoMision } from './hud.js';
 import { MUNDOS as ARTE } from '../arte/mundos.js';
@@ -11,6 +12,9 @@ const CLAVE = { ambar: 'mineral', gemas: 'gema', fichas: 'ficha' };
 export function premio(app, pr = {}, mundoId) {
   const m = app.datos.MUNDOS.find((x) => x.id === mundoId);
   return el('span', { class: 'precio' }, Object.entries(pr).map(([k, v]) => {
+    if (k === 'cofre') return el('span', { class: 'parte' }, ic('mision_cofre', 22), 'Cofre ' + ({ madera: 'de madera', hierro: 'de hierro', cristal: 'de cristal', corazon: 'del corazón' }[v] || v));
+    if (k === 'aspecto') return el('span', { class: 'parte' }, ic('estrellaPremio', 20), 'Aspecto: ' + (ASPECTOS.find((x) => x.id === v)?.nombre || 'nuevo'));
+    if (k === 'pieza') return el('span', { class: 'parte' }, ic('estrellaPremio', 20), 'Pieza');
     if (k === 'huevo') return el('span', { class: 'parte' }, ic('huevo', 20), 'huevo');
     if (k === 'personaje') return el('span', { class: 'parte' }, ic('estrellaPremio', 20), app.datos.PERSONAJES.find((x) => x.id === v)?.nombre || v);
     const id = k === 'gemas' || k === 'fichas' || k === 'chatarra' ? CLAVE[k] || k : ({ huerto: 'ambar', cristal: 'cuarzo', panal: 'cera' })[m?.id] || 'ambar';

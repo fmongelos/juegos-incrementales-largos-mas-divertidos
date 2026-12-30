@@ -15,7 +15,7 @@ const REGLAS = { huerto: 'Raíces que te lanzan', cristal: 'Cristales que resuen
 export function monta(raiz, app) {
   const p = app.perfil, datos = app.datos, estrellas = P.estrellasTotales(p);
   const falta = (m) => {
-    const r = m?.requiere; if (!m) return ['Llega en la próxima entrega'];
+    const r = m?.requiere; if (!m) return ['Llega pronto'];
     const l = [];
     if (r?.corazon && !p.mundos[r.corazon]?.corazon) l.push(`Despierta ${ARTE[r.corazon].nombre}`);
     if (r?.estrellas && estrellas < r.estrellas) l.push(`Estrellas ${estrellas}/${r.estrellas}`);
@@ -44,14 +44,14 @@ export function monta(raiz, app) {
         const b = boton([
           pic(72, 72, (g, w, h, s) => planeta(g, 36, 36, 26, s, id, { despierto: rm?.corazon, bloqueado: !abierto }), { vivo: abierto }),
           el('div', { class: 'datos' }, el('strong', {}, `${i + 1}. ${ARTE[id].nombre}`),
-            abierto ? el('small', { class: 'una' }, rm?.corazon ? 'Corazón despierto' : `Récord ${rm?.record || 0} de ${m.profundo} m`) : candado(m ? t : 'Próxima entrega', av)),
+            abierto ? el('small', { class: 'una' }, rm?.corazon ? 'Corazón despierto' : `Récord ${rm?.record || 0} de ${m.profundo} m`) : candado(m ? t : 'Pronto', av)),
           p.mundo === id ? ic('est_hecho', 30, 'Elegido') : null,
         ], () => detalle(id), 'tarjeta planeta ' + (p.mundo === id ? 'oro' : abierto ? '' : 'apag'));
         banda(b, id);
         b.style.marginLeft = i % 2 ? '18px' : '0'; b.style.width = 'calc(100% - 18px)';
         return b;
       }),
-      el('div', { class: 'tarjeta magenta' }, ic('estrellafugaz', 48), el('div', { class: 'datos' }, el('strong', {}, 'Universo sin fin'), el('small', {}, 'Planetas sin límite al despertar los ocho corazones'), barra(Object.values(p.mundos).filter((m) => m.corazon).length / 8, `${Object.values(p.mundos).filter((m) => m.corazon).length}/8`))),
+      el('div', { class: 'tarjeta magenta' }, ic('estrellafugaz', 48), el('div', { class: 'datos' }, el('strong', {}, 'Universo sin fin'), el('small', {}, 'Pronto: planetas sin límite al despertar los ocho corazones. Aún faltan planetas por llegar.'), barra(Object.values(p.mundos).filter((m) => m.corazon).length / 8, `${Object.values(p.mundos).filter((m) => m.corazon).length}/8`))),
     ],
   });
   repite = () => { if (cuerpo.isConnected) monta(raiz, app); };

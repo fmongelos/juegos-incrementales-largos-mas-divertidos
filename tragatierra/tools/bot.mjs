@@ -46,6 +46,7 @@ function bueno(V, ciego) {
     V.colmenaCerca = false;
     for (let r = Math.floor(J.y) - 2; r <= J.y + 9 && !V.colmenaCerca; r++) for (let c = 0; c < 15; c++) if (nombre(c, r) === 'colmena') { V.colmenaCerca = true; break; }
     const tam = ciego ? null : vetas(nombre, Math.floor(J.y) - 3, Math.floor(J.y) + 9);
+    const como = V.como || {};
     for (let r = Math.floor(J.y) - 3; r <= J.y + 9; r += 1) for (let c = 0; c < 15; c++) {
       let v = 0;
       for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) v += (ciego && nombre(c + dx, r + dy) === 'raiz' ? 0 : VALOR[nombre(c + dx, r + dy)] || 0) * (dx || dy ? 0.35 : 1);
@@ -63,6 +64,13 @@ function bueno(V, ciego) {
         if (miel) v += (g.hp[g.idx(c, r)] > 0 ? (J.e < J.emax * 0.5 ? 3 : 1.2) : 0) + (V.azucar > 0 && V.azucar < 1.8 && !V.enMiel ? 4 : 0);
         if (miel && V.ents.some((e) => e.tipo === 'abeja' && !e.pegada && Math.abs(e.y - J.y) < 9)) v += 3;
       } else if (CRISTAL.test(id) || miel) v = CRISTAL.test(id) ? v : 0;
+      if (como.dieta && /gema|gorda/.test(id)) v = -1;
+      if (como.dieta && (id === 'tierra' || id === 'vacio')) v = 0.6;
+      if (como.raiz === false && id === 'raiz') v = -3;
+      if (como.sinMiel && id === 'miel') v = -5;
+      if (como.sinMiel && id === 'tierra') v = Math.max(v, 0.5);
+      if (como.cuida && /roca|estalactita|cristal_negro/.test(id)) v = -3;
+      if (como.veta && CRISTAL.test(id) && (V.res?.n || (vetas(nombre, r, r).get(c + r * 99) || 0) > como.veta - 3)) v = -4;
       if (v <= 0.3 || tapado(V, c + 0.5, r + 0.5)) continue;
       const d = Math.hypot(c + 0.5 - J.x, r + 0.5 - J.y);
       const p = v / (d + 2.5) + (r + 0.5 - J.y) * 0.035;
@@ -74,10 +82,18 @@ function bueno(V, ciego) {
     for (const e of V.ents) if ((e.tipo === 'topo' || e.pegada > 0) && Math.hypot(e.x - J.x, e.y - J.y) < 6) { ox = e.x; oy = e.y; }
     // bocas: la arriesgada si queda energía
     for (const b of g.bifurcaciones) if (J.y > b.r - 9 && J.y < b.r + 1) {
-      const lado = J.e > J.emax * 0.35 ? b.riesgo : 1 - b.riesgo;
+      const lado = como.boca === 'riesgo' ? b.riesgo : como.boca === 'seguro' ? 1 - b.riesgo : J.e > J.emax * 0.35 ? b.riesgo : 1 - b.riesgo;
       ox = lado ? 11.5 : 3.5; oy = b.r + 2;
       if (Math.abs(J.x - ox) > 2.3 && J.y > b.r - 3) oy = J.y;
     } else if (J.y >= b.r + 1 && J.y < b.r + 16 && (ox < 7.5) !== (J.x < 7.5)) { ox = J.x; oy = Math.max(oy, J.y + 4); }
+  }
+  if (!G) {
+    const como = V.como || {};
+    // subir: de vez en cuando, un buen rato hacia arriba por su propio túnel
+    if (como.sube && V.t % 7 < 2.2 && J.e > 8) return [J.x + Math.sin(V.t) * 2, J.y - 6];
+    if (como.busca === 'topo') { const e = V.ents.find((x) => x.tipo === 'topo'); if (e && Math.hypot(e.x - J.x, e.y - J.y) < 11) return [e.x, e.y]; }
+    // cámara oculta: pasar por debajo y entrar subiendo
+    if (como.busca === 'porAbajo') { const s = V.escenas?.find((x) => x.fila > 0 && !x.abajo && x.def.id.endsWith('escondite')); if (s && Math.abs(s.fila + 4 - J.y) < 12) { const fondo = s.fila + s.def.mapa.length + 1.5; if (s.entra === undefined && J.y > fondo - 0.8 && Math.abs(J.x - 7.5) < 1.5) s.entra = true; if (!s.entra) return Math.abs(J.x - 7.5) > 5 || J.y > fondo - 1 ? [7.5, fondo] : [J.x < 7.5 ? 1 : 14, J.y + 3]; return [7.5, s.fila + 3]; } }
   }
   return [ox, oy];
 }
@@ -113,6 +129,9 @@ export function creaBot(tipo, semilla = 1, ciego = false) {
 
 export function juega(cfg, tipo, ciego = false, gustos = ['mandibula', 'olfato', 'estomago', 'ritmo', 'dientes', 'brasa', 'sifon', 'patas', 'eco', 'antimiel', 'piel', 'caparazon', 'gula', 'manadita', 'cola']) {
   const V = creaViaje(cfg), bot = creaBot(tipo, cfg.semilla, ciego);
+  V.como = cfg.como;
+  if (cfg.como?.mut) gustos = [...cfg.como.mut, ...gustos];
+  if (cfg.como?.hab === false) V.usaHabilidad = () => false;
   let pasos = 0;
   while (V.fase !== 'fin' && pasos++ < 60 * 600) {
     if (V.fase === 'mutacion') {

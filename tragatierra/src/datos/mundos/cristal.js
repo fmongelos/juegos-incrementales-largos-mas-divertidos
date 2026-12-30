@@ -185,6 +185,7 @@ export default {
           ctx.mineral(Math.min(3, Math.floor(res.n / 7)), J.x, J.y - 1.5, 'regla');
           // arpegio: encadenar vetas grandes de colores distintos multiplica el premio
           const arp = res.tono === SIGUIENTE[res.ultimo] ? Math.min(3, (res.arpegio || 1) + 1) : 1;
+          res.escala = res.tono === SIGUIENTE[res.ultimo] ? (res.escala || 1) + 1 : 1; ctx.maximo('escala', res.escala);
           res.arpegio = arp; res.ultimo = res.tono; ctx.maximo('arpegio', arp);
           if (arp > 1) { ctx.gana((arp - 1) * Math.min(res.n, 30) ** 2 / 5, Math.floor(J.x), Math.floor(J.y), '#fff27a'); ctx.texto(J.x, J.y - 3.4, '¡arpegio x' + arp + '!', '#fff27a', 26); ctx.emite('arpegio', arp); }
           ctx.tiempo(seg * (0.3 + 0.15 * arp)); ctx.gana(Math.min(res.n, 30) ** 2 / 8 + res.n, Math.floor(J.x), Math.floor(J.y), '#8ffaff');

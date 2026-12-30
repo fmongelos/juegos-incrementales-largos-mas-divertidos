@@ -243,6 +243,13 @@ export function creaRender(cv) {
       opc.vel = impulso ? 1 : undefined; opc.equipo = enViaje;
       (enViaje ? personajeEquipado : personaje)(g, X(J.x), Y(J.y), tam, t, opc);
     }
+    // la combinación se ve: una chispa en órbita por cada mutación y un aro por cada evolución
+    for (let i = 0, k = 0; i < V.mutaciones.length; i++) {
+      const m = V.mutaciones[i].def;
+      if (m.requiere) { g.strokeStyle = m.color; g.lineWidth = 4; g.setLineDash([9, 7]); g.lineDashOffset = t * (30 + k * 20); g.beginPath(); g.arc(X(J.x), Y(J.y), RC * (1.75 + 0.3 * k++), 0, TAU); g.stroke(); g.setLineDash(SIN); continue; }
+      const a = t * 2.2 + (i * TAU) / V.mutaciones.length;
+      g.fillStyle = m.color; g.beginPath(); g.arc(X(J.x) + Math.cos(a) * RC * 1.45, Y(J.y) + Math.sin(a) * RC * 1.45, C * 0.2, 0, TAU); g.fill();
+    }
     if (V.azucar > 0) { g.fillStyle = '#ffb02a40'; g.strokeStyle = '#ffd23a'; g.lineWidth = 2 + (V.dulce || 1); g.beginPath(); g.arc(X(J.x), Y(J.y), RC * 1.35, 0, TAU); g.fill(); g.stroke(); }     // rebozada en miel
     if (J.escudo > 0) { g.strokeStyle = '#8df2ffcc'; g.lineWidth = 3; g.beginPath(); g.arc(X(J.x), Y(J.y), tam * 0.68, 0, TAU); g.stroke(); }
     // el aro de carga solo aparece cuando la habilidad está a punto (lo demás ya lo dice el botón)

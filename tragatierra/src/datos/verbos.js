@@ -44,12 +44,22 @@ export function racimo(ctx, yo, c, r, n) {
   }
   yo.dentro = false;
 }
-export function frenaTopos(ctx, k, soloEnTunel = false) {
+export function frenaTopos(ctx, k, soloEnTunel = false, tipo = null) {
   for (const e of ctx.V.ents) {
-    if (e.tipo === 'guardian') continue;
+    if (e.tipo === 'guardian' || (tipo && e.tipo !== tipo)) continue;
     if (e.px !== undefined && (!soloEnTunel || ctx.leer(Math.floor(e.x), Math.floor(e.y)) === 'vacio')) { e.x += (e.px - e.x) * k; e.y += (e.py - e.y) * k; }
     e.px = e.x; e.py = e.y;
   }
+}
+// Premios de conjunto, siempre a la vista: mineral (con tope por viaje), casco contra el siguiente golpe o un cofre.
+export function pagaMineral(ctx, yo, tope) {
+  if ((yo.pagado || 0) >= tope) return;
+  yo.pagado = (yo.pagado || 0) + 1;
+  ctx.mineral(1, ctx.J.x, ctx.J.y - 1, 'conjunto');
+}
+export function casco(ctx) {
+  if (ctx.J.escudo >= 1) return;
+  ctx.J.escudo = 1; ctx.texto(ctx.J.x, ctx.J.y - 1.5, '¡casco!', '#8df2ff', 19);
 }
 // Cada `cada` segundos rellena la celda que dejaste atrás.
 export function cose(ctx, yo, dt, con, cada) {

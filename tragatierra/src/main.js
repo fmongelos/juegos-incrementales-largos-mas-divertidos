@@ -6,7 +6,7 @@ import { creaGuardado, parejaNube, deserializa } from './meta/guardado.js';
 import { creaRender } from './dibujo/render.js';
 import { creaSonido } from './sonido/sonido.js';
 import { creaHud } from './ui/hud.js';
-import { el, boton, ic, pic, reduce, vistePiel, bloquea } from './ui/componentes.js';
+import { el, boton, ic, pic, hoja, reduce, vistePiel, bloquea } from './ui/componentes.js';
 import * as madriguera from './ui/madriguera.js';
 import * as titulo from './ui/titulo.js';
 import * as historia from './ui/historia.js';
@@ -18,6 +18,7 @@ import * as equipo from './ui/equipo.js';
 import * as misiones from './ui/misiones.js';
 import * as resultado from './ui/resultado.js';
 import * as mutacion from './ui/mutacion.js';
+import { PUESTO } from './ui/resultado.js';
 import * as ajustes from './ui/ajustes.js';
 import * as diario from './ui/diario.js';
 import { PANTALLAS_SISTEMAS, datosDeViaje, visteAspectos } from './ui/sistemas.js';
@@ -54,8 +55,6 @@ const render = creaRender(cv), sonido = creaSonido();
 const AJUSTES = { mudo: false, relativo: false, efectos: 0.8, musica: 0.6, grande: false, quieto: false };
 const calmado = matchMedia('(prefers-reduced-motion: reduce)').matches;
 function aplicaAjustes() {
-  // meta/guardado rechaza semillas > 1e9 y meta/comun las sortea hasta 2^32: se fija aquí una que valga
-  perfil.semilla ||= 1 + Math.floor(Math.random() * 1e9 - 1e-9);
   const a = { ...AJUSTES, ...perfil.ajustes };
   visteAspectos(perfil); sonido.mudo = a.mudo; sonido.sinVibrar = !!a.sinVibrar; sonido.volumen(a.efectos, a.musica);
   document.documentElement.classList.toggle('grande', a.grande); document.documentElement.classList.toggle('quieto', a.quieto);
@@ -112,6 +111,7 @@ function pausa() {
   pausado = true; dedo.activo = false; V.suelta();
   capa.replaceChildren(el('div', { class: 'velo', style: 'justify-content:center;gap:14px;padding:24px' },
     el('h1', { style: 'text-align:center' }, 'EN PAUSA'),
+    V.mutaciones.length ? el('div', { class: 'llevas' }, V.mutaciones.map((m) => el('div', { class: 'logro' + (V.cfg.evoluciones?.includes(m.def) ? ' evo' : '') }, ic(mutacion.iconoMutacion(m.def), 36), el('div', { class: 'datos' }, el('strong', {}, m.def.nombre), el('small', {}, m.def.desc))))) : '',
     boton('SEGUIR', () => { pausado = false; capa.replaceChildren(); }, 'principal'),
     boton(el('span', {}, sonido.mudo ? 'Activar sonido' : 'Silenciar'), () => { app.cambia((p) => { p.ajustes.mudo = !p.ajustes.mudo; }); pausado = false; pausa(); }),
     boton('Salir a la Madriguera', () => abrir('madriguera'))));
@@ -155,9 +155,12 @@ function viajar(semilla, antes) {
   }
   V.bus.on('mutacion', () => { dedo.activo = false; hud.muestra(false); render.particulas.calla(); bloquea(); mutacion.monta(capa, app, V); });
   V.bus.on('cofre', () => sonido.toca('cofre'));
+  V.bus.on('guardian_llega', () => hud.llega(V));
+  render.particulas.ignora = V.mundo.guardian?.nombre;   // su nombre ya va en el cartel
   V.bus.on('fin', (r) => {
     const antes = abiertos(app);
     const informe = P.aplicaViaje(perfil, datos, r);
+    if (informe) informe.hondo = Math.round((r.bonoProf || 0) * (1 + 0.2 * (r.presion || 0)));
     if (informe) informe.abiertos = abiertos(app).filter((x) => !antes.includes(x));
     persiste(true); sonido.toca('fin');
     const este = V; hud.muestra(false);
@@ -214,6 +217,7 @@ function cuadro(ms) {
   if (!V) { resto = 0; return; }
   if (pausado || V.fase === 'mutacion') { resto = 0; if (quietos++ > 1) return; } else quietos = 0;
   let n = 0; while (resto >= PASO * 0.75 && n++ < 3) { if (!pausado) paso(); resto -= PASO; }
+  render.particulas.franja = hud.franja;
   render.dibuja(dedo);
   hud.actualiza(V);
   // bajar la resolución rehace todos los dibujos: se hace con la partida parada (mutación) o en el viaje siguiente
@@ -252,8 +256,18 @@ function portada() { pantalla = 'titulo'; cv.style.visibility = 'hidden'; bSon.h
 // Relevo entre versiones de la página publicada: la vieja entrega partida y viaje, la nueva los retoma.
 const hot = window.claude?.hot;
 hot?.snapshot?.(() => ({ perfil: JSON.stringify({ ...perfil, enCurso: null }), viaje: V && V.fase !== 'fin' && V.fase !== 'listo' ? cinta : null }));
+// El sistema cerró la app a medio viaje: se dice qué se ha cobrado.
+function viajeCortado(r) {
+  const mineral = datos.MUNDOS.find((m) => m.id === perfil.mundo)?.mineral;
+  const cierra = hoja(capa, [
+    el('h2', {}, 'Tu viaje se cortó'), el('p', {}, 'Lo que comiste ya es tuyo:'),
+    el('div', { class: 'totales' }, el('div', {}, ic('gema', 40), el('b', {}, '+' + r.gemas), el('small', {}, 'gemas')),
+      r.mineral ? el('div', {}, ic(({ huerto: 'ambar', cristal: 'cuarzo', panal: 'cera' })[perfil.mundo] || 'ambar', 40), el('b', {}, '+' + r.mineral), el('small', {}, mineral?.nombre.toLowerCase() || 'mineral')) : null,
+      el('div', {}, ic('mision_bajar', 40), el('b', {}, r.prof + ' m'), el('small', {}, 'hondo'))),
+  ], [PUESTO[r.sistema] ? boton('Ver ' + PUESTO[r.sistema][0], () => app.abrir(...PUESTO[r.sistema][1])) : null, boton('SEGUIR', () => cierra(), 'principal')].filter(Boolean));
+}
 async function arranca() {
-  let relevo = null;
+  let relevo = null, cortado = null;
   if (hot?.ready) {
     try { relevo = await Promise.race([new Promise((ok) => hot.ready(ok)), new Promise((ok) => setTimeout(ok, 1500))]); } catch { /* sin relevo */ }
     relevo = relevo?.perfil ? relevo : hot.data?.perfil ? hot.data : null;
@@ -262,13 +276,14 @@ async function arranca() {
   if (heredado) perfil = heredado;
   else {
     const r = P.recuperaViaje(perfil, datos);   // un viaje interrumpido paga lo comido
-    if (r) setTimeout(() => avisa(`Recuperado el viaje a medias: +${r.gemas} gemas`), 400);
+    cortado = r;
   }
   guardado.guarda(perfil); aplicaAjustes();
   if (heredado && relevo.viaje) {
     try { viajar(relevo.viaje.semilla, relevo.viaje); if (V.fase === 'juego') pausa(); }
     catch (e) { console.warn('relevo', e); perfil.enCurso = V?.resumen() || null; V = null; P.recuperaViaje(perfil, datos); portada(); }
   } else if (perfil.viajes === 0) viajar(); else portada();
+  if (cortado) viajeCortado(cortado);
   perfil.ajustes.visto = Date.now();
   raf = requestAnimationFrame(cuadro);
   guardado.arranca(perfil).then(adopta);

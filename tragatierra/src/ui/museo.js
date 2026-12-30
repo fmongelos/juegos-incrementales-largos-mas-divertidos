@@ -11,6 +11,7 @@ export function monta(raiz, app) {
   const cuerpo = pestana === 'salas'
     ? S.lista(p).map((s) => el('div', { class: 'tarjeta columna-t ' + (s.reclamado ? 'madera' : '') },
       el('strong', {}, s.nombre),
+      s.hallazgos.every((h) => h.hallado) ? null : el('small', {}, `Los que faltan salen excavando en ${s.nombre.replace(/^Sala (del|de las|de la|de) /, (_, a) => ({ del: 'el ', 'de las': 'las ', 'de la': 'la ', de: '' })[a])}.`),
       el('div', { class: 'rejilla' }, s.hallazgos.map((h) => el('div', { class: 'casilla' + (h.hallado ? ' marcada' : ' vacia') }, ic(h.hallado ? 'hallazgo' : 'est_candado', 44), el('span', {}, h.hallado ? h.nombre : '???')))),
       el('small', {}, `Al completarla: ${s.bono.replace(/\biman\b/i, 'imán')} para siempre`),
       s.puede ? boton('RECOGER PREMIO', () => recoge(S.reclamar(p, s.id)), 'verde') : s.reclamado ? el('div', { class: 'fila' }, ic('est_hecho', 26), 'Premio recogido') : barra(s.hallazgos.filter((h) => h.hallado).length / (s.hallazgos.length || 1), `${s.hallazgos.filter((h) => h.hallado).length}/${s.hallazgos.length}`)))

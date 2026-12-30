@@ -1,6 +1,6 @@
 // Taller: el árbol de cinco ramas. Pestañas abajo (pulgar); el nodo se toca y se compra en la hoja.
 import { el, boton, marco, pic, ic, hoja, precio, candado } from './componentes.js';
-import { puesto, mostrador, tendero } from '../arte/tenderos.js';
+import { puesto, mostrador, tendero, TENDEROS } from '../arte/tenderos.js';
 import { RAMA_DE, ICONOS } from '../arte/iconos.js';
 import * as P from '../meta/progreso.js';
 
@@ -9,9 +9,21 @@ export const iconoNodo = (id, rama) => (ICONOS[ICONO_NODO[id]] ? ICONO_NODO[id] 
 let rama = 'Boca', planetaArbol = null;
 const NOMBRE_PLANETA = { huerto: 'Huerto', cristal: 'Grutas', panal: 'Panal' };
 
+// los nombres largos no caben en el cartel pintado (132 px): se les pone uno a su medida
+function letrero(g, W, H, id) {
+  const nombre = TENDEROS[id]?.puesto.toUpperCase();
+  if (!nombre) return;
+  g.save(); g.font = "900 13px 'Dela Gothic One','Arial Black',system-ui,sans-serif";
+  const w = g.measureText(nombre).width + 20;
+  if (w > 130) {
+    g.fillStyle = TENDEROS[id].color; g.strokeStyle = '#1d0926'; g.lineWidth = 2.5; g.beginPath(); g.roundRect((W - w) / 2, H - 31, w, 24, 8); g.fill(); g.stroke();
+    g.fillStyle = '#1d0926'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(nombre, W / 2, H - 18);
+  }
+  g.restore();
+}
 export function cabeceraPuesto(id, t2 = 0) {
   const w = Math.min(480, innerWidth) - 16, h = innerHeight < 640 ? 108 : 150;
-  return pic(w, h, (g, W, H, t) => { puesto(g, 0, 0, W, H, t, { id }); tendero(g, W / 2, H * 0.56, H * 0.8, t + t2, { id }); mostrador(g, 0, 0, W, H, t, { id }); }, { vivo: true });
+  return pic(w, h, (g, W, H, t) => { puesto(g, 0, 0, W, H, t, { id }); tendero(g, W / 2, H * 0.56, H * 0.8, t + t2, { id }); mostrador(g, 0, 0, W, H, t, { id }); letrero(g, W, H, id); }, { vivo: true });
 }
 
 export function monta(raiz, app) {
@@ -54,6 +66,8 @@ export function monta(raiz, app) {
     if (i) hijos.push(el('div', { class: 'ramal' }));
     hijos.push(el('div', { class: 'filanodos' }, fila.map(nodo)));
   });
+  // hueco para el sumidero de gemas que prepara Contenido
+  hijos.push(el('div', { class: 'tarjeta arena' }, ic('gema', 36), el('div', { class: 'datos' }, el('strong', {}, 'Fragua de gemas'), el('small', {}, 'Pronto: para las gemas que te sobren'))));
   marco(raiz, app, {
     titulo: 'Taller', monedas: ['gemas', 'mineral'], escena: innerHeight >= 700 ? cabeceraPuesto('taller') : null,
     cuerpo: hijos,

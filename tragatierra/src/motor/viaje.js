@@ -76,7 +76,7 @@ export function creaViaje(cfg) {
     gan: 0, mineral: 0, comido: 0, comidoAliado: 0, dur: 0, lento: 0, gano: false, barra: 0, barraMeta: st.mutaMeta, opciones: [], mutaciones: mutas,
     carga: 0, impulsos: [], cola: [{ x: J.x, y: 0.9 }, { x: J.x, y: 0.9 }, { x: J.x, y: 0.9 }], ents: [], aliados: aliados.map((a) => a.yo),
     rastro: [{ x: J.x, y: J.y }], hallazgos: [], huevos: [], cofres: [], estrellas: [], guardian: null, guardianCaido: !!cfg.guardianCaido, sinDedo: 0, sinMover: 0, tActivo: 0, ultimaBoca: null,
-    cuenta: { prof: 0, golpes: 0, gemas: 0, topos: 0, impulsos: 0, cadena: 0, combo: 0, frenesis: 0, ambar: 0, riesgo: 0, seguro: 0, guardian: 0, corazon: 0, rocas: 0, habilidades: 0, mutaciones: 0, evoluciones: 0, huevos: 0, raros: 0, energia: 0, cofres: 0, subidas: 0, resonancia: 0, elites: 0, miel: 0, atrapadas: 0, esquivadas: 0, esquirlas: 0, escenas: 0, geodas: 0, colmenas: 0, ayudas: 0 },
+    cuenta: { prof: 0, golpes: 0, gemas: 0, topos: 0, impulsos: 0, cadena: 0, combo: 0, frenesis: 0, ambar: 0, riesgo: 0, seguro: 0, guardian: 0, corazon: 0, rocas: 0, habilidades: 0, mutaciones: 0, evoluciones: 0, huevos: 0, raros: 0, energia: 0, cofres: 0, subidas: 0, resonancia: 0, elites: 0, miel: 0, atrapadas: 0, esquivadas: 0, esquirlas: 0, escenas: 0, geodas: 0, colmenas: 0, ayudas: 0, escala: 0, porAbajo: 0 },
   });
   const impulso = (clave) => ({ clave, t: 0, vel: 1, rad: 0, fuerza: 1, fijo: null });
   V.impulsos = [impulso('mundo'), impulso('habilidad')];
@@ -338,11 +338,20 @@ export function creaViaje(cfg) {
     if (metaAntes !== st.meta) J.meta = Math.max(8, Math.round((J.meta * st.meta) / metaAntes));
   }
   function ofrece() {
-    const libres = (cfg.mutaciones || []).filter((m) => !mutas.some((x) => x.def === m));
-    V.barra = 0; V.barraMeta += 25;
+    // nunca cartas que no hacen nada aquí (miel fuera del Panal, mando sin aliados)
+    const libres = (cfg.mutaciones || []).filter((m) => !mutas.some((x) => x.def === m) && (!m.si || m.si(V)));
+    V.barra = 0; V.barraMeta += 40;
     if (!libres.length) return;
     V.opciones.length = 0;
+    // una de las cartas sigue tu combinación: desde la 3.ª siempre; en la 2.ª, más veces que no
+    const tengo = mutas.map((x) => x.def.id), sigue = [];
+    for (const ev of cfg.evoluciones || []) {
+      if (tengo.includes(ev.id) || !ev.requiere.some((id) => tengo.includes(id))) continue;
+      for (const m of libres) if (ev.requiere.includes(m.id) && !sigue.includes(m)) sigue.push(m);
+    }
+    if (sigue.length && (tengo.length > 1 || azar() < 0.4)) V.opciones.push(...libres.splice(libres.indexOf(sigue[azar.ent(sigue.length)]), 1));
     while (V.opciones.length < st.opciones && libres.length) V.opciones.push(libres.splice(azar.ent(libres.length), 1)[0]);
+    for (let i = V.opciones.length - 1; i > 0; i--) { const k = azar.ent(i + 1); [V.opciones[i], V.opciones[k]] = [V.opciones[k], V.opciones[i]]; }
     V.fase = 'mutacion'; V.suelta(); bus.emite('mutacion', V.opciones);
   }
 
@@ -397,7 +406,21 @@ export function creaViaje(cfg) {
     for (const s of escenas) {
       if (!s.fila && J.y + 24 > s.d) ponEscena(s);
       if (s.fila > 0 && !s.visto && J.y > s.fila + 1) { s.visto = true; ctx.cuenta('escenas'); bus.emite('escena', s.def.id); }
+      // cámara oculta: entrar en ella desde abajo (subiendo)
+      if (s.fila > 0 && !s.abajo && s.def.id.endsWith('escondite')) {
+        const dentro = J.y > s.fila + 2 && J.y < s.fila + s.def.mapa.length - 0.5 && Math.abs(J.x - COLS / 2) < 3.6;
+        if (dentro && !s.dentro && J.y < s.antes) { s.abajo = true; ctx.cuenta('porAbajo'); texto(J.x, J.y - 2, '¡desde abajo!', '#ffe14d', 26); }
+        s.dentro = dentro; s.antes = J.y;
+      }
     }
+  }
+
+  // ---------- el momento fuerte: pasado el 70 % de tu récord, una veta madre y frenesí de regalo ----------
+  function vetaMadre() {
+    const meta = J.meta; frenesi(); J.meta = meta;
+    const y0 = Math.floor(J.y + 4), c0 = limite(Math.floor(J.x), 4, COLS - 5);
+    for (let y = 0; y < 9; y++) for (let x = -3; x <= 3; x++) if (Math.abs(x) + Math.abs(y - 4) <= 4 && ['tierra', 'dura', 'roca', 'vacio'].includes(ctx.leer(c0 + x, y0 + y))) ctx.pon(c0 + x, y0 + y, Math.abs(x) + Math.abs(y - 4) < 2 ? 'gorda' : 'gema');
+    texto(COLS / 2, J.y - 4.5, '¡VETA MADRE!', '#ffe14d', 34); sacude(8); bus.emite('veta_madre');
   }
 
   // ---------- paso ----------
@@ -514,6 +537,7 @@ export function creaViaje(cfg) {
     if ((J.x - u.x) ** 2 + (J.y - u.y) ** 2 > 0.36) { V.rastro.push({ x: J.x, y: J.y }); if (V.rastro.length > 160) V.rastro.shift(); }
     cofres();
     revisaEscenas();
+    if (!V.pico && !V.guardian && cfg.recordPrevio >= 60 && J.y > inicio + (cfg.recordPrevio - inicio) * 0.7 && J.y < g.fondo - 70) { V.pico = true; vetaMadre(); }
     // huevo pendiente: aparece en tu camino, imposible perdérselo
     const hv = !huevoPuesto && cfg.huevos?.[0];
     if (hv && J.y > hv.desde) huevoPuesto = ctx.pon(Math.max(1, Math.min(COLS - 2, Math.round(J.x + Math.cos(J.ang) * 4))), Math.floor(J.y + 5), 'huevo');

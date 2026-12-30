@@ -1,5 +1,5 @@
-// node tools/misiones.mjs <mundo> [semilla] : cuántas estrellas salen sin buscarlas (jugando normal) y cuántos viajes
-// más hacen falta para el resto jugando a propósito (sin habilidad, a dieta, por una sola boca, sin hacer la regla).
+// node tools/misiones.mjs <mundo> [semilla] : cuántas estrellas salen en 40 viajes sin hacer caso de las misiones,
+// y cuántos viajes (y horas) cuesta el resto persiguiéndolas una a una con un bot que sigue su condición.
 import datos from '../src/datos/index.js';
 import { nuevoPerfil, configViaje } from '../src/meta/progreso.js';
 import { juega } from './bot.mjs';
@@ -7,23 +7,28 @@ import { juega } from './bot.mjs';
 const mundo = process.argv[2] || 'huerto', base = +process.argv[3] || 1;
 const orden = ['huerto', 'cristal', 'panal'], a = orden.indexOf(mundo);
 const lista = datos.MISIONES.filter((m) => m.mundo === mundo);
-const hechas = new Set(), totales = {};
-let viajes = 0, ayuda = 0, comido = 0;
-function viaje(nivel, ciego) {
+const hechas = new Set();
+let viajes = 0, seg = 0;
+function viaje(nivel, como = {}) {
   const p = nuevoPerfil(); p.huevos = [];
-  p.aliados = { miga: { nivel: 3, formas: {} }, pelusa: { nivel: 3, formas: {} } }; p.equipo = ['miga', 'pelusa'];
+  p.aliados = { miga: { nivel: 3, formas: {} }, pelusa: { nivel: 3, formas: {} } };
+  p.equipo = ['miga', 'pelusa'].slice(0, como.aliados ?? 2);
   for (const n of datos.ARBOL) { const k = orden.indexOf(n.mundo || 'huerto'); if (k <= a) p.arbol[n.id] = Math.min(n.max, k < a ? 3 : nivel); }
-  p.mundos = { [mundo]: { record: 0, corazon: false, viajes } };
-  for (const m of lista) p.misiones[m.id] = { estrellas: [0, 1, 2].map((i) => hechas.has(m.id + i)), total: { ...totales[m.id] } };
-  const r = juega(configViaje(p, datos, { mundo, semilla: base * 1000 + ++viajes }), 'bueno', ciego);
+  p.mundos = { [mundo]: { record: nivel > 3 ? datos.MUNDOS[a].profundo : 80, corazon: nivel >= 9, viajes } };
+  for (const m of lista) p.misiones[m.id] = { estrellas: [0, 1, 2].map((i) => hechas.has(m.id + i)), total: {} };
+  const cfg = configViaje(p, datos, { mundo, semilla: base * 1000 + ++viajes, presion: como.presion || 0 });
+  if (como.presion) cfg.presion = como.presion;
+  cfg.como = como;
+  const r = juega(cfg, 'bueno');
   for (const [id, i] of r.estrellas) hechas.add(id + i);
-  for (const m of lista) for (const s of m.estrellas) if (s.total) (totales[m.id] ||= {})[s.cuenta] = (totales[m.id][s.cuenta] || 0) + (r.cuenta[s.cuenta] || 0);
-  ayuda += r.comidoAliado; comido += r.comido;
+  seg += r.dur + 8;
 }
-const inicio = Date.now();
-for (const n of [1, 2, 3, 4, 6, 9]) for (let i = 0; i < 5 && Date.now() - inicio < 40000; i++) viaje(n, false);     // 30 viajes subiendo de nivel
-const solas = hechas.size, v1 = viajes;
-while (viajes < v1 + 40 && Date.now() - inicio < 70000) viaje(9, viajes % 2 === 0);
-const faltan = lista.flatMap((m) => m.estrellas.map((s, i) => (hechas.has(m.id + i) ? null : `${m.id}${i + 1}`))).filter(Boolean);
-console.log(`${mundo}: ${solas}/${lista.length * 3} estrellas sin buscarlas en ${v1} viajes · ${hechas.size} tras ${viajes} · quedan ${faltan.length}: ${faltan.join(' ')}`);
-console.log(`aliados: ${(100 * ayuda / Math.max(1, comido)).toFixed(0)} % de lo comido`);
+for (let i = 0; i < 40; i++) viaje([1, 2, 3, 4, 6, 9, 9, 9][Math.floor(i / 5)]);
+const solas = hechas.size, deSolas = [...hechas];
+const pendientes = lista.flatMap((m) => m.estrellas.map((s, i) => ({ k: m.id + i, como: s.como || {}, ref: `${m.id}${i + 1}` })));
+const v1 = viajes; seg = 0;
+const limite = Date.now() + 75000;
+for (let ronda = 0; ronda < 12 && Date.now() < limite; ronda++) for (const s of pendientes) { if (!hechas.has(s.k) && Date.now() < limite) viaje(9, s.como); }
+const faltan = pendientes.filter((s) => !hechas.has(s.k)).map((s) => s.ref);
+console.log(`${mundo}: sin buscarlas ${solas}/${pendientes.length} (${Math.round(100 * solas / pendientes.length)} %) en ${v1} viajes · persiguiendo: ${hechas.size}/${pendientes.length} en ${viajes - v1} viajes más, ${(seg / 3600).toFixed(1)} h · sin lograr: ${faltan.join(' ') || 'ninguna'}`);
+if (process.argv.includes('-v')) console.log('solas:', deSolas.join(' '));

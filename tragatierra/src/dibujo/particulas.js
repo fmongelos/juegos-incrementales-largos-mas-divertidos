@@ -5,14 +5,20 @@ export function creaParticulas() {
   const P = Array.from({ length: 260 }, () => ({ v: 0, x: 0, y: 0, vx: 0, vy: 0, s: 0, c: '' })); let pi = 0;
   const T = Array.from({ length: 16 }, () => ({ v: 0, x: 0, y: 0, s: '', c: '', t: 20 })); let ti = 0;
   const F = Array.from({ length: 60 }, () => ({ v: 0, x: 0, y: 0, k: 0, spr: null })); let fi = 0;
-  const fuentes = [], porColor = new Map(), puestos = [];
-  const e = { sacude: 0, destello: 0, reducido: false };
+  const fuentes = [], porColor = new Map(), cola = [];
+  let aviso = null;
+  const e = { sacude: 0, destello: 0, reducido: false, franja: 156, ignora: '' };
 
   function chispas(x, y, color, n, fuerza = 6) { for (let i = 0; i < n; i++) { const p = P[(pi = (pi + 1) % P.length)], a = azar(0, TAU), v = azar(1, fuerza); p.v = azar(0.25, 0.6); p.x = x; p.y = y; p.vx = Math.cos(a) * v; p.vy = Math.sin(a) * v - 2; p.s = azar(0.1, 0.27); p.c = color; } }
   function texto(x, y, s, color = '#fff', tam = 19) {
+    // los avisos salen de uno en uno en la franja bajo el marcador; en la tierra solo los «+n»
+    if (s[0] !== '+') {
+      if (s === e.ignora) return;
+      if (aviso?.s === s) aviso.v = Math.max(aviso.v, 0.6);
+      else if (!cola.some((o) => o.s === s)) { cola.push({ s, c: color, t: Math.min(tam, 28), v: 1 }); if (cola.length > 2) cola.shift(); }
+      return;
+    }
     let t = null;
-    // el mismo rótulo no se repite en pila: se renueva
-    if (s[0] !== '+') t = T.find((o) => o.v > 0 && o.s === s) || null;
     if (s[0] === '+') for (let i = 0; i < T.length; i++) { const o = T[i]; if (o.v > 0.45 && o.s[0] === '+' && Math.abs(o.x - x) < 3.5 && Math.abs(o.y - y) < 2) { t = o; break; } }
     t ||= T[(ti = (ti + 1) % T.length)]; t.v = 0.9; t.x = x; t.y = y; t.s = s; t.c = color; t.t = tam;
   }
@@ -51,9 +57,12 @@ export function creaParticulas() {
       bus.on('roca_para', (c, r) => { chispas(c + 0.5, r + 1, '#ddd', 6, 5); e.sacude = Math.max(e.sacude, 3); });
     },
     // al abrir la mutación no quedan rótulos detrás de las cartas
-    calla() { for (const l of [T, P]) for (const x of l) x.v = 0; e.sacude = e.destello = 0; },
-    limpia() { for (const l of [P, T, F]) for (const x of l) x.v = 0; e.sacude = e.destello = 0; },
+    calla() { for (const l of [T, P]) for (const x of l) x.v = 0; cola.length = 0; aviso = null; e.sacude = e.destello = 0; },
+    limpia() { for (const l of [P, T, F]) for (const x of l) x.v = 0; cola.length = 0; aviso = null; e.sacude = e.destello = 0; },
     actualiza(J, dt) {
+      // si hay otro esperando, el actual se acorta
+      if (aviso && (aviso.v -= dt * (cola.length ? 1.6 : 1)) <= 0) aviso = null;
+      aviso ||= cola.shift() || null;
       for (let i = 0; i < P.length; i++) { const p = P[i]; if (p.v > 0) { p.v -= dt; p.vy += 22 * dt; p.x += p.vx * dt; p.y += p.vy * dt; } }
       for (let i = 0; i < T.length; i++) { const p = T[i]; if (p.v > 0) { p.v -= dt; p.y -= 1.4 * dt; } }
       for (let i = 0; i < F.length; i++) {
@@ -84,18 +93,16 @@ export function creaParticulas() {
       }
       return;
       }
-      puestos.length = 0;
       for (let i = 0; i < T.length; i++) {
         const p = T[i]; if (p.v <= 0) continue;
-        const esc = 1 + Math.max(0, p.v - 0.75) * 3;
-        let y = Math.max(112, Y(p.y)), tam = Math.round(p.t * esc);
-        // nunca encima de la criatura: se aparta por arriba (o por abajo si está pegada al marcador) y se apilan
-        if (J && Math.abs(p.x - J.x) < 4 && Math.abs(y - Y(J.y)) < C * 2.4) y = Y(J.y) - C * 2.4 > 140 ? Y(J.y) - C * 2.4 : Y(J.y) + C * 2.4;
-        for (let k = 0; k < puestos.length; k++) if (Math.abs(puestos[k] - y) < 24) { y += J && y > Y(J.y) ? 25 : -25; k = -1; }
-        puestos.push(y);
-        if (puestos.length > 3 && p.s[0] !== '+') continue;   // como mucho tres avisos a la vez
-        const medio = (sello(p.s, p.c).w * tam) / 44, ancho = COLS * C;
-        rotulo(g, p.s, medio * 2 >= ancho - 8 ? ancho / 2 : limite(X(p.x), medio + 4, ancho - medio - 4), y, medio * 2 >= ancho - 8 ? Math.round((tam * (ancho - 8)) / (medio * 2)) : tam, p.c, Math.min(1, p.v * 3));
+        let y = Math.max(190, Y(p.y)); const tam = Math.round(p.t * (1 + Math.max(0, p.v - 0.75) * 3));
+        if (J && Math.abs(p.x - J.x) < 3 && Math.abs(y - Y(J.y)) < C * 2.4) y = Y(J.y) - C * 2.4;
+        const medio = (sello(p.s, p.c).w * tam) / 44;
+        rotulo(g, p.s, limite(X(p.x), medio + 4, COLS * C - medio - 4), y, tam, p.c, Math.min(1, p.v * 3));
+      }
+      if (aviso) {
+        const ancho = COLS * C, w = (sello(aviso.s, aviso.c).w * aviso.t) / 22;
+        rotulo(g, aviso.s, ancho / 2, e.franja, w > ancho - 16 ? (aviso.t * (ancho - 16)) / w : aviso.t, aviso.c, Math.min(1, aviso.v * 4));
       }
     },
   });

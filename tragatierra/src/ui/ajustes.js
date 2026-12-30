@@ -21,7 +21,7 @@ function pegar(raiz, app) {
   const carga = async () => {
     const otra = deserializa(t.value.trim());
     if (!otra) return app.avisa('Ese código no vale o está incompleto.');
-    const si = await app.pregunta('¿Cambiar de partida?', `La de ahora: ${resumen(app.perfil)}. La del código: ${resumen(otra)}. La de ahora se pierde.`, [['Dejar la de ahora', false], ['Cargar la del código', true]]);
+    const si = await app.pregunta('¿Cambiar de partida?', `La de ahora: ${resumen(app.perfil)}. La del código: ${resumen(otra)}. Se guarda una copia de la de ahora.`, [['Dejar la de ahora', false], ['Cargar la del código', true]]);
     if (si) app.importa(otra);
   };
   hoja(raiz, [el('h2', {}, 'Cargar partida'), t,

@@ -1,8 +1,10 @@
 // Marcador del viaje en DOM (solo se toca lo que cambia) y botón de habilidad al alcance del pulgar.
 import { el, pic, ic, chip } from './componentes.js';
 import { fmt } from '../meta/numeros.js';
+import { iconoMutacion } from './mutacion.js';
 import { retrato } from '../arte/personajes.js';
 import { corazon } from '../arte/criaturas-mundo.js';
+import { tarjetaGuardian } from '../arte/escenas.js';
 
 const ICONO_CUENTA = { prof: 'mision_bajar', topos: 'mision_cazar', aplastados: 'mision_romper', rocas: 'mision_romper', combo: 'mision_racha', cofres: 'mision_cofre', huevos: 'mision_huevo', guardian: 'mision_guardian', corazon: 'mision_guardian', gemas: 'gema', ambar: 'ambar', raros: 'hallazgo', energia: 'energia', mutaciones: 'mandibula', habilidades: 'rayo', golpes: 'est_escudo' };
 export const iconoMision = (m) => m.icono || ICONO_CUENTA[m.estrellas[0]?.cuenta] || 'mision_escoltar';
@@ -10,7 +12,7 @@ export const iconoMision = (m) => m.icono || ICONO_CUENTA[m.estrellas[0]?.cuenta
 export function creaHud(raiz, app) {
   const relleno = el('i'), textoE = el('b'), energia = el('div', { class: 'energia' }, relleno, textoE, ic('energia', 40));
   const bolsa = el('div', { class: 'bolsa' }), tragar = el('i'), filaT = el('div', { class: 'tragar' }, ic('mandibula', 20, 'Mutación'), el('div', { class: 'barra' }, tragar));
-  const fijadas = el('div', { class: 'fijadas' });
+  const fijadas = el('div', { class: 'fijadas' }), build = el('div', { style: 'position:absolute;left:8px;bottom:14px;display:flex;flex-wrap:wrap;gap:3px;max-width:55%;pointer-events:none' });
   const tramos = el('div', { style: 'position:absolute;inset:0;display:flex;flex-direction:column;border-radius:6px;overflow:hidden' });
   const marcaYo = el('span'), yo = el('div', { class: 'yo' }, marcaYo), record = el('div', { class: 'record' });
   const fin = el('div', { style: 'position:absolute;left:-10px;bottom:-30px' });
@@ -21,17 +23,22 @@ export function creaHud(raiz, app) {
   const relBoton = el('i'), cara = el('div'), nombre = el('span');
   const hab = el('button', { type: 'button', class: 'habilidad', hidden: true }, relBoton, cara, nombre);
   const globo = el('div', { class: 'explica', hidden: true });
-  let tGlobo = 0, habilidad = null, carga = 0, explicada = false;
+  let tGlobo = 0, tCartel = 0, habilidad = null, carga = 0, explicada = false, mundoId = '';
+  const cartel = el('div', { class: 'cartel-guardian', hidden: true });
   const explica = (texto) => { globo.textContent = texto; globo.hidden = false; clearTimeout(tGlobo); tGlobo = setTimeout(() => { globo.hidden = true; }, 3200); };
   const efecto = () => (habilidad?.desc || '').split('.')[0];
-  hab.onpointerdown = (e) => { e.preventDefault(); if (carga < 1) return explica(`Cargando: come más. ${efecto()}.`); globo.hidden = true; app.habilidad(); };
-  const raizHud = el('div', { class: 'hud', hidden: true }, el('div', { class: 'arriba' }, energia, bolsa, filaT), fijadas, cinta, jefe, aviso, tutorial, globo, hab);
+  hab.onpointerdown = (e) => { e.preventDefault(); if (carga < 1) { const a = app.perfil.ajustes; if (!a.habilidadTocada) { a.habilidadTocada = true; explica(`Come más para cargar. ${efecto()}.`); } return; } globo.hidden = true; app.habilidad(); };
+  const raizHud = el('div', { class: 'hud', hidden: true }, el('div', { class: 'arriba' }, energia, bolsa, filaT), fijadas, build, cinta, jefe, aviso, tutorial, globo, build, cartel, hab);
   raiz.append(raizHud);
   let prev = {}, nGemas, nMineral, ultimo = 0;
   const pon = (k, v, fn) => { if (prev[k] !== v) { prev[k] = v; fn(v); } };
 
+  // los avisos del lienzo van justo debajo del marcador (o de los corazones del guardián)
+  let api = null;
+  const mideFranja = () => { if (api) api.franja = Math.round(jefe.hidden ? raizHud.querySelector('.arriba').getBoundingClientRect().bottom + 74 : jefe.getBoundingClientRect().bottom + 24); };
+
   function monta(V) {
-    prev = {};
+    prev = {}; build.replaceChildren(); cartel.hidden = true; clearTimeout(tCartel); mundoId = V.mundo.id;
     nGemas = chip(app.datos, 'gemas', 0); nMineral = chip(app.datos, V.mundo.mineral.id, 0);
     bolsa.replaceChildren(nGemas, nMineral);
     const fondo = V.g.fondo, est = V.mundo.estratos;
@@ -57,8 +64,15 @@ export function creaHud(raiz, app) {
     g.beginPath(); g.roundRect(x - 9, y - 3, 18, 42, 9); g.fill(); g.stroke(); g.beginPath(); g.roundRect(x - 17, y + 26, 42, 34, 14); g.fill(); g.stroke();
   }
 
-  return {
-    muestra(si, V) { raizHud.hidden = !si; if (si && V) { monta(V); this.actualiza(V); } },
+  return api = {
+    franja: 156,
+    // cartel pintado del guardián: un segundo, sin tapar el dedo
+    llega(V) {
+      const w = Math.round(Math.min(230, innerWidth - 90, innerHeight * 0.3)), h = Math.round(w * 0.78), t0 = performance.now();
+      cartel.replaceChildren(pic(w, h, (g) => tarjetaGuardian(g, mundoId, 3, 3, w - 6, h - 6, (performance.now() - t0) / 1000, { nombre: V.mundo.guardian.nombre }), { vivo: true }));
+      cartel.hidden = false; clearTimeout(tCartel); tCartel = setTimeout(() => { cartel.hidden = true; cartel.replaceChildren(); }, 1200);
+    },
+    muestra(si, V) { raizHud.hidden = !si; if (si && V) { monta(V); this.actualiza(V); mideFranja(); } },
     actualiza(V) {
       const ahora = performance.now();
       if (ahora - ultimo < 50 && V.fase === 'juego') return;   // el DOM a 20 Hz basta
@@ -79,7 +93,10 @@ export function creaHud(raiz, app) {
       pon('jefe', gu ? `${gu.vida}/${gu.vidaMax}` : '', (v) => {
         jefe.hidden = !v; fijadas.hidden = !!v;
         if (v) jefe.replaceChildren(el('strong', {}, V.mundo.guardian.nombre), el('div', {}, Array.from({ length: gu.vidaMax }, (_, k) => ic('est_vida', gu.vidaMax > 8 ? 22 : 30)).map((c, k) => { c.classList.toggle('gastado', k >= gu.vida); return c; })));
+        mideFranja();
       });
+      // lo que llevas puesto en este viaje; las evoluciones, con marco dorado
+      pon('build', V.mutaciones.length, () => { build.replaceChildren(...V.mutaciones.map((m) => el('span', { class: 'llevo' + ((V.cfg.evoluciones || []).includes(m.def) ? ' evo' : ''), title: m.def.nombre }, ic(iconoMutacion(m.def), 24, m.def.nombre)))); });
       pon('poca', poca, (v) => { aviso.hidden = !v; });
       pon('listo', V.fase === 'listo', (v) => { if (!v) tutorial.style.display = 'none'; });
       for (const n of fijadas.children) {
@@ -88,6 +105,7 @@ export function creaHud(raiz, app) {
         if (i >= 0) { const s = m.def.estrellas[i]; texto = `${Math.min(s.meta, Math.floor((V.cuenta[s.cuenta] || 0) + (s.total ? m.total[s.cuenta] || 0 : 0)))}/${s.meta}`; }
         if (n.b.textContent !== texto) { n.b.textContent = texto; n.classList.toggle('hecha', i < 0); }
       }
+      pon('b', V.mutaciones.length, () => build.replaceChildren(...V.mutaciones.map(({ def }) => el('span', { title: def.nombre, style: `display:grid;place-items:center;width:30px;height:30px;border-radius:9px;background:#1d0926cc;border:2px solid ${def.color}` }, ic(iconoMutacion(def), 22, def.nombre)))));
       const h = V.cfg.personaje.habilidad;
       carga = V.carga;
       // la primera vez que está lista, se cuenta qué hace

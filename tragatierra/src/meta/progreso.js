@@ -3,7 +3,7 @@ import { statsBase, PASO } from '../motor/viaje.js';
 import { aplicaBonos, sumaBonos } from '../motor/bonos.js';
 import { PIEZAS, CONJUNTOS, MASCOTAS, SALAS, PERMANENTE, FUENTES_BONOS } from '../datos/sistemas.js';
 import { accion, si, no } from './comun.js';
-import { CORAZON_CADA, FICHA, HIERRO_ASEGURADO } from '../datos/cofres.js';
+import { CORAZON_CADA, FICHA, HIERRO_ASEGURADO, PAGA_RETO, PAGA_RETO_BASE, textoPagaReto } from '../datos/cofres.js';
 
 export const VERSION = 2;
 export const NIVEL_MAX = 10;
@@ -37,13 +37,20 @@ export function abona(p, k, n) {
 // Fuentes de mejoras permanentes: (perfil, datos) -> {perforacion, iman, velocidad, energia, racha, suerte...}
 export const bonosDe = (p, datos) => sumaBonos(...[...new Set([...FUENTES_BONOS, ...(datos.FUENTES_BONOS || [])])].map((f) => f(p, datos)));
 
+const sinPegas = (p, def) => !!CONJUNTOS.find((c) => c.id === def.conjunto)?.sinPegas && Object.values(p.puesto).filter((x) => x.startsWith(def.conjunto + '-')).length === 4;
+const MENOS_ES_MEJOR = ['golpe', 'golpeRoca', 'mutaMeta'];
+const soloVentajas = (def) => (!def.mods ? def : { ...def, mods(st, n) {
+  const antes = { ...st };
+  def.mods(st, n);
+  for (const k in antes) if (typeof st[k] === 'number' && (MENOS_ES_MEJOR.includes(k) ? st[k] > antes[k] : st[k] < antes[k])) st[k] = antes[k];
+} });
 // Piezas puestas, efectos de conjunto (2 o 4 puestas), mejoras permanentes con gancho, mascota y mutación de ruleta.
 function extrasViaje(p, datos) {
   const l = [{ def: PERMANENTE }], llevo = {};
   for (const id of Object.values(p.puesto)) {
     const def = PIEZAS.find((x) => x.id === id);
     if (!def || !p.piezas[id]) continue;
-    l.push({ def, nivel: p.piezas[id].nivel }); llevo[def.conjunto] = (llevo[def.conjunto] || 0) + 1;
+    l.push({ def: sinPegas(p, def) ? soloVentajas(def) : def, nivel: p.piezas[id].nivel }); llevo[def.conjunto] = (llevo[def.conjunto] || 0) + 1;
   }
   for (const c of CONJUNTOS) if (llevo[c.id] >= 2) l.push({ def: llevo[c.id] >= 4 ? c.cuatro : c.dos });
   const m = MASCOTAS.find((x) => x.id === p.mascota);
@@ -85,7 +92,17 @@ export const elegirPresion = (p, n, mundo = p.mundo) => accion((q) => {
   q.presion[mundo] = n;
   return si({ presion: n });
 })(p);
-export const retos = (p, datos) => datos.SELLOS.map((s) => ({ id: s.id, nombre: s.nombre, desc: s.desc, premio: s.premio, activo: p.sellos.includes(s.id) }));
+const pagaDe = (s) => s.paga || PAGA_RETO[s.id] || PAGA_RETO_BASE;
+export const retos = (p, datos) => datos.SELLOS.map((s) => ({ id: s.id, nombre: s.nombre, desc: s.desc, paga: textoPagaReto(pagaDe(s)), activo: p.sellos.includes(s.id) }));
+// Ajusta lo que trae el viaje: el plus de mineral de la Presión exige el corazón y los retos abonan lo suyo.
+function liquidaRiesgo(p, datos, r, rm, informe) {
+  if (r.presion && !r.gano && r.jornal !== undefined && r.desenterrado !== undefined) informe.mineral = Math.min(r.mineral, r.jornal + r.desenterrado);
+  if (r.prof < rm.record / 2) return;   // un viaje cortado pronto no cobra retos
+  let extra = 0, fichas = 0;
+  for (const s of datos.SELLOS) if (p.sellos.includes(s.id)) { const g = pagaDe(s); extra += g.mineral || 0; fichas += g.fichas || 0; }
+  if (extra) { const n = Math.max(1, Math.round(informe.mineral * extra)); informe.mineral += n; informe.retoMineral = n; }
+  if (fichas) { p.fichas += fichas; informe.retoFichas = fichas; }
+}
 export const alternarSello = (p, datos, id) => accion((q) => {
   if (!datos.SELLOS.some((s) => s.id === id)) return no('Ese reto no existe');
   const activo = !q.sellos.includes(id);
@@ -115,7 +132,7 @@ export function configViaje(p, datos, opciones = {}) {
       const r = p.misiones[m.id];
       return { def: m, estrellas: r ? r.estrellas.slice() : [false, false, false], total: r ? { ...r.total } : {} };
     }),
-    sellos: datos.SELLOS.filter((s) => p.sellos.includes(s.id)),
+    sellos: datos.SELLOS.filter((s) => p.sellos.includes(s.id)).map((s) => ({ ...s, premio: 0 })),   // no pagan gemas: se liquidan al volver
     huevos: p.huevos.filter((h) => p.viajes + 1 >= (h.viaje || 0)).slice(0, 1), album: p.album.slice(), inicio: atajo ? atajo.r : 0,
     semilla: opciones.semilla ?? ((Math.random() * 2 ** 32) >>> 0),
   };
@@ -147,7 +164,8 @@ export function aplicaViaje(p, datos, r) {
   const antes = cumplidos(p);
   const primerGuardian = r.guardianCaido && !rm.guardian, yaDespierto = rm.corazon, secretosAntes = p.album.length;
   p.viajes++; rm.viajes++; p.gemas += r.gemas; p.ganado += r.gemas;
-  p.minerales[mundo.mineral.id] = (p.minerales[mundo.mineral.id] || 0) + r.mineral;
+  liquidaRiesgo(p, datos, r, rm, informe);
+  p.minerales[mundo.mineral.id] = (p.minerales[mundo.mineral.id] || 0) + informe.mineral;
   rm.record = Math.max(rm.record, r.prof);
   if (r.gano) rm.corazon = true;
     for (const h of r.hallazgos) if (!p.album.includes(h)) p.album.push(h);
