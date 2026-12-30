@@ -98,7 +98,7 @@ function jugar(sets, az, o) {
   const misiones = [];
   sets.forEach((s, i) => { if (s.via === 'misión') for (let p = 0; p < 4; p++) { const azar = Math.floor(az() * 14); misiones.push([s.nombre === 'Madriguero Novato' ? CFG.primerasMisiones[p] : abre(s.mundo) + 6 + p * 14 + azar, i, p]); } });
   misiones.sort((a, b) => a[0] - b[0]);
-  const st = { piezas: 0, repes: 0, inutiles: 0, fabricadas: 0, fichas: 0, primerSet: null, sequia: 0, sequiaHistoria: 0, sets: {}, cofres: 0, porRareza: [0, 0, 0, 0, 0] };
+  const st = { piezas: 0, repes: 0, fabricadas: 0, fichas: 0, primerSet: null, sequia: 0, sequiaHistoria: 0, sets: {}, cofres: 0, porRareza: [0, 0, 0, 0, 0] };
   const perfil = o.perfil;
   const nivel = sets.map(() => [0, 0, 0, 0]), copias = sets.map(() => [0, 0, 0, 0]); // nivel 0..3 (3 = templada)
   let bolsaFab = 0, bolsaSubir = 0, bolsaFichas = 0, ultimaNueva = 0, caras = 0, im = 0, completos = 0, enPosesion = 0, sinEspecial = 0, especiales = 0;
@@ -279,7 +279,8 @@ function perfiles(titulo, sets, hitos) {
   const filas = [], datos = [];
   for (const [nombre, perfil] of Object.entries(PERFILES)) {
     const res = [];
-    for (let j = 0; j < JUGADORES; j++) res.push(jugar(sets, rng(SEMILLA * 100003 + j), { maxViajes: CFG.maxViajes, hitos, perfil, hastaMaximo: true }));
+    // el «todo al máximo» recorre miles de viajes: bastan 200 jugadores por perfil
+    for (let j = 0; j < Math.min(JUGADORES, 200); j++) res.push(jugar(sets, rng(SEMILLA * 100003 + j), { maxViajes: CFG.maxViajes, hitos, perfil, hastaMaximo: perfil.fundir > 0 || perfil.reparto[1] > 0 || perfil.reparto[0] > 0 }));
     const med = g => q(res.map(g), .5), h = hitos.at(-1);
     const todo = med(x => x.total ?? Infinity), max = med(x => x.maximo ?? Infinity);
     const d = { todo, max, sets: med(x => x.foto[h].sets), niveles: med(x => x.foto[h].niveles), giros: med(x => x.foto[h].giros), bolsas: med(x => x.foto[h].gemas), cosm: med(x => x.foto[h].cosmeticos) };
@@ -289,7 +290,11 @@ function perfiles(titulo, sets, hitos) {
   console.log(`\n### ${titulo}\n`);
   console.log(tabla(['Perfil', 'Colección: viajes', 'horas', 'P90', `Conjuntos al ${hitos.at(-1)}`, `Niveles al ${hitos.at(-1)}`, `Giros al ${hitos.at(-1)}`, 'Bolsas de gemas o mineral', 'Cosméticos', 'Todo al máximo: viajes'], filas));
   const t = datos.map(d => d.todo);
-  console.log(`\nColección: el perfil más lento tarda ×${(Math.max(...t) / Math.min(...t)).toFixed(2)} que el más rápido.`);
+  // dominado: otro perfil es igual o mejor en colección, niveles, giros y cosméticos, y mejor en algo
+  const ejes = d => [-d.todo, d.niveles, d.giros, d.cosm];
+  const dom = Object.keys(PERFILES).filter((_, i) => datos.some((o, j) => j !== i && ejes(o).every((v, k) => v >= ejes(datos[i])[k]) && ejes(o).some((v, k) => v > ejes(datos[i])[k])));
+  console.log(`\nPerfiles superados en todo por otro: ${dom.join(', ') || 'ninguno'}.`);
+  console.log(`Colección: el perfil más lento tarda ×${(Math.max(...t) / Math.min(...t)).toFixed(2)} que el más rápido.`);
 }
 
 function topes(sets) {

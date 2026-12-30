@@ -68,11 +68,11 @@ for (const [w, h] of [[390, 844], [320, 568]].filter(([w]) => QUE === 'todo' || 
   await foto(q, `${t}-04-madriguera`);
   await q.evaluate(() => window.__tt.dar('gemas', 2000));
   await q.evaluate(() => window.__tt.abrir('mejoras')); await foto(q, `${t}-05-mejoras`);
-  await q.locator('.ficha.comprable').first().tap();
+  await q.locator('.nodo.comprable').first().tap(); await q.locator('.hoja .principal').tap();
   const g1 = (await estado(q)).gemas;
   await q.reload(); await q.waitForFunction(() => window.__tt);
   console.log(t, 'recarga tras comprar conserva', g1, '->', (await estado(q)).gemas, await q.evaluate(() => window.__tt.estado.perfil.arbol));
-  for (const n of ['equipo', 'misiones', 'ajustes']) { await q.evaluate((x) => window.__tt.abrir(x), n); await foto(q, `${t}-06-${n}`); }
+  for (const n of ['madriguera', 'mapa', 'equipo', 'misiones', 'plaza', 'armeria', 'ruleta', 'mascotas', 'sastreria', 'bazar', 'museo', 'previo', 'diario', 'ajustes']) { await q.evaluate((x) => window.__tt.abrir(x), n); await foto(q, `${t}-06-${n}`); }
   // segundo viaje entero, acelerado
   await q.evaluate(() => { const T = window.__tt; T.semilla(3); T.mandos.viajar(); T.mandos.apunta(7, 8); });
   for (let i = 0; i < 80; i++) {

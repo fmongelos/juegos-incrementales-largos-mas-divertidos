@@ -4,16 +4,34 @@ import { VERSION, nuevoPerfil } from './progreso.js';
 export const CLAVE = 'tragatierra.save';
 const COPIA = CLAVE + '.bak', MALA = 'tragatierra.ilegible', DEV = 'tragatierra.dev', TAB = 'tragatierra.tab';
 
+let guardaActual = null;
+// Las acciones de src/meta guardan por aquí; lo conecta creaGuardado.
+export const persiste = (p) => (guardaActual ? guardaActual(p) : false);
+
 const esObj = (x) => x !== null && typeof x === 'object' && !Array.isArray(x);
 const num = (x) => typeof x === 'number' && x >= 0 && x <= 1e300;
 const mapa = (o, f) => esObj(o) && Object.values(o).every(f);
 const textos = (a) => Array.isArray(a) && a.every((x) => typeof x === 'string');
 
 // v(n) -> v(n+1)
-const MIGRACIONES = {};
+const MIGRACIONES = {
+  // 1 -> 2: tiendas y colección. Los campos nuevos los completa nuevoPerfil().
+  1: (p) => ({ ...p, v: 2 }),
+};
+
+const entero = (x) => Number.isInteger(x) && x >= 0 && x <= 1e9;
+function validoSistemas(p) {
+  const r = p.ruleta, b = p.botin;
+  return entero(p.semilla) && entero(p.tiradas) && esObj(b) && Array.isArray(b.garantia) && b.garantia.length === 5 && b.garantia.every(entero) && entero(b.sinNueva) && typeof b.porDefecto === 'string'
+    && mapa(p.piezas, (q) => entero(q.nivel) && q.nivel >= 1 && q.nivel <= 4 && entero(q.copias) && q.copias >= 1) && mapa(p.cofres, entero)
+    && esObj(r) && ['giros', 'sinEspecial', 'compradas', 'viajes'].every((k) => entero(r[k])) && textos(r.ganados) && (r.mutacion === null || typeof r.mutacion === 'string') && (r.mineral === 0 || entero(r.mineral))
+    && mapa(p.mascotas, (m) => esObj(m) && entero(m.caricias)) && (p.mascota === null || typeof p.mascota === 'string')
+    && esObj(p.aspectos) && textos(p.aspectos.tenidos) && mapa(p.aspectos.puestos, (v) => typeof v === 'string')
+    && esObj(p.bazar) && entero(p.bazar.ronda) && textos(p.bazar.comprado) && textos(p.museo) && mapa(p.totales, num);
+}
 
 function valido(p) {
-  return ['viajes', 'ganado', 'gemas', 'fichas', 'chatarra', 'planeta'].every((k) => num(p[k])) && mapa(p.minerales, num)
+  return validoSistemas(p) && ['viajes', 'ganado', 'gemas', 'fichas', 'chatarra', 'planeta'].every((k) => num(p[k])) && mapa(p.minerales, num)
     && mapa(p.piezas, (q) => esObj(q) && num(q.nivel) && num(q.copias)) && mapa(p.puesto, (v) => typeof v === 'string') && mapa(p.cofres, num) && mapa(p.constelacion, num) && esObj(p.mascotas) && mapa(p.arbol, num) && mapa(p.atajos, (v) => typeof v === 'boolean')
     && mapa(p.personajes, (r) => esObj(r) && num(r.nivel) && textos(r.talentos))
     && mapa(p.aliados, (r) => esObj(r) && num(r.nivel) && esObj(r.formas))
@@ -31,7 +49,9 @@ export function deserializa(texto) {
     let p = JSON.parse(texto);
     if (!esObj(p) || !Number.isInteger(p.v) || p.v < 1 || p.v > VERSION) return null;
     while (p.v < VERSION) p = MIGRACIONES[p.v](p);
-    p = { ...nuevoPerfil(), ...p };            // los campos que falten se completan
+    const base = nuevoPerfil();
+    p = { ...base, ...p };                     // los campos que falten se completan
+    for (const k of ['botin', 'ruleta', 'aspectos', 'bazar']) if (esObj(p[k])) p[k] = { ...base[k], ...p[k] };
     return valido(p) ? p : null;
   } catch { return null; }
 }
@@ -150,6 +170,7 @@ export function creaGuardado({ almacen, nube = null, ahora = Date.now, avisa = (
     } finally { n.ocupada = false; }
   }
 
+  guardaActual = guarda;
   return {
     carga, guarda, arranca, sincroniza,
     tomar() { pone(TAB, pestana); activa = true; return carga(); },

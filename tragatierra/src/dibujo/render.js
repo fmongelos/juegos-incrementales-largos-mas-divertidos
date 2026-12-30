@@ -1,189 +1,209 @@
-// Pinta un viaje. Lee el estado, no lo cambia. Usa src/arte si está; si no, dibujo sencillo.
-import { circulo, poli, criatura, corazon, mezcla, azar, TAU, OSCURO } from './formas.js';
+// Pinta un viaje con el arte. Lee el estado, no lo cambia.
+import { TAU } from './formas.js';
 import { creaTerreno } from './terreno.js';
 import { creaParticulas } from './particulas.js';
 import { creaCamara } from './camara.js';
 import { COLS } from '../motor/mundo.js';
+import * as M from '../arte/materiales.js';
+import * as W from '../arte/mundos.js';
+import { personaje } from '../arte/personajes.js';
+import { aliado, huevo } from '../arte/aliados.js';
+import { personajeEquipado, cofre } from '../arte/equipo.js';
+import { mascota } from '../arte/mascotas.js';
+import { icono } from '../arte/iconos.js';
 
-const PUNTOS = [3, 9], SIN = [];
+const PUNTOS = [3, 9], SIN = [], FH = 390;
+const SUELO = new Set(['vacio', 'tierra', 'dura']);
 
-export function creaRender(cv, arte = {}) {
+export function creaRender(cv) {
   const g = cv.getContext('2d', { alpha: false });
-  const terreno = creaTerreno(arte.mundos?.pintaRaiz && { raiz: arte.mundos.pintaRaiz }), fx = creaParticulas(), camara = creaCamara();
-  const vista = { W: 0, H: 0, C: 24, CP: 48, ox: 0, dpr: 1, tope: 2 };
-  let V = null, t = 0, cielo = null, cieloH = 0;
-  const colaPx = [{ x: 0, y: 0 }, { x: 0, y: 0 }, { x: 0, y: 0 }], colaRel = [{ x: 0, y: 0 }, { x: 0, y: 0 }, { x: 0, y: 0 }];
-  const opc = {}, opcArte = {}, opcAliado = {}, OPC_CRIA = { mordiendo: true };
+  const terreno = creaTerreno(), fx = creaParticulas(), camara = creaCamara();
+  const vista = { W: 0, H: 0, C: 24, CP: 36, ox: 0, dpr: 1, tope: 1.5 };
+  let V = null, t = 0, fondo = null, cielo = null, gemas = null, raices = new Map(), golpe = 0, mascotaId = null, equipo = null;
+  const cola = [{ x: 0, y: 0 }, { x: 0, y: 0 }, { x: 0, y: 0 }], pet = { x: 7, y: 0 };
+  const opc = {}, opcAliado = {}, opcCelda = {};
+  const arteDe = () => (W.MUNDOS[V.mundo.id] ? V.mundo.id : W.MUNDOS[V.mundo.base] ? V.mundo.base : 'huerto');
 
   function medir() {
     const b = cv.getBoundingClientRect();
-    const W = vista.W = Math.max(280, b.width), H = vista.H = Math.max(400, b.height), dpr = vista.dpr = Math.min(devicePixelRatio || 1, vista.tope);
-    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
-    const C = Math.min(W, 480, H * 0.62) / COLS; vista.CP = Math.ceil(C * dpr); vista.C = vista.CP / dpr;
-    vista.ox = Math.round(((W - vista.C * COLS) / 2) * dpr) / dpr;
-    cieloH = 0;
-    if (V) terreno.prepara(V, vista.CP);
+    const Wd = vista.W = Math.max(280, b.width), H = vista.H = Math.max(400, b.height), dpr = vista.dpr = Math.min(devicePixelRatio || 1, vista.tope);
+    cv.width = Math.round(Wd * dpr); cv.height = Math.round(H * dpr);
+    const C = Math.min(Wd, 480, H * 0.62) / COLS; vista.CP = Math.ceil(C * dpr); vista.C = vista.CP / dpr;
+    vista.ox = Math.round(((Wd - vista.C * COLS) / 2) * dpr) / dpr;
+    M.configura({ escala: dpr });
+    if (V) preparaTodo();
   }
 
-  function carga(viaje) {
-    V = viaje; cieloH = 0;
-    fx.limpia(); terreno.prepara(V, vista.CP); camara.centra(V, vista);
-    fx.conecta(V.bus, () => terreno.sprites);
+  // El fondo entero se hornea en una sola imagen: un solo blit opaco por fotograma.
+  function horneaFondo() {
+    const id = arteDe(), A = W.MUNDOS[id], { W: w, H, dpr } = vista;
+    fondo = M.lienzo(w * dpr, (H + FH) * dpr);
+    const q = fondo.getContext('2d', { alpha: false });
+    q.scale(dpr, dpr);
+    q.fillStyle = M.mezcla(A.hondo[0], A.hondo[1], 0.55); q.fillRect(0, 0, w, H + FH);
+    const orig = q.drawImage.bind(q); let n = 0;
+    q.drawImage = (...a) => { if (n++) orig(...a); };          // sin el degradado, que no casa al repetir
+    W.pintaFondo(q, id, { w, h: H + FH, camY: 0, t: 0 });
+    delete q.drawImage;
+    const p = V.mundo.paleta;
+    cielo = null;
+    if (p?.cielo) {
+      cielo = M.lienzo(w * dpr, 300 * dpr);
+      const k = cielo.getContext('2d'), C = vista.C, ox = vista.ox, s = 300;
+      k.scale(dpr, dpr);
+      const gr = k.createLinearGradient(0, 0, 0, s); gr.addColorStop(0, p.cielo[0]); gr.addColorStop(0.6, p.cielo[1]); gr.addColorStop(1, p.cielo[2]);
+      k.fillStyle = gr; k.fillRect(0, 0, w, s);
+      M.halo(k, w * 0.82, s - C * 3.4, C * 4, '#fff6c0', 1); M.disco(k, w * 0.82, s - C * 3.4, C * 1.3, '#fff3b0');
+      for (let capa = 0; capa < 2; capa++) {
+        k.fillStyle = p.colinas[capa]; k.beginPath(); k.moveTo(0, s);
+        for (let x = 0; x <= COLS + 1; x++) k.quadraticCurveTo(x * C + ox - C / 2, s - C * (capa ? 0.6 + M.hash(x, 2) * 0.7 : 1.6 + M.hash(x, 1) * 1.8), x * C + ox, s - C * (capa ? 0.5 : 1.4));
+        k.lineTo(w, s); k.fill();
+      }
+    }
+  }
+  function horneaGemas() {
+    const C = vista.C, dpr = vista.dpr;
+    gemas = { estratos: V.mundo.estratos.map((e) => {
+      const hz = (color, gorda) => { const L = C * (gorda ? 1.7 : 1.3), c = M.lienzo(L * dpr, L * dpr), q = c.getContext('2d'); q.scale(dpr, dpr); W.dibujaGema(q, L / 2, L / 2, C * (gorda ? 0.48 : 0.36), color, gorda); return c; };
+      return { gema: hz(e.gema, false), gorda: hz(e.g2, true) };
+    }) };
+  }
+  function preparaTodo() { raices = new Map(); horneaFondo(); horneaGemas(); terreno.prepara(V, vista); }
+
+  let estela = null, reloj = 0; const rastro = [];
+  function carga(viaje, extra = {}) {
+    V = viaje; estela = extra.estela || null; rastro.length = 0; mascotaId = extra.mascota || null; equipo = extra.equipo && Object.keys(extra.equipo).length ? extra.equipo : null;
+    M.configura({ escala: vista.dpr });
+    fx.limpia(); preparaTodo(); camara.centra(V, vista); golpe = 0; pet.x = V.J.x - 2; pet.y = V.J.y - 1;
+    fx.conecta(V.bus, () => gemas);
     V.bus.on('sucia', terreno.repinta);
+    V.bus.on('golpe', () => { golpe = 1; });
   }
 
   function actualiza(dt) {
-    t += dt;
+    t += dt; golpe = Math.max(0, golpe - dt * 2.5);
     fx.actualiza(V.J, dt);
+    if (estela && (reloj += dt) > 0.045) { reloj = 0; rastro.unshift({ x: V.J.x, y: V.J.y }); if (rastro.length > 10) rastro.pop(); }
     camara.sigue(V, vista, dt);
+    if (mascotaId) { pet.x += (V.J.x - 2.2 - pet.x) * dt * 2.5; pet.y += (V.J.y - 2 - pet.y) * dt * 2.5; }
   }
 
-  function dibujaCielo(yc) {
-    const C = vista.C, H = vista.H, W = vista.W, ox = vista.ox, p = V.mundo.paleta, suelo = 2 * C - yc;
-    if (cieloH !== H) { cielo = g.createLinearGradient(0, 0, 0, H * 0.45); cielo.addColorStop(0, p.cielo[0]); cielo.addColorStop(0.6, p.cielo[1]); cielo.addColorStop(1, p.cielo[2]); cieloH = H; }
-    g.fillStyle = cielo; g.fillRect(-ox - 9, -20, W + 18, suelo + 20);
-    circulo(g, W * 0.82, suelo - C * 3, C * 1.4, '#ffe9a0');
-    g.fillStyle = p.colinas[0]; g.beginPath(); g.moveTo(-ox, suelo); for (let x = 0; x <= COLS; x++) g.lineTo(x * C, suelo - C * (1.6 + Math.sin(x * 0.9) * 0.9)); g.lineTo(W, suelo); g.fill();
-    g.fillStyle = p.colinas[1]; g.beginPath(); g.moveTo(-ox, suelo); for (let x = 0; x <= COLS; x++) g.lineTo(x * C, suelo - C * (0.55 + Math.sin(x * 1.7 + 2) * 0.35)); g.lineTo(W, suelo); g.fill();
+  function raiz(c, r, X, Y) {
+    const C = vista.C, gr = V.g, k = gr.ver(c, r);
+    let m = 0, b = 0;
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (dx || dy) { if (gr.ver(c + dx, r + dy) === k) m |= 1 << b; b++; }
+    const clave = m * 4 + ((c + r) & 3);
+    let s = raices.get(clave);
+    if (!s) {
+      s = M.lienzo(C * 2 * vista.dpr, C * 2 * vista.dpr); const q = s.getContext('2d'); q.scale(vista.dpr, vista.dpr);
+      W.pintaRaiz(q, C / 2, C / 2, C, (dx, dy) => !!(m & (1 << ((dy + 1) * 3 + (dx + 1) - (dy > 0 || (dy === 0 && dx > 0) ? 1 : 0)))));
+      raices.set(clave, s);
+    }
+    g.drawImage(s, X(c) - C / 2, Y(r) - C / 2, C * 2, C * 2);
   }
 
-  function dibujaCorazon(X, Y) {
-    const C = vista.C, x = X(COLS / 2), y = Y(V.g.fondo + 1);
-    if (arte.mundos?.corazon) { arte.mundos.corazon(g, x, y - C * 1.5, C * 8, t, { mundo: V.mundo.id, despierto: V.fase === 'gloria' }); return; }
-    const lat = 1 + Math.pow(Math.max(0, Math.sin(t * 4)), 6) * 0.14;
-    for (let k = 5; k > 0; k--) { g.globalAlpha = 0.13; circulo(g, x, y - C, C * k * 2 * lat, '#ffd36a'); }
-    g.globalAlpha = 1;
-    g.fillStyle = '#ff2f6d'; corazon(g, x, y - C, C * 4.2 * lat);
-    g.fillStyle = '#ff7aa0'; corazon(g, x, y - C * 1.2, C * 2.8 * lat);
-    g.fillStyle = '#fff3c4'; corazon(g, x, y - C * 1.4, C * 1.2 * lat);
+  // todo lo que no es tierra: se estampa fotograma a fotograma
+  function cosas(X, Y, r0, r1) {
+    const C = vista.C, gr = V.g, tipos = V.reg.tipos, id = arteDe();
+    for (let r = Math.max(2, r0); r <= r1; r++) for (let c = 0; c < COLS; c++) {
+      const d = tipos[gr.ver(c, r)];
+      if (SUELO.has(d.id)) continue;
+      const n = c * 31 + r;
+      if (d.cofre) { opcCelda.tipo = d.cofre; cofre(g, X(c + 0.5), Y(r + 0.45), C * 1.35, t + n, opcCelda); continue; }
+      if (d.id === 'raiz') { raiz(c, r, X, Y); continue; }
+      if (d.id === 'huevo') { huevo(g, X(c + 0.5), Y(r + 0.4), C * 1.5, t, { mundo: id, estado: 'tiembla' }); continue; }
+      if (W.CELDAS.includes(d.id)) W.pintaCelda(g, id, d.id, X(c + 0.5), Y(r + 0.5), C, t, n);
+      else if (d.pinta) d.pinta(g, X(c), Y(r), C, () => false, V.mundo.estratos[gr.estratoDe(r)]);
+    }
   }
 
+  function cartel(x, y, w, h, material) { M.superficie(g, material, Math.round(x - w / 2), Math.round(y - h / 2), Math.round(w), h, { radio: 10, semilla: 4 }); }
   // carteles de las bocas: qué lado es seguro y qué promete el arriesgado
   function carteles(X, Y) {
     const C = vista.C;
     for (const b of V.g.bifurcaciones) {
-      const y = Y(b.r - 2.2);
+      const y = Y(b.r - 2.4);
       if (y < -60 || y > vista.H + 60) continue;
       for (let lado = 0; lado < 2; lado++) {
-        const x = X(lado ? 11.5 : 3.5), riesgo = lado === b.riesgo, w = C * 5.2;
-        g.fillStyle = OSCURO; g.beginPath(); g.roundRect(x - w / 2 - 2, y - 20, w + 4, 40, 8); g.fill();
-        g.fillStyle = riesgo ? '#b3302f' : '#2f8a55'; g.beginPath(); g.roundRect(x - w / 2, y - 18, w, 36, 7); g.fill();
-        if (riesgo) poli(g, [x - w / 2 + 12, y - 11, x - w / 2 + 21, y + 6, x - w / 2 + 3, y + 6], '#ffe14d', OSCURO, 2);
-        else circulo(g, x - w / 2 + 12, y - 1, 7, '#8dffb0');
-        fx.rotulo(g, riesgo ? 'RIESGO' : 'SEGURO', x + 8, y - 6, 15, '#fff');
-        fx.rotulo(g, riesgo ? b.premio : 'sin trampas', x + 8, y + 10, 15, riesgo ? '#ffe14d' : '#d8ffe4');
+        const x = X(lado ? 11.4 : 3.6), riesgo = lado === b.riesgo, w = Math.min(150, C * 6.4);
+        cartel(x, y, w, 56, riesgo ? 'magenta' : 'gema');
+        icono(g, riesgo ? 'est_peligro' : 'est_hecho', x - w / 2 + 20, y - 3, 28);
+        fx.rotulo(g, riesgo ? 'RIESGO' : 'SEGURO', x + 14, y - 11, 14, '#fff');
+        fx.rotulo(g, riesgo ? b.premio : 'tranquilo', x + 14, y + 8, 12, riesgo ? '#ffe14d' : '#e8fff0');
       }
     }
   }
 
   function entidades(X, Y) {
-    const C = vista.C;
+    const C = vista.C, id = arteDe();
     for (const e of V.ents) {
       const x = X(e.x), y = Y(e.y), r = e.r * C;
       if (y < -r * 2 || y > vista.H + r * 2) continue;
-      const jefe = e.tipo === 'guardian', propio = arte.mundos?.[jefe ? 'guardian' : 'enemigo'];
-      if (propio) {
-        propio(g, x, y, r * 2, t, { id: jefe ? V.mundo.id : e.def.id, mundo: V.mundo.id, estado: e.inv > 0 ? 'herido' : 'activo', vx: e.vx, botin: e.botin });
-        if (jefe) for (let i = 0; i < 3; i++) circulo(g, x + (i - 1) * 14, y - r - 16, 5, i < e.vida ? '#ff3b78' : '#0008');
-        continue;
-      }
-      if (e.def.dibuja) { e.def.dibuja(g, x, y, r * 2, t, e); continue; }
-      if (e.tipo === 'guardian') { // nabo dormilón
-        if (e.inv > 0 && ((t * 14) | 0) % 2) continue;
-        for (let s = -1; s <= 1; s++) { g.strokeStyle = '#3f8f3a'; g.lineWidth = r * 0.28; g.lineCap = 'round'; g.beginPath(); g.moveTo(x, y - r * 0.7); g.quadraticCurveTo(x + s * r * 0.3, y - r * 1.3, x + s * r * 0.8 + Math.sin(t * 2 + s) * 4, y - r * 1.5); g.stroke(); }
-        circulo(g, x, y, r + 3, OSCURO); circulo(g, x, y, r, '#f4e3ff'); g.fillStyle = '#c05fc0'; g.beginPath(); g.arc(x, y, r, Math.PI, TAU); g.fill();
-        for (let s = -1; s <= 1; s += 2) { circulo(g, x + s * r * 0.38, y + r * 0.1, r * 0.2, '#fff'); circulo(g, x + s * r * 0.38, y + r * 0.14, r * 0.11, OSCURO); g.strokeStyle = OSCURO; g.lineWidth = 3; g.beginPath(); g.moveTo(x + s * r * 0.6, y - r * 0.22); g.lineTo(x + s * r * 0.18, y - r * 0.08); g.stroke(); }
-        g.strokeStyle = OSCURO; g.lineWidth = 3; g.beginPath(); g.arc(x, y + r * 0.66, r * 0.22, Math.PI * 1.15, Math.PI * 1.85); g.stroke();
-        for (let i = 0; i < 3; i++) circulo(g, x + (i - 1) * 14, y - r - 16, 5, i < e.vida ? '#ff3b78' : '#0008');
-      } else { // topo
-        circulo(g, x, y, r + 2, OSCURO); circulo(g, x, y, r, '#7a5238'); circulo(g, x, y + r * 0.3, r * 0.5, '#c9a27a');
-        circulo(g, x + e.vx * r * 0.5, y + r * 0.15, r * 0.2, '#ff7aa0');
-        for (let s = -1; s <= 1; s += 2) { circulo(g, x + s * r * 0.35, y - r * 0.25, r * 0.17, '#fff'); circulo(g, x + s * r * 0.35 + e.vx * 2, y - r * 0.25, r * 0.09, OSCURO); }
-        if (e.botin) { circulo(g, x + r * 0.8, y - r * 0.8, 9, OSCURO); fx.rotulo(g, '' + e.botin, x + r * 0.8, y - r * 0.8, 15, '#ffe14d'); }
-      }
-    }
-  }
-
-  function aliados(X, Y) {
-    const C = vista.C, J = V.J;
-    for (let k = 0; k < V.aliados.length; k++) {
-      const a = V.aliados[k], x = X(a.x), y = Y(a.y), tam = C * (0.95 + a.nivel * 0.03);
-      const propio = arte.aliados?.aliado;
-      if (propio) { opcAliado.id = a.def.id; opcAliado.ang = J.ang; opcAliado.estado = J.furia > 0 ? 'furia' : 'muerde'; opcAliado.nivel = a.nivel; opcAliado.formas = a.formas; propio(g, x, y, tam, t + k, opcAliado); continue; }
-      if (a.def.id === 'miga') { criatura(g, x, y, tam / 2, J.ang, t + k, OPC_CRIA); continue; }
-      const al = Math.sin(t * 30) * 3;
-      g.fillStyle = '#ffffffaa'; g.beginPath(); g.ellipse(x - tam * 0.45, y - 4 + al, tam * 0.28, tam * 0.18, -0.5, 0, TAU); g.ellipse(x + tam * 0.45, y - 4 + al, tam * 0.28, tam * 0.18, 0.5, 0, TAU); g.fill();
-      circulo(g, x, y, tam * 0.42 + 2, OSCURO); circulo(g, x, y, tam * 0.42, a.def.color);
-      circulo(g, x - tam * 0.14, y - 2, 3, OSCURO); circulo(g, x + tam * 0.14, y - 2, 3, OSCURO);
+      if (e.tipo === 'guardian') W.guardian(g, x, y, r * 2.5, t, { mundo: id, estado: e.inv > 0 ? 'herido' : 'activo', vida: e.vida, vidaMax: e.def.vida });
+      else if (W.ENEMIGOS.some((q) => q.id === e.def.id)) W.enemigo(g, x, y, r * 2.3, t, { id: e.def.id, vx: e.vx, botin: e.botin });
+      else e.def.dibuja?.(g, x, y, r * 2, t, e);
     }
   }
 
   // dedo: {activo, x, y (px del lienzo), ax, ay (punto al que apunta)}
   function dibuja(dedo) {
-    const { W, H, C, CP, dpr, ox } = vista, J = V.J, camY = camara.y;
+    const { W: ancho, H, C, CP, dpr, ox } = vista, J = V.J, camY = camara.y;
+    const juego = V.fase === 'juego', impulso = V.ctx.impulsado();
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    const sy0 = Math.round((((camY * C * 0.35) % FH) + FH) % FH * dpr);
+    g.drawImage(fondo, 0, sy0, cv.width, cv.height, 0, 0, cv.width, cv.height);
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const est = V.mundo.estratos[V.g.estratoDe(J.y)];
-    g.fillStyle = est.hondo; g.fillRect(0, 0, W, H);
-    const sx = !fx.reducido && fx.sacude ? azar(-fx.sacude, fx.sacude) * 0.5 : 0, sy = !fx.reducido && fx.sacude ? azar(-fx.sacude, fx.sacude) * 0.5 : 0;
+    const mueve = fx.reducido ? 0 : fx.sacude * 0.5;
+    const sx = mueve ? (Math.random() - 0.5) * mueve * 2 : 0, sy = mueve ? (Math.random() - 0.5) * mueve * 2 : 0;
     g.save();
     g.translate(ox + sx, sy);
     const yc = Math.round(camY * CP) / dpr, X = (x) => x * C, Y = (y) => y * C - yc;
-    if (camY < 2.2) dibujaCielo(yc);
-    const r0 = terreno.dibuja(g, camY, yc, H, C), r1 = Math.ceil(camY + H / C) + 1;
-    if (ox > 1) { g.fillStyle = '#0009'; g.fillRect(-ox - 9, 2 * C - yc, ox + 9, H - 2 * C + yc + 20); g.fillRect(COLS * C, 2 * C - yc, ox + 9, H - 2 * C + yc + 20); }
-    const gr = V.g, roca = terreno.sprites.roca, ID = V.reg.ids;
-    for (const i of V.fis.mechas) if (i >= 0) { const r = gr.filaDe[(i / COLS) | 0], c = i % COLS; g.globalAlpha = 0.45 + 0.4 * Math.sin(t * 40); circulo(g, X(c + 0.5), Y(r + 0.5), C * (0.9 - gr.mecha[i] * 0.5), '#fff27a'); g.globalAlpha = 1; }
-    for (const i of V.fis.temblando) if (i >= 0 && gr.tipo[i] === ID.roca) { const r = gr.filaDe[(i / COLS) | 0], c = i % COLS; g.drawImage(roca, X(c) + Math.sin(t * 60) * 2.5, Y(r), C, C); }
-    for (const q of V.fis.rocas) if (q.v) g.drawImage(roca, X(q.c), Y(q.y), C, C);
-    // destellos sobre las gemas: brillan; la piedra es mate
-    g.fillStyle = '#fff';
-    for (let k = 0; k < 14; k++) {
-      const u = t * 1.4 + k * 0.37, paso = u | 0, f01 = u - paso;
-      const c = (paso * 7 + k * 5) % COLS, r = r0 + ((paso * 13 + k * 11) % Math.max(1, r1 - r0));
-      const d = V.reg.tipos[gr.ver(c, r)];
-      if (!d.atraible) continue;
-      const s = Math.sin(f01 * Math.PI) * C * 0.45, px = X(c + 0.65), py = Y(r + 0.3);
-      g.fillRect(px - s, py - 1, s * 2, 2); g.fillRect(px - 1, py - s, 2, s * 2);
-    }
+    if (camY < 2.2 && cielo) g.drawImage(cielo, -ox, 2 * C - yc - 300, ancho, 300);
+    terreno.dibuja(g, camY, yc, H);
+    const r0 = Math.max(0, Math.floor(camY) - 1), r1 = Math.ceil(camY + H / C) + 1;
+    const gr = V.g, ID = V.reg.ids, id = arteDe();
+    cosas(X, Y, r0, r1);
+    for (const i of V.fis.mechas) if (i >= 0) { const r = gr.filaDe[(i / COLS) | 0], c = i % COLS; M.halo(g, X(c + 0.5), Y(r + 0.5), C * (1.6 - gr.mecha[i]), '#fff27a', 0.6 + 0.4 * Math.sin(t * 40)); }
+    for (const i of V.fis.temblando) if (i >= 0 && gr.tipo[i] === ID.roca) { const r = gr.filaDe[(i / COLS) | 0], c = i % COLS; W.pintaCelda(g, id, 'roca', X(c + 0.5) + Math.sin(t * 60) * 2.5, Y(r + 0.5), C, t, 0); }
+    for (const q of V.fis.rocas) if (q.v) W.pintaCelda(g, id, 'roca', X(q.c + 0.5), Y(q.y + 0.5), C, t, 0);
     carteles(X, Y);
-    if (J.y > gr.fondo - 45) dibujaCorazon(X, Y);
+    if (J.y > gr.fondo - 45) W.corazon(g, X(COLS / 2), Y(gr.fondo + 1) - C * 2.4, C * 8, t, { mundo: id, despierto: V.fase === 'gloria' || V.fase === 'fin' });
     entidades(X, Y);
     let mira;
     if (dedo.activo) mira = Math.atan2(dedo.ay - Y(J.y), dedo.ax - ox - X(J.x));
-    if (dedo.activo && V.fase === 'juego') {
-      const fxx = dedo.x - ox, fy = dedo.y;
+    if (dedo.activo && juego) {
       g.strokeStyle = '#ffffff88'; g.lineWidth = 3; g.setLineDash(PUNTOS); g.lineDashOffset = -t * 40; g.beginPath(); g.moveTo(X(J.x), Y(J.y)); g.lineTo(dedo.ax - ox, dedo.ay); g.stroke(); g.setLineDash(SIN);
-      g.lineWidth = 2.5; g.beginPath(); g.arc(fxx, fy, 30, 0, TAU); g.stroke();
+      g.lineWidth = 2.5; g.beginPath(); g.arc(dedo.x - ox, dedo.y, 30, 0, TAU); g.stroke();
     }
     const st = V.st;
-    if (st.iman && V.fase !== 'fin') { g.strokeStyle = '#8df2ff30'; g.lineWidth = 2; g.beginPath(); g.arc(X(J.x), Y(J.y), st.iman * C * (0.93 + 0.07 * Math.sin(t * 7)), 0, TAU); g.stroke(); }
+    if (st.iman && V.fase !== 'fin') { g.strokeStyle = '#8df2ff44'; g.lineWidth = 2; g.beginPath(); g.arc(X(J.x), Y(J.y), st.iman * C * (0.93 + 0.07 * Math.sin(t * 7)), 0, TAU); g.stroke(); }
     // la boca se ve del tamaño que muerde
     const RC = C * (0.66 + Math.max(0, st.rad - 0.8) * 0.34) * (J.furia > 0 ? 1.25 : 1) * (V.impulsos[1].t > 0 && V.impulsos[1].rad > 0.8 ? 1.5 : 1);
-    aliados(X, Y);
-    for (let k = 0; k < 3; k++) { colaPx[k].x = X(V.cola[k].x); colaPx[k].y = Y(V.cola[k].y); colaRel[k].x = colaPx[k].x - X(J.x); colaRel[k].y = colaPx[k].y - Y(J.y); }
-    if (st.energia > 38) { g.globalAlpha = 0.18; circulo(g, X(J.x), Y(J.y), RC * (1.5 + Math.min(0.4, (st.energia - 38) / 100)), '#fff27a'); g.globalAlpha = 1; }
+    if (estela) { g.fillStyle = estela; for (let k = 2; k < rastro.length; k++) { g.globalAlpha = 0.7 * (1 - k / 10); g.beginPath(); g.arc(X(rastro[k].x) + Math.sin(k * 2.3 + t * 6) * C * 0.25, Y(rastro[k].y) + Math.cos(k * 1.7 + t * 5) * C * 0.25, C * (0.3 - k * 0.018), 0, TAU); g.fill(); } g.globalAlpha = 1; }
+    for (let k = 0; k < V.aliados.length; k++) {
+      const a = V.aliados[k];
+      opcAliado.id = a.def.id; opcAliado.ang = J.ang; opcAliado.estado = J.furia > 0 ? 'furia' : 'muerde'; opcAliado.nivel = a.nivel; opcAliado.formas = a.formas;
+      aliado(g, X(a.x), Y(a.y), C * (1.25 + a.nivel * 0.03), t + k, opcAliado);
+    }
+    if (mascotaId) mascota(g, X(pet.x), Y(pet.y), C * 1.1, t, { id: mascotaId, estado: 'viaje' });
+    for (let k = 0; k < 3; k++) { cola[k].x = X(V.cola[k].x) - X(J.x); cola[k].y = Y(V.cola[k].y) - Y(J.y); }
+    if (impulso && !fx.reducido) { g.strokeStyle = '#ffffff99'; g.lineWidth = 4; g.lineCap = 'round'; const cx = Math.cos(J.ang), cy = Math.sin(J.ang); for (let k = -2; k <= 2; k++) { const u = (t * 5 + k * 0.37 + 3) % 1, x = X(J.x) - cx * C * (1 + u * 2) - cy * k * C * 0.45, y = Y(J.y) - cy * C * (1 + u * 2) + cx * k * C * 0.45; g.beginPath(); g.moveTo(x, y); g.lineTo(x - cx * C * 0.8, y - cy * C * 0.8); g.stroke(); } }
     const mordiendo = J.muerde || J.feliz > 0, dolor = J.inv > 0 || J.aturd > 0, feliz = J.feliz > 0 || V.fase === 'gloria' || V.fase === 'canon';
-    const ang = V.fase === 'listo' ? Math.PI / 2 : J.ang;
+    if (st.energia > 38) M.halo(g, X(J.x), Y(J.y), RC * (2.2 + Math.min(0.6, (st.energia - 38) / 80)), '#fff27a', 0.5);
     if (J.inv <= 0 || (t * 20 | 0) % 2) {
-      if (arte.personajes?.personaje) {
-        opcArte.id = V.cfg.personaje.id; opcArte.ang = ang; opcArte.cola = colaRel; opcArte.mira = mira;
-        opcArte.estado = J.furia > 0 ? 'furia' : dolor ? 'dolor' : V.ctx.impulsado() ? 'habilidad' : mordiendo ? 'muerde' : feliz ? 'feliz' : 'reposo';
-        opcArte.vel = V.ctx.impulsado() ? 1 : undefined;
-        arte.personajes.personaje(g, X(J.x), Y(J.y), RC * 2, t, opcArte);
-      } else {
-        opc.cola = colaPx; opc.mordiendo = mordiendo; opc.furia = J.furia > 0; opc.cuerno = st.roca > 2 ? 2 : 0; opc.mira = mira;
-        opc.cara = dolor ? 'dolor' : feliz ? 'feliz' : '';
-        criatura(g, X(J.x), Y(J.y), RC, ang, t, opc);
-      }
+      opc.id = V.cfg.personaje.id; opc.ang = V.fase === 'listo' ? Math.PI / 2 : J.ang; opc.cola = cola; opc.mira = mira;
+      opc.estado = J.furia > 0 ? 'furia' : dolor ? 'dolor' : impulso ? 'habilidad' : mordiendo ? 'muerde' : feliz ? 'feliz' : 'reposo';
+      opc.vel = impulso ? 1 : undefined; opc.equipo = equipo;
+      (equipo ? personajeEquipado : personaje)(g, X(J.x), Y(J.y), RC * 2.1, t, opc);
     }
     if (J.escudo > 0) { g.strokeStyle = '#8df2ffcc'; g.lineWidth = 3; g.beginPath(); g.arc(X(J.x), Y(J.y), RC * 1.55, 0, TAU); g.stroke(); }
-    // medidor de frenesí como anillo
-    if (V.fase === 'juego' && J.carga > 5 && J.furia <= 0) { g.lineCap = 'round'; g.lineWidth = 6; g.strokeStyle = '#1d092699'; g.beginPath(); g.arc(X(J.x), Y(J.y), RC * 2.1, 0, TAU); g.stroke(); g.lineWidth = 4; g.strokeStyle = '#fff27a'; g.beginPath(); g.arc(X(J.x), Y(J.y), RC * 2.1, -Math.PI / 2, -Math.PI / 2 + (TAU * J.carga) / J.meta); g.stroke(); }
+    if (juego && J.carga > 5 && J.furia <= 0) { g.lineCap = 'round'; g.lineWidth = 6; g.strokeStyle = '#1d092699'; g.beginPath(); g.arc(X(J.x), Y(J.y), RC * 2.1, 0, TAU); g.stroke(); g.lineWidth = 4; g.strokeStyle = '#fff27a'; g.beginPath(); g.arc(X(J.x), Y(J.y), RC * 2.1, -Math.PI / 2, -Math.PI / 2 + (TAU * J.carga) / J.meta); g.stroke(); }
     fx.dibuja(g, C, yc, COLS);
     g.restore();
-    if (J.furia > 0) { g.strokeStyle = (t * 10 | 0) % 2 ? '#fff27a' : '#ff4fa8'; g.lineWidth = 8; g.strokeRect(4, 4, W - 8, H - 8); }
-    if (fx.destello > 0) { g.globalAlpha = fx.destello * 0.6; g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); g.globalAlpha = 1; }
-    return yc;
+    if (ox > 1) { g.fillStyle = '#0009'; g.fillRect(0, 0, ox, H); g.fillRect(ancho - ox, 0, ox, H); }
+    if (J.furia > 0) { g.strokeStyle = (t * 10 | 0) % 2 ? '#fff27a' : '#ff4fa8'; g.lineWidth = 8; g.strokeRect(4, 4, ancho - 8, H - 8); }
+    if (golpe > 0) { g.strokeStyle = `rgba(255,30,70,${golpe * 0.7})`; g.lineWidth = 26; g.strokeRect(0, 0, ancho, H); }
+    if (fx.destello > 0) { g.globalAlpha = fx.destello * 0.6; g.fillStyle = '#fff'; g.fillRect(0, 0, ancho, H); g.globalAlpha = 1; }
   }
 
   return { g, vista, camara, particulas: fx, medir, carga, actualiza, dibuja, get tiempo() { return t; } };

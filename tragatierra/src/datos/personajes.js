@@ -36,4 +36,53 @@ export default [
       { id: 'agil', nombre: 'Patas ágiles', desc: 'Gira mejor', mods(st) { st.giro *= 1.4; } },
     ],
   },
+  {
+    id: 'hilda', nombre: 'Hilda', color: '#8d5ad6', pasivo: 'Cuelga de su hilo: sube deprisa y no cae al soltar',
+    mods(st, nivel) { st.cuelga = true; st.subir *= 1.6 + 0.04 * (nivel - 1); st.hilo *= 1.35 + 0.05 * (nivel - 1); },
+    desventaja: { texto: 'Boca pequeña', mods(st) { st.rad *= 0.85; } },
+    habilidad: {
+      id: 'red', nombre: 'Red', desc: 'Recoge todas las gemas a la vista', carga: 55,
+      usa(ctx) {
+        const J = ctx.J, f = ctx.st.habExtra || 0;
+        for (let r = Math.floor(J.y - 6); r <= J.y + 9 + f; r++) for (let c = 0; c < ctx.COLS; c++) if (ctx.celda(c, r).gema) ctx.rompe(c, r, 'iman');
+        ctx.emite('red', J.x, J.y); ctx.texto(J.x, J.y - 2, '¡Red!', '#dcc3ff', 34); ctx.sonido('habilidad');
+      },
+    },
+    talentos: [
+      { id: 'redancha', nombre: 'Red ancha', desc: 'La red llega 4 filas más abajo', mods(st) { st.habExtra = 4; } },
+      { id: 'hilofuerte', nombre: 'Hilo fuerte', desc: 'Vuela por sus túneles', mods(st) { st.hilo *= 1.25; } },
+      { id: 'colmillos', nombre: 'Quelíceros', desc: 'Boca más ancha', mods(st) { st.rad *= 1.12; } },
+    ],
+  },
+  {
+    id: 'zumbo', nombre: 'Zumbo', color: '#ffc928', pasivo: 'En línea recta coge carrerilla',
+    mods(st, nivel) { st.recta = 1.35 + 0.035 * (nivel - 1); },
+    desventaja: { texto: 'Los golpes le duelen más', mods(st) { st.golpe *= 1.4; } },
+    habilidad: {
+      id: 'enjambre', nombre: 'Enjambre', desc: 'Seis obreras excavan solas 5 s', carga: 55,
+      usa(ctx, yo) { yo.t = 5 + (ctx.st.habExtra || 0); yo.y0 = ctx.J.y; yo.obreras = Array.from({ length: 6 }, () => ({ x: ctx.J.x, y: ctx.J.y })); ctx.texto(ctx.J.x, ctx.J.y - 2, '¡Enjambre!', '#fff06a', 34); ctx.sonido('habilidad'); ctx.emite('enjambre', yo.obreras); },
+    },
+    ganchos: {
+      porPaso(ctx, yo, dt) {
+        const J = ctx.J;
+        // carrerilla: rumbo estable durante medio segundo
+        const giro = Math.abs(Math.atan2(Math.sin(J.ang - (yo.ang ?? J.ang)), Math.cos(J.ang - (yo.ang ?? J.ang))));
+        yo.ang = J.ang; yo.recto = giro < dt * 0.9 ? (yo.recto || 0) + dt : 0;
+        if (yo.recto > 0.5) ctx.acelera(ctx.st.recta || 1.35);
+        if (!(yo.t > 0)) return;
+        yo.t -= dt;
+        yo.obreras.forEach((o, i) => {
+          const x = 1.5 + i * 2.4, y = J.y + 2 + (5 - yo.t) * 2.2 + Math.sin(ctx.V.t * 5 + i) * 1.2;
+          o.x += (x - o.x) * dt * 4; o.y += (y - o.y) * dt * 4;
+          ctx.muerde(o.x, o.y, 0.85, dt * 4, 'lejos');
+        });
+        if (yo.t <= 0) yo.obreras.length = 0;
+      },
+    },
+    talentos: [
+      { id: 'reina', nombre: 'Corte real', desc: 'El enjambre dura 2 s más', mods(st) { st.habExtra = 2; } },
+      { id: 'flecha', nombre: 'Flecha', desc: 'La carrerilla es mucho mayor', mods(st) { st.recta += 0.25; } },
+      { id: 'pelaje', nombre: 'Pelaje', desc: 'Los golpes duelen como a todos', mods(st) { st.golpe /= 1.4; } },
+    ],
+  },
 ];

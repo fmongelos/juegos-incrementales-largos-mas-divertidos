@@ -1,30 +1,104 @@
-import { el, boton, ficha, marco, retratoDe } from './componentes.js';
+// Equipo: personajes y aliados. Subir de nivel, talentos y la elección de forma.
+import { el, boton, marco, pic, ic, hoja, precio, candado, barra } from './componentes.js';
+import { retrato, silueta, PERSONAJES as ARTE_P } from '../arte/personajes.js';
+import { retratoEquipado } from '../arte/equipo.js';
+import { aliado, huevo } from '../arte/aliados.js';
+import { equipoPuesto } from './sistemas.js';
 import * as P from '../meta/progreso.js';
-export function monta(raiz, app) {
-  const pinta = () => {
-    const p = app.perfil, d = app.datos, cat = P.catalogo(p, d), cuerpo = [el('h2', {}, 'Personajes')];
-    const haz = (fn) => () => { app.cambia(fn); pinta(); };
-    for (const c of d.PERSONAJES) {
-      const tiene = p.personajes[c.id];
-      cuerpo.push(el('article', {}, retratoDe(app, c.id), el('div', {},
-        el('strong', {}, c.nombre), el('small', {}, c.pasivo), el('small', { class: 'pero' }, 'Pero: ' + c.desventaja.texto), el('small', {}, `${c.habilidad.nombre}: ${c.habilidad.desc}`),
-        tiene ? boton(p.personaje === c.id ? 'Elegido' : 'Elegir', haz((q) => P.elegirPersonaje(q, c.id)), p.personaje === c.id ? 'activo' : '') : el('em', {}, 'Bloqueado: misión «Al ladrón»'))));
-      if (tiene) {
-        cuerpo.push(ficha(app, cat.find((a) => a.tipo === 'personaje' && a.id === c.id), pinta));
-        if (P.huecosTalento(p, c.id) > 0) cuerpo.push(el('p', {}, 'Elige un talento:'), ...c.talentos.filter((t) => !tiene.talentos.includes(t.id)).map((t) => boton(`${t.nombre}: ${t.desc}`, haz((q) => P.elegirTalento(q, d, c.id, t.id)))));
-      }
-    }
-    cuerpo.push(el('h2', {}, `Aliados (llevas ${p.equipo.length} de ${Math.floor(P.statsDe(p, d).aliados)})`));
-    for (const a of d.ALIADOS) {
-      const tiene = p.aliados[a.id];
-      cuerpo.push(el('article', {}, el('div', {}, el('strong', {}, a.nombre), el('small', {}, a.funcion),
-        tiene ? boton(p.equipo.includes(a.id) ? 'En el equipo' : 'Llevar', haz((q) => P.equipar(q, d, a.id)), p.equipo.includes(a.id) ? 'activo' : '') : el('em', {}, 'Aún en su huevo: búscalo excavando y en las misiones'))));
-      if (tiene) {
-        cuerpo.push(ficha(app, cat.find((x) => x.tipo === 'aliado' && x.id === a.id), pinta));
-        for (const f of P.formasPendientes(p, d, a.id)) cuerpo.push(el('p', {}, `Forma de nivel ${f.nivel}:`), ...f.opciones.map((o) => boton(`${o.nombre}: ${o.desc}`, haz((q) => P.elegirForma(q, d, a.id, o.id)))));
-      }
-    }
-    marco(raiz, app, 'Equipo', cuerpo);
+
+let pestana = 'personajes', mirando = null;
+
+const consigue = (datos, id) => {
+  for (const m of datos.MISIONES) { const s = m.estrellas.find((e) => e.premio?.personaje === id); if (s) return `Misión «${m.nombre}»: ${s.texto}`; }
+  return 'Llega en una próxima entrega';
+};
+
+export function monta(raiz, app, extra) {
+  if (extra?.pestana) pestana = extra.pestana;
+  const p = app.perfil, datos = app.datos;
+  const cat = () => P.catalogo(p, datos);
+  const rehaz = () => monta(raiz, app);
+  const nivel = (tipo, id) => {
+    const a = cat().find((x) => x.tipo === tipo && x.id === id);
+    if (!a) return null;
+    if (a.estado === 'max') return el('div', { class: 'fila' }, ic('est_hecho', 30), 'Nivel máximo');
+    return boton([ic('est_subir', 28), `Nivel ${a.nivel + 1}`, precio(app, a.coste, a.falta)], () => { if (app.compra(tipo, id)) rehaz(); }, a.estado === 'comprable' ? 'verde' : 'apagado');
   };
-  pinta();
+  let cuerpo;
+  function pestanas() {
+    return el('div', { class: 'pestanas', role: 'tablist' }, [['personajes', 'Personajes', 'est_vida'], ['aliados', 'Aliados', 'huevo']].map(([id, t, i]) =>
+      el('button', { type: 'button', role: 'tab', 'aria-selected': String(pestana === id), onclick: () => { pestana = id; raiz.dataset.pantalla = ''; rehaz(); } }, ic(i, 28), el('span', {}, t))));
+  }
+
+  if (pestana === 'personajes') {
+    const todos = Object.keys(ARTE_P), sel = mirando || p.personaje, mio = p.personajes[sel], def = datos.PERSONAJES.find((x) => x.id === sel);
+    const huecos = mio ? P.huecosTalento(p, sel) : 0;
+    cuerpo = [
+      el('div', { class: 'tira' }, todos.map((id) => {
+        const tengo = !!p.personajes[id];
+        return boton([
+          pic(56, 56, (g) => (tengo ? retrato(g, 28, 30, 52, 1, { id }) : silueta(g, 28, 30, 52, 1, { id }))),
+          el('span', {}, ARTE_P[id].nombre),
+          p.personaje === id ? el('span', { class: 'sello' }, ic('est_hecho', 22, 'Elegido')) : tengo ? null : el('span', { class: 'sello' }, ic('est_candado', 20, 'Cerrado')),
+        ], () => { mirando = id; rehaz(); }, 'casilla' + (sel === id ? ' marcada' : ''));
+      })),
+      el('div', { class: 'ficha-pj' },
+        pic(170, 160, (g, w, h, t) => (mio ? retratoEquipado(g, 85, 78, 130, t, { id: sel, equipo: equipoPuesto(app), estado: (t % 5) > 4 ? 'feliz' : 'reposo' }) : silueta(g, 85, 80, 140, t, { id: sel })), { vivo: !!mio }),
+        el('h2', {}, ARTE_P[sel].nombre + (mio ? ` · nv ${mio.nivel}` : ''))),
+    ];
+    if (def) cuerpo.push(
+      el('div', { class: 'tarjeta arena' }, ic('est_vida', 34), el('div', { class: 'datos' }, el('strong', {}, def.pasivo), def.desventaja ? el('small', {}, 'Ojo: ' + def.desventaja.texto.toLowerCase()) : null)),
+      def.habilidad ? el('div', { class: 'tarjeta magenta' }, ic('rayo', 34), el('div', { class: 'datos' }, el('strong', {}, def.habilidad.nombre), el('small', {}, def.habilidad.desc))) : null);
+    if (!mio) cuerpo.push(candado(consigue(datos, sel)));
+    else {
+      cuerpo.push(nivel('personaje', sel));
+      for (const t of def.talentos || []) {
+        const tengo = mio.talentos.includes(t.id);
+        cuerpo.push(el('div', { class: 'tarjeta ' + (tengo ? 'gema' : huecos > 0 ? '' : 'apag') }, ic(tengo ? 'est_hecho' : huecos > 0 ? 'est_nuevo' : 'est_candado', 30),
+          el('div', { class: 'datos' }, el('strong', {}, t.nombre), el('small', {}, t.desc), !tengo && huecos <= 0 ? el('small', {}, 'Se elige al nivel 5 y 10') : null),
+          !tengo && huecos > 0 ? boton('Elegir', () => { app.cambia((q) => P.elegirTalento(q, datos, sel, t.id)); app.suena('premio'); rehaz(); }, 'verde') : null));
+      }
+    }
+    const listo = mio && p.personaje !== sel;
+    marco(raiz, app, { titulo: 'Equipo', monedas: ['gemas', 'mineral'], cuerpo, pestanas: pestanas(), principal: listo ? { texto: 'LLEVAR A ' + ARTE_P[sel].nombre.toUpperCase(), onclick: () => { app.cambia((q) => P.elegirPersonaje(q, sel)); app.suena('premio'); rehaz(); } } : null });
+    return;
+  }
+
+  const huecos = Math.floor(P.statsDe(p, datos).aliados);
+  cuerpo = [el('div', { class: 'seccion' }, el('h2', {}, 'Te acompañan'), `${Math.min(huecos, p.equipo.length)}/${huecos}`),
+    el('div', { class: 'huecos' }, [0, 1, 2].map((i) => {
+      const id = i < huecos ? p.equipo[i] : null;
+      return el('div', { class: 'casilla' + (id ? ' marcada' : ' vacia') },
+        id ? pic(64, 64, (g, w, h, t) => aliado(g, 32, 34, 52, t, { id, ang: Math.PI / 2, nivel: p.aliados[id].nivel, formas: p.aliados[id].formas }), { vivo: true }) : ic(i < huecos ? 'est_nuevo' : 'est_candado', 34),
+        el('span', {}, id ? datos.ALIADOS.find((a) => a.id === id)?.nombre : i < huecos ? 'Libre' : i === 1 ? 'Mejora Manada' : 'Más adelante'));
+    }))];
+  for (const h of p.huevos) cuerpo.push(el('div', { class: 'tarjeta arena' },
+    pic(56, 60, (g, w, ht, t) => huevo(g, 28, 32, 54, t, { mundo: app.mundo().id, estado: 'tiembla' }), { vivo: true }),
+    el('div', { class: 'datos' }, el('strong', {}, 'Un huevo te espera'), el('small', {}, 'Excava y recógelo en tu próximo viaje'))));
+  for (const def of datos.ALIADOS) {
+    const r = p.aliados[def.id];
+    if (!r) {
+      let como = 'Huevo escondido en un viaje';
+      for (const m of datos.MISIONES) { const s = m.estrellas.find((e) => e.premio?.huevo === def.id); if (s) como = `«${m.nombre}»: ${s.texto}`; }
+      cuerpo.push(el('div', { class: 'tarjeta apag' }, pic(56, 56, (g) => { g.globalAlpha = 0.25; aliado(g, 28, 30, 46, 1, { id: def.id, sombra: false }); }), el('div', { class: 'datos' }, el('strong', {}, '???'), el('small', {}, def.funcion), candado(como))));
+      continue;
+    }
+    const pend = P.formasPendientes(p, datos, def.id)[0], lleva = p.equipo.slice(0, huecos).includes(def.id);
+    cuerpo.push(el('div', { class: 'tarjeta columna-t ' + (lleva ? 'madera' : '') },
+      el('div', { class: 'fila-t' },
+        pic(72, 72, (g, w, h, t) => aliado(g, 36, 38, 58, t, { id: def.id, ang: Math.PI / 2, nivel: r.nivel, formas: r.formas, estado: (t % 4) > 3 ? 'feliz' : 'reposo' }), { vivo: true }),
+        el('div', { class: 'datos' }, el('strong', {}, `${def.nombre} · nv ${r.nivel}`), el('small', {}, def.funcion), barra(r.nivel / 10, r.nivel < 5 ? 'forma al 5' : r.nivel < 10 ? 'forma al 10' : 'máximo'))),
+      el('div', { class: 'fila-t' },
+        boton(lleva ? 'Deja' : 'Lleva', () => { app.cambia((q) => P.equipar(q, datos, def.id)); app.suena('clic'); rehaz(); }, lleva ? '' : 'verde'),
+        pend ? boton([ic('est_nuevo', 24), 'Elige forma'], () => formas(def, pend), 'verde crece') : nivel('aliado', def.id))));
+  }
+  function formas(def, pend) {
+    hoja(raiz, [el('h2', {}, `${def.nombre} evoluciona`), el('p', {}, 'Elige una de las dos. Cambia de aspecto y de oficio.'),
+      el('div', { class: 'dos' }, pend.opciones.map((o) => boton([
+        pic(110, 110, (g, w, h, t) => aliado(g, 55, 60, 82, t, { id: def.id, ang: Math.PI / 2, nivel: p.aliados[def.id].nivel, formas: { ...p.aliados[def.id].formas, [pend.nivel]: o.id } }), { vivo: true }),
+        el('strong', {}, o.nombre), el('small', {}, o.desc),
+      ], () => { app.cambia((q) => P.elegirForma(q, datos, def.id, o.id)); app.suena('premio'); raiz.querySelector('.velo').remove(); rehaz(); }, 'casilla')))]);
+  }
+  marco(raiz, app, { titulo: 'Equipo', monedas: ['gemas', 'mineral'], cuerpo, pestanas: pestanas() });
+
 }

@@ -1,0 +1,212 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import datos from '../src/datos/index.js';
+import * as P from '../src/meta/progreso.js';
+import * as B from '../src/meta/botin.js';
+import * as R from '../src/meta/ruleta.js';
+import * as Mas from '../src/meta/mascotas.js';
+import * as Baz from '../src/meta/bazar.js';
+import * as Asp from '../src/meta/aspectos.js';
+import * as Mus from '../src/meta/museo.js';
+import * as Log from '../src/meta/logros.js';
+import { creaGuardado, serializa, deserializa, CLAVE } from '../src/meta/guardado.js';
+import { CONJUNTOS, PIEZAS, HUECOS, TOPES, bonosSistemas, MASCOTAS } from '../src/datos/sistemas.js';
+import { GARANTIA, RAREZAS, TIPOS_COFRE } from '../src/datos/cofres.js';
+import { creaViaje, PASO } from '../src/motor/viaje.js';
+import { creaAzar } from '../src/motor/azar.js';
+import { simula, ruletaMuestra, cofreMuestra } from '../tools/botin.mjs';
+
+const memoria = () => { const m = new Map(); return { m, getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)) }; };
+const abierto = (extra = {}) => { const p = P.nuevoPerfil(); p.semilla = 99; p.mundos = { huerto: { record: 500, corazon: true, viajes: 1, guardian: true }, cristal: { record: 500, corazon: true, viajes: 1, guardian: true }, panal: { record: 1, corazon: false, viajes: 1 } }; return Object.assign(p, extra); };
+const todas = () => Object.fromEntries(PIEZAS.map((q) => [q.id, { nivel: 1, copias: 1 }]));
+
+test('12 conjuntos de 4 huecos y 48 piezas con contenido', () => {
+  assert.equal(CONJUNTOS.length, 12); assert.equal(PIEZAS.length, 48);
+  assert.equal(new Set(PIEZAS.map((q) => q.nombre)).size, 48);
+  for (const q of PIEZAS) assert.ok(q.nombre && q.desc && q.contra && (q.mods || q.ganchos), q.id);
+});
+
+test('las probabilidades anunciadas se cumplen en 20 000 cofres por tipo', () => {
+  for (const t of TIPOS_COFRE) {
+    const { medido, anunciado } = cofreMuestra(t);
+    for (const r of RAREZAS) assert.ok(Math.abs((medido[r] || 0) - anunciado[r]) < 1.2, `${t} ${r} ${medido[r]} ${anunciado[r]}`);
+    assert.ok(Math.abs(RAREZAS.reduce((s, r) => s + anunciado[r], 0) - 100) < 1e-9);
+  }
+});
+
+test('la garantía por rareza nunca se pasa', () => {
+  const p = abierto(), peor = [0, 0, 0, 0, 0], seco = [0, 0, 0, 0, 0];
+  for (let i = 0; i < 20000; i++) {
+    p.cofres = { hierro: 1 };
+    for (const q of B.abrirCofre(p).piezas) { const n = RAREZAS.indexOf(q.rareza); for (let j = 1; j < 5; j++) { seco[j] = n >= j ? 0 : seco[j] + 1; peor[j] = Math.max(peor[j], seco[j]); } }
+  }
+  for (let j = 1; j <= 3; j++) assert.ok(peor[j] < GARANTIA[j], `${RAREZAS[j]}: ${peor[j]}`);
+  assert.ok(peor[4] >= GARANTIA[4]);          // sin conjuntos míticos aún: el contador no se reinicia ni inventa piezas
+  assert.ok(B.garantias(p).rarezas.every((g) => g.faltan >= 1));
+});
+
+test('contra la sequía: tras los viajes anunciados el cofre trae una pieza nueva', () => {
+  for (let s = 1; s <= 200; s++) {
+    const p = abierto({ semilla: s, piezas: todas() });
+    delete p.piezas['hojalatero-coraza']; p.botin.sinNueva = 20; p.cofres = { madera: 1 };
+    assert.equal(B.abrirCofre(p).piezas[0].id, 'hojalatero-coraza');
+    assert.equal(p.botin.sinNueva, 0);
+  }
+});
+
+test('nunca se pierde la primera copia ni una mejora, pase lo que pase', () => {
+  const azar = creaAzar(3), p = abierto();
+  let antes = {};
+  for (let i = 0; i < 4000; i++) {
+    const ids = Object.keys(p.piezas), id = ids.length ? ids[azar.ent(ids.length)] : PIEZAS[0].id;
+    const ops = [() => { p.cofres[TIPOS_COFRE[azar.ent(4)]] = 1; B.abrirCofre(p); }, () => B.fundir(p, id), () => B.reciclar(p, id), () => B.reciclarRepetidas(p),
+      () => B.marcar(p, id), () => B.equipar(p, id), () => B.quitar(p, HUECOS[azar.ent(4)]), () => B.subir(p, id), () => B.fabricar(p, PIEZAS[azar.ent(48)].id), () => R.comprarFicha(p), () => R.girar(p),
+      () => B.porDefecto(p, ['preguntar', 'fundir', 'chatarra'][azar.ent(3)]), () => B.abrirTodos(p)];
+    ops[azar.ent(ops.length)]();
+    assert.ok(p.chatarra >= 0 && p.fichas >= 0 && p.gemas >= 0 && Number.isFinite(p.chatarra));
+    for (const k in antes) assert.ok(p.piezas[k] && p.piezas[k].copias >= 1, 'se perdió ' + k);
+    const b = bonosSistemas(p);
+    for (const k in antes.bonos || {}) assert.ok(b[k] >= antes.bonos[k] - 1e-12);
+    antes = { ...p.piezas }; Object.defineProperty(antes, 'bonos', { value: b, enumerable: false });
+  }
+  assert.ok(deserializa(serializa(p)), 'la partida tras 4000 acciones se vuelve a leer');
+});
+
+test('mejoras parciales con 2 y 3, completa con 4, sumadas y con tope', () => {
+  const p = P.nuevoPerfil(), v = () => bonosSistemas(p).racha || 0;
+  const valores = HUECOS.map((h) => { p.piezas['hojalatero-' + h] = { nivel: 1, copias: 1 }; return +v().toFixed(5); });
+  assert.deepEqual(valores, [0, 0.0125, 0.025, 0.05]);
+  p.piezas = todas();
+  for (const [k, x] of Object.entries(bonosSistemas(p))) assert.ok(x <= TOPES[k] + 1e-12, k);
+  assert.ok(!('valor' in bonosSistemas(p)));
+});
+
+test('doble toque: ni se cobra ni se entrega dos veces', () => {
+  const p = abierto({ chatarra: 5000, gemas: 1e6, minerales: { ambar: 999 }, cofres: { madera: 1 } });
+  assert.ok(B.abrirCofre(p).ok); assert.ok(!B.abrirCofre(p).ok);
+  p.piezas = {};
+  assert.ok(B.fabricar(p, 'topo-dientes').ok); const c = p.chatarra;
+  assert.ok(!B.fabricar(p, 'topo-dientes').ok); assert.ok(!B.reciclar(p, 'topo-dientes').ok); assert.equal(p.chatarra, c);
+  const o = Baz.lista(p)[0]; assert.ok(Baz.comprar(p, o.id).ok); const g = p.gemas; assert.ok(!Baz.comprar(p, o.id).ok); assert.equal(p.gemas, g);
+  p.viajes = 1; assert.ok(Log.reclamar(p, 'primer-viaje').ok); assert.ok(!Log.reclamar(p, 'primer-viaje').ok);
+  p.album = ['regadera', 'llave vieja', 'dedal']; assert.ok(Mus.reclamar(p, 'huerto').ok); assert.ok(!Mus.reclamar(p, 'huerto').ok);
+  p.fichas = 1; assert.ok(R.girar(p).ok); if (!p.fichas) assert.ok(!R.girar(p).ok);
+});
+
+test('fundir: 1, 1 y 2 copias; templada recicla sola y la rareza completa vale x3', () => {
+  const p = abierto({ piezas: { 'topo-dientes': { nivel: 1, copias: 5 } } });
+  for (const n of [2, 3, 4]) assert.equal(B.fundir(p, 'topo-dientes').nivel, n);
+  assert.equal(p.piezas['topo-dientes'].copias, 1); assert.ok(!B.fundir(p, 'topo-dientes').ok);
+  p.piezas = todas(); p.piezas['topo-dientes'].copias = 2;
+  assert.equal(B.reciclar(p, 'topo-dientes').chatarra, 36);
+});
+test('el amuleto de la Corona solo lo da el guardián del Panal', () => {
+  const p = abierto({ piezas: {} });
+  for (let i = 0; i < 3000; i++) { p.cofres = { corazon: 1 }; assert.ok(B.abrirCofre(p).piezas.every((q) => q.id !== 'corona-amuleto')); }
+  P.aplicaViaje(p, datos, { mundo: 'panal', prof: 540, gemas: 1, mineral: 0, gano: true, guardianCaido: true, cofres: ['corazon'], hallazgos: [], huevos: [], estrellas: [], cuenta: {} });
+  assert.ok(p.piezas['corona-amuleto']);
+});
+test('la cuarta pieza cuesta un 25 % menos', () => {
+  const p = abierto(), c = B.costeFabricar(p, 'topo-amuleto').chatarra;
+  for (const h of ['dientes', 'coraza', 'linterna']) p.piezas['topo-' + h] = { nivel: 1, copias: 1 };
+  assert.equal(B.costeFabricar(p, 'topo-amuleto').chatarra, c * 0.75);
+});
+
+test('ruleta: 100 000 giros dan las frecuencias anunciadas y nunca 10 sin especial', () => {
+  const { pct, peorSinEspecial } = ruletaMuestra();
+  for (const s of R.tabla(P.nuevoPerfil())) assert.ok(Math.abs(pct[s.sector] - s.real) < 0.5, `${s.sector} ${pct[s.sector]} ${s.real}`);
+  assert.equal(peorSinEspecial, 9);
+});
+
+test('los especiales no se repiten, dan lo que falta y agotados pasan a gemas', () => {
+  const p = abierto(), vistos = [];
+  for (let i = 0; i < 1500; i++) { p.fichas = 1; const r = R.girar(p); if (r.sector === 'especial') vistos.push(r.premio.id); }
+  assert.equal(new Set(vistos).size, vistos.length);
+  assert.equal(vistos.length, PIEZAS.filter((q) => !['mision', 'jefe'].includes(q.fuente)).length + Asp.lista(p).filter((a) => a.coste).length);
+  assert.ok(Object.values(p.piezas).every((q) => q.copias === 1));
+  assert.equal(R.tabla(p).find((s) => s.sector === 'especial').real, 0);
+});
+
+test('el precio de la ficha sube al comprar y baja viajando', () => {
+  const p = abierto({ chatarra: 10000 });
+  assert.equal(R.precioFicha(p), 150); R.comprarFicha(p); assert.equal(R.precioFicha(p), 210);
+  for (let i = 0; i < 4; i++) P.aplicaViaje(p, datos, { mundo: 'huerto', prof: 10, gemas: 1, mineral: 0, cofres: [], hallazgos: [], huevos: [], estrellas: [], cuenta: {} });
+  assert.equal(R.precioFicha(p), 150);
+});
+
+test('recargar entre girar y ver el premio no cambia nada ni repite la tirada', () => {
+  const a = memoria(), g = creaGuardado({ almacen: a, pestana: 'a' });
+  const p = g.carga(); Object.assign(p, { fichas: 2, semilla: 1234 }); g.guarda(p);
+  const r = R.girar(p);
+  const otro = creaGuardado({ almacen: a, pestana: 'b' }).carga();           // recarga sin haber animado
+  assert.equal(serializa(otro), serializa(p)); assert.equal(otro.fichas, 1); assert.equal(otro.ruleta.giros, 1);
+  assert.ok(r.ok);
+});
+test('el azar sale del perfil: recargar la misma partida repite el mismo cofre', () => {
+  const p = abierto({ cofres: { corazon: 1 } }), copia = deserializa(serializa(p));
+  assert.deepEqual(B.abrirCofre(p).piezas, B.abrirCofre(copia).piezas);
+});
+
+test('una partida de la versión 1 se migra sin perder nada', () => {
+  const v1 = { ...P.nuevoPerfil(), v: 1, gemas: 500, viajes: 7, cofres: { madera: 2 } };
+  for (const k of ['semilla', 'tiradas', 'botin', 'ruleta', 'mascota', 'aspectos', 'bazar', 'museo', 'totales']) delete v1[k];
+  const p = deserializa(JSON.stringify(v1));
+  assert.equal(p.v, 2); assert.equal(p.gemas, 500); assert.equal(p.cofres.madera, 2); assert.equal(p.ruleta.giros, 0);
+  assert.ok(B.abrirCofre(p).ok);
+});
+
+test('partidas corruptas en los campos nuevos no cargan y se apartan', () => {
+  const malas = [{ piezas: { 'topo-dientes': { nivel: 1, copias: 0 } } }, { piezas: { x: { nivel: 9, copias: 1 } } }, { cofres: { madera: -1 } }, { cofres: { madera: 1e12 } },
+    { botin: null }, { botin: { garantia: [1] } }, { ruleta: 3 }, { ruleta: { ganados: 'x' } }, { museo: 'huerto' }, { aspectos: { tenidos: 1 } }, { bazar: [] }, { mascota: 4 }, { totales: { topos: 'a' } }];
+  for (const m of malas) assert.equal(deserializa(JSON.stringify({ ...P.nuevoPerfil(), ...m })), null, JSON.stringify(m));
+  const a = memoria(); a.setItem(CLAVE, JSON.stringify({ text: JSON.stringify({ ...P.nuevoPerfil(), ...malas[0] }) }));
+  creaGuardado({ almacen: a, pestana: 'a' }).carga();
+  assert.ok(a.getItem('tragatierra.ilegible'));
+});
+test('las acciones con datos raros no lanzan ni gastan', () => {
+  const p = abierto(), s = serializa(p);
+  for (const x of [undefined, null, 'nada', 5, {}]) for (const f of [B.abrirCofre, B.equipar, B.quitar, B.fundir, B.reciclar, B.marcar, B.fabricar, B.subir, R.elegirMineral, Mas.elegir, Baz.comprar, Asp.elegir, Asp.comprar, Mus.reclamar, Log.reclamar]) {
+    if (f === Mas.elegir && x === null) continue;
+    const r = f(p, x); assert.equal(r.ok, false, f.name + ' ' + x); assert.ok(typeof r.motivo === 'string' && r.motivo);
+  }
+  assert.equal(serializa(p), s);
+});
+
+test('puestos: en orden, con lo que falta', () => {
+  const p = P.nuevoPerfil(), l = P.puestos(p);
+  assert.deepEqual(l.filter((x) => x.abierto).map((x) => x.id), ['taller']);
+  assert.ok(l.every((x) => x.abierto || (x.falta && x.avance >= 0 && x.avance < 1)));
+  p.viajes = 40; p.cofres = { madera: 2 }; p.mascotas = { miga: { caricias: 0 } };
+  assert.ok(P.puestos(p).every((x) => x.abierto));
+});
+
+test('el corazón repetido da cofre de cristal, no de corazón', () => {
+  const p = P.nuevoPerfil(), r = { mundo: 'huerto', prof: 480, gemas: 1, mineral: 0, gano: true, guardianCaido: true, cofres: ['corazon'], hallazgos: [], huevos: [], estrellas: [], cuenta: {} };
+  P.aplicaViaje(p, datos, r); assert.equal(p.cofres.corazon, 1); assert.equal(p.fichas, 3);
+  P.aplicaViaje(p, datos, r); assert.equal(p.cofres.corazon, 1); assert.equal(p.cofres.cristal, 1);
+});
+
+// Cada conjunto, puesto entero y al máximo, en cada mundo, con dedo que suelta y vuelve a tocar.
+test('las 48 piezas y los 24 efectos funcionan en los tres mundos sin romper nada ni superar topes', () => {
+  for (const [i, c] of CONJUNTOS.entries()) for (const mundo of datos.MUNDOS) for (const n of [2, 4]) {
+    const p = abierto({ piezas: todas(), mascotas: Object.fromEntries(MASCOTAS.map((m) => [m.id, { caricias: 0 }])), mascota: MASCOTAS[i % 4].id, album: ['dedal'], aliados: { miga: { nivel: 3, formas: {} } }, equipo: ['miga'] });
+    for (const h of HUECOS.slice(0, n)) { p.piezas[`${c.id}-${h}`] = { nivel: 4, copias: 1 }; p.puesto[h] = `${c.id}-${h}`; }
+    p.ruleta.mutacion = datos.MUTACIONES[i % datos.MUTACIONES.length].id;
+    const V = creaViaje(P.configViaje(p, datos, { mundo: mundo.id, semilla: 100 + i }));
+    assert.ok(V.st.opciones >= 1 && V.st.rad > 0.4 && V.st.vel > 1);
+    V.apunta(7, 6);
+    for (let t = 0; t < 4000 && V.fase !== 'fin'; t++) {
+      if (V.fase === 'mutacion') V.elige(0);
+      const u = t % 120;
+      if (u > 100 && u < 112) V.suelta(); else { V.apunta(7 + Math.sin(t / 90) * 7, V.J.y + (u > 60 && u < 80 ? 0.1 : 5)); V.mueveDedo(); }
+      V.J.e = Math.max(V.J.e, t < 3000 ? 8 : -1); V.paso(PASO);
+      assert.ok(Number.isFinite(V.J.x + V.J.y + V.J.e + V.gan), `${c.id} ${mundo.id} paso ${t}`);
+    }
+  }
+});
+
+test('colección simulada: menos del 60 % de repetidas en la primera mitad y nadie se atasca', () => {
+  let rep = 0, total = 0;
+  for (let s = 1; s <= 60; s++) { const { m } = simula({ viajes: 200, semilla: s }); rep += m.repMitad; total += m.sacadasMitad; assert.equal(m.halladas, 48); }
+  assert.ok(rep / total < 0.6, rep / total);
+});

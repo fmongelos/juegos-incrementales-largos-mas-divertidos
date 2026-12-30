@@ -1,14 +1,69 @@
-import { el, boton, marco } from './componentes.js';
-import { fijarMision } from '../meta/progreso.js';
+// Misiones: tres fijadas arriba (se ven en el viaje), dificultad en colmillos y tres estrellas.
+import { el, boton, marco, ic, hoja, barra } from './componentes.js';
+import { iconoMision } from './hud.js';
+import { MUNDOS as ARTE } from '../arte/mundos.js';
+import * as P from '../meta/progreso.js';
+
+let mundo = null;
+const TIPO = { historia: 'Historia', secundaria: 'Secundaria', maestria: 'Maestría' };
+const CLAVE = { ambar: 'mineral', gemas: 'gema', fichas: 'ficha' };
+
+export function premio(app, pr = {}, mundoId) {
+  const m = app.datos.MUNDOS.find((x) => x.id === mundoId);
+  return el('span', { class: 'precio' }, Object.entries(pr).map(([k, v]) => {
+    if (k === 'huevo') return el('span', { class: 'parte' }, ic('huevo', 20), 'huevo');
+    if (k === 'personaje') return el('span', { class: 'parte' }, ic('estrellaPremio', 20), app.datos.PERSONAJES.find((x) => x.id === v)?.nombre || v);
+    const id = k === 'gemas' || k === 'fichas' || k === 'chatarra' ? CLAVE[k] || k : ({ huerto: 'ambar', cristal: 'cuarzo', panal: 'cera' })[m?.id] || 'ambar';
+    return el('span', { class: 'parte' }, ic(id, 20, k), String(v));
+  }));
+}
+
 export function monta(raiz, app) {
-  const pinta = () => {
-    const p = app.perfil;
-    marco(raiz, app, 'Misiones', app.datos.MISIONES.map((m) => {
-      const r = p.misiones[m.id], fija = p.fijadas.includes(m.id);
-      return el('article', {}, el('div', {}, el('strong', {}, m.nombre), el('small', {}, `${m.tipo} · dificultad ${m.dificultad}/5`),
-        ...m.estrellas.map((s, i) => el('small', { class: r?.estrellas[i] ? 'hecha' : '' }, `${r?.estrellas[i] ? '★' : '☆'} ${s.texto}${s.total ? ` (${Math.min(s.meta, r?.total[s.cuenta] || 0)}/${s.meta})` : ''}`)),
-        boton(fija ? 'Fijada' : 'Fijar', () => { app.cambia((q) => fijarMision(q, m.id)); pinta(); }, fija ? 'activo' : '')));
-    }));
+  const p = app.perfil, datos = app.datos;
+  mundo ||= p.mundo;
+  const rehaz = () => monta(raiz, app);
+  const estado = (m) => p.misiones[m.id]?.estrellas || [false, false, false];
+  const fija = (id) => { app.cambia((q) => P.fijarMision(q, id)); app.suena('clic'); rehaz(); };
+  const avance = (m) => {
+    const e = estado(m), i = e.findIndex((x) => !x);
+    if (i < 0) return { i, v: 1, texto: '¡Completa!' };
+    const s = m.estrellas[i], v = s.total ? p.misiones[m.id]?.total?.[s.cuenta] || 0 : 0;
+    return { i, v: s.total ? v / s.meta : 0, texto: s.total ? `${v}/${s.meta}` : s.texto, s };
   };
-  pinta();
+  const estrellas = (m) => el('span', { class: 'estrellas' }, estado(m).map((x) => el('i', { class: x ? 'si' : '' }, '★')));
+  const colmillos = (n) => el('span', { class: 'colmillos', 'aria-label': 'Dificultad ' + n + ' de 5' }, '▲'.repeat(n) + '△'.repeat(5 - n));
+
+  const detalle = (m) => {
+    const e = estado(m), fijada = p.fijadas.includes(m.id);
+    hoja(raiz, [ic(iconoMision(m), 72), el('h2', {}, m.nombre), el('div', { class: 'fila' }, TIPO[m.tipo], colmillos(m.dificultad || 1)),
+      m.estrellas.map((s, i) => el('div', { class: 'tarjeta ' + (e[i] ? 'gema' : 'arena') }, el('span', { class: 'estrellota' + (e[i] ? ' si' : '') }, '★'),
+        el('div', { class: 'datos' }, el('strong', {}, s.texto), premio(app, s.premio, m.mundo), s.total && !e[i] ? barra(avance(m).i === i ? avance(m).v : (p.misiones[m.id]?.total?.[s.cuenta] || 0) / s.meta, `${p.misiones[m.id]?.total?.[s.cuenta] || 0}/${s.meta}`) : null)))],
+    boton(fijada ? 'QUITAR DEL VIAJE' : 'FIJAR PARA EL VIAJE', () => { fija(m.id); }, 'principal'));
+  };
+
+  const tarjeta = (m, fijada) => {
+    const a = avance(m);
+    return boton([ic(iconoMision(m), 44, TIPO[m.tipo]),
+      el('div', { class: 'datos' }, el('strong', {}, m.nombre), el('div', { class: 'fila izq' }, estrellas(m), colmillos(m.dificultad || 1)), el('small', {}, a.i < 0 ? a.texto : a.s.texto), a.s?.total ? barra(a.v, a.texto) : null),
+      p.fijadas.includes(m.id) ? ic('est_hecho', 28, 'Fijada') : null,
+    ], () => detalle(m), 'tarjeta ' + (fijada ? 'oro' : m.tipo === 'historia' ? 'madera' : ''));
+  };
+
+  const fijadas = p.fijadas.map((id) => datos.MISIONES.find((m) => m.id === id)).filter(Boolean);
+  const abiertos = datos.MUNDOS.filter((m) => P.mundoAbierto(p, datos, m.id));
+  const lista = datos.MISIONES.filter((m) => m.mundo === mundo).sort((a, b) => (estado(a).every(Boolean) - estado(b).every(Boolean)) || a.dificultad - b.dificultad);
+  marco(raiz, app, {
+    titulo: 'Misiones', monedas: ['gemas', 'fichas'],
+    cuerpo: [
+      el('div', { class: 'seccion' }, el('h2', {}, 'Fijadas'), `${fijadas.length}/3`),
+      ...fijadas.map((m) => tarjeta(m, true)),
+      ...(fijadas.length < 3 ? [el('div', { class: 'casilla vacia hueco-mision' }, 'Toca una misión para fijarla')] : []),
+      el('div', { class: 'seccion' }, el('h2', {}, ARTE[mundo]?.nombre || mundo), `${P.estrellasTotales(p)} ★`),
+      ...lista.filter((m) => !p.fijadas.includes(m.id)).map((m) => tarjeta(m)),
+    ],
+    pestanas: el('div', { class: 'pestanas' }, datos.MUNDOS.map((m) => {
+      const ab = abiertos.includes(m);
+      return el('button', { type: 'button', 'aria-selected': String(m.id === mundo), onclick: () => { if (!ab) return app.avisa('Cerrado: míralo en Planetas'); mundo = m.id; raiz.dataset.pantalla = ''; rehaz(); } }, ic(ab ? ({ huerto: 'ambar', cristal: 'cuarzo', panal: 'cera' })[m.id] : 'est_candado', 26), el('span', {}, (ARTE[m.id]?.nombre || m.id).replace(/^(El|Grutas de) /, '')));
+    })),
+  });
 }

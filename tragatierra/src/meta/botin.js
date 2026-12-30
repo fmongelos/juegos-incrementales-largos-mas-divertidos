@@ -1,0 +1,225 @@
+// Cofres, piezas, conjuntos, chatarra. Contrato de docs/tragatierra/10-reparto-entrega-1.md. `uid` de una pieza = su id.
+import DATOS from '../datos/index.js';
+import { CONJUNTOS, PIEZAS, NOMBRE_BONO, halladasDe, bonosSistemas } from '../datos/sistemas.js';
+import * as C from '../datos/cofres.js';
+import { ganaPieza, mundoAbierto } from './progreso.js';
+import { si, no, accion, azarDe } from './comun.js';
+
+const R = C.RAREZAS;
+const MUNDOS_PIEZA = ['huerto', 'cristal', 'panal'];
+const pieza = (id) => PIEZAS.find((x) => x.id === id);
+const conjunto = (id) => CONJUNTOS.find((x) => x.id === id);
+const nivelDe = (p, id) => p.piezas[id]?.nivel || 0;
+export const mundoVisto = (p, id) => id === 'huerto' || !!p.mundos[id] || (DATOS.MUNDOS.some((m) => m.id === id) && mundoAbierto(p, DATOS, id));
+const NOMBRE_MUNDO = { huerto: 'El Huerto', cristal: 'Grutas de Cristal', panal: 'El Panal' };
+const donde = (c) => c.id === 'corona' ? 'Cofres con El Panal abierto; el amuleto solo lo da su guardián' : c.fuente === 'mision' ? 'Encargos de la Madriguera: viajes 3, 6, 10 y 14' : c.fuente === 'guardian' ? `Cofres de corazón (y de cristal tras vencer al guardián) · ${NOMBRE_MUNDO[c.mundo]}` : `Cualquier cofre con ${NOMBRE_MUNDO[c.mundo]} abierto`;
+
+// ¿puede salir de un cofre de este tipo?
+function sale(p, q, tipo) {
+  if (!mundoVisto(p, q.mundo) || q.fuente === 'mision' || q.fuente === 'jefe') return false;
+  return q.fuente !== 'guardian' || tipo === 'corazon' || (tipo === 'cristal' && !!p.mundos[q.mundo]?.guardian);
+}
+const fondo = (p, tipo) => R.map((r) => PIEZAS.filter((q) => q.rareza === r && sale(p, q, tipo)));
+// rareza pedida -> rareza posible: la inferior más cercana y, si no hay, la superior
+function posible(f, i) {
+  for (let j = i; j >= 0; j--) if (f[j].length) return j;
+  for (let j = i + 1; j < 5; j++) if (f[j].length) return j;
+  return -1;
+}
+
+export function probabilidades(p, cofre) {
+  if (typeof p === 'string') { cofre = p; p = null; }          // probabilidades('madera') = solo la tabla base
+  const d = C.COFRES[cofre];
+  if (!d) return null;
+  const real = [0, 0, 0, 0, 0];
+  const f = p ? fondo(p, cofre) : R.map(() => [1]);
+  d.prob.forEach((v, i) => { const j = posible(f, i); if (v && j >= 0) real[j] += v; });
+  const enObjeto = (a) => Object.fromEntries(R.map((r, i) => [r, a[i]]));
+  return { cofre, nombre: d.nombre, piezas: d.piezas, chatarra: d.chatarra, base: enObjeto(d.prob), real: enObjeto(real), preferencia: C.PREFERENCIA.map((x) => Math.round(x * 100)) };
+}
+
+const faltan = (p, l) => l.filter((q) => !p.piezas[q.id]);
+function rarezaQueFalta(p) { for (let i = 0; i < 5; i++) if (PIEZAS.some((q) => q.rareza === R[i] && q.fuente !== 'mision' && q.fuente !== 'jefe' && mundoVisto(p, q.mundo) && !p.piezas[q.id])) return i; return -1; }
+
+export function garantias(p) {
+  const l = R.map((r, i) => ({ rareza: r, cada: C.GARANTIA[i], faltan: Math.max(1, C.GARANTIA[i] - p.botin.garantia[i]), posible: PIEZAS.some((q) => q.rareza === r && mundoVisto(p, q.mundo)) })).slice(1);
+  const i = rarezaQueFalta(p);
+  return { rarezas: l, sequia: i < 0 ? null : { cada: C.SEQUIA[i], faltan: Math.max(0, C.SEQUIA[i] - p.botin.sinNueva) } };
+}
+
+// Sortea una pieza del cofre. Devuelve null si no hay ninguna posible.
+function sortea(p, tipo, azar) {
+  const f = fondo(p, tipo), d = C.COFRES[tipo], g = p.botin.garantia;
+  let x = azar() * 100, i = 0;
+  while (i < 4 && x >= d.prob[i]) x -= d.prob[i++];
+  let forzada = false;
+  for (let j = 4; j > i; j--) if (C.GARANTIA[j] && g[j] + 1 >= C.GARANTIA[j] && f[j].length && d.prob[j] > 0) { i = j; forzada = true; break; }
+  i = posible(f, i);
+  if (i < 0) return null;
+  // rareza sin huecos: a veces sube a la siguiente con huecos
+  if (!faltan(p, f[i]).length && azar() < C.SUBE_SI_COMPLETA) for (let j = i + 1; j < 5; j++) if (d.prob[j] > 0 && faltan(p, f[j]).length) { i = j; break; }
+  const elige = (l) => l[azar.ent(l.length)];
+  let q = null;
+  const bajo = rarezaQueFalta(p);
+  if (bajo >= 0 && p.botin.sinNueva >= C.SEQUIA[bajo]) {       // contra la sequía: la próxima es nueva
+    for (let j = i; j < 5 && !q; j++) if (faltan(p, f[j]).length) { q = elige(faltan(p, f[j])); i = j; forzada = true; }
+    for (let j = i - 1; j >= 0 && !q; j--) if (faltan(p, f[j]).length) { q = elige(faltan(p, f[j])); i = j; forzada = true; }
+  }
+  if (!q) {
+    const fa = faltan(p, f[i]), pref = C.PREFERENCIA[fa.length * 2 > f[i].length ? 0 : 1];
+    const nuevo = [...MUNDOS_PIEZA].reverse().find((m) => f[i].some((x) => x.mundo === m));
+    const l = azar() < C.MUNDO_NUEVO ? f[i].filter((x) => x.mundo === nuevo) : f[i];
+    const lf = faltan(p, l);
+    q = fa.length && azar() < pref ? elige(lf.length ? lf : fa) : elige(l);
+  }
+  for (let j = 1; j < 5; j++) g[j] = j <= i ? 0 : Math.min(C.GARANTIA[j], g[j] + 1);
+  return { q, garantia: forzada };
+}
+
+function chatarraDe(q) { return C.RECICLAR[R.indexOf(q.rareza)]; }
+// chatarra que da reciclar una repetida (x3 si esa rareza ya está completa)
+const valorRepetida = (p, q) => chatarraDe(q) * (PIEZAS.every((x) => x.rareza !== q.rareza || p.piezas[x.id]) ? C.RAREZA_CERRADA : 1);
+const copiasPara = (p, id) => (nivelDe(p, id) >= C.NIVEL_PIEZA ? 0 : C.COPIAS[nivelDe(p, id) - 1]);
+const fundible = (p, id) => { const n = copiasPara(p, id); return n > 0 && p.piezas[id].copias > n; };
+function funde(p, id) { const c = p.piezas[id]; c.copias -= C.COPIAS[c.nivel - 1]; c.nivel++; }
+function recicla(p, id) { const c = p.piezas[id], n = valorRepetida(p, pieza(id)); c.copias--; p.chatarra += n; return n; }
+
+function abre(p, tipo) {
+  const d = C.COFRES[tipo];
+  p.cofres[tipo]--; if (!p.cofres[tipo]) delete p.cofres[tipo];
+  p.totales.abiertos = (p.totales.abiertos || 0) + 1;
+  p.chatarra += d.chatarra;
+  const azar = azarDe(p), piezas = [];
+  for (let n = 0; n < d.piezas; n++) {
+    const s = sortea(p, tipo, azar);
+    if (!s) break;
+    const { q } = s, antes = halladasDe(p, q.conjunto), nueva = ganaPieza(p, q.id);
+    const o = { id: q.id, uid: q.id, nombre: q.nombre, conjunto: q.conjunto, hueco: q.hueco, rareza: q.rareza, nueva, repetida: !nueva, porGarantia: s.garantia, accion: null, chatarra: 0, completa: null };
+    if (nueva) { if (antes === 3) o.completa = q.conjunto; }
+    else {
+      const templada = nivelDe(p, q.id) >= C.NIVEL_PIEZA, modo = p.botin.porDefecto;   // templada: nada que fundir, va a chatarra
+      if (modo === 'fundir' && fundible(p, q.id)) { funde(p, q.id); o.accion = 'fundida'; }
+      else if (!p.piezas[q.id].marcada && (templada || modo === 'chatarra' || (modo === 'fundir' && !copiasPara(p, q.id)))) { o.chatarra = recicla(p, q.id); o.accion = 'chatarra'; }
+    }
+    o.puedeFundir = !nueva && !o.accion && fundible(p, q.id);
+    o.valeChatarra = valorRepetida(p, q); o.nivel = nivelDe(p, q.id); o.copiasParaSubir = copiasPara(p, q.id);
+    piezas.push(o);
+  }
+  return { tipo, chatarra: d.chatarra, piezas };
+}
+
+export function cofresPendientes(p) {
+  const por = C.TIPOS_COFRE.filter((t) => p.cofres[t] > 0).map((t) => ({ tipo: t, nombre: C.COFRES[t].nombre, n: p.cofres[t] }));
+  return Object.assign(por, { total: por.reduce((s, x) => s + x.n, 0) });
+}
+const siguiente = (p) => C.TIPOS_COFRE.find((t) => p.cofres[t] > 0);
+export const abrirCofre = accion((p, tipo) => {
+  const t = tipo || siguiente(p);
+  if (!t || !(p.cofres[t] > 0)) return no('No quedan cofres: excava para encontrar más');
+  const r = abre(p, t);
+  return si({ ...r, quedan: cofresPendientes(p).total });
+});
+export const abrirTodos = accion((p) => {
+  const cofres = [];
+  for (let t = siguiente(p); t && cofres.length < 200; t = siguiente(p)) cofres.push(abre(p, t));
+  return cofres.length ? si({ cofres, piezas: cofres.flatMap((c) => c.piezas), chatarra: cofres.reduce((s, c) => s + c.chatarra, 0), quedan: cofresPendientes(p).total }) : no('No quedan cofres por abrir');
+});
+
+export function piezas(p) {
+  return PIEZAS.map((q) => {
+    const c = p.piezas[q.id];
+    return { id: q.id, uid: q.id, conjunto: q.conjunto, hueco: q.hueco, rareza: q.rareza, nombre: q.nombre, desc: q.desc, contra: q.contra,
+      hallada: !!c, copias: c?.copias || 0, repetidas: c ? c.copias - 1 : 0, nivel: c?.nivel || 0, marcada: !!c?.marcada, puesta: p.puesto[q.hueco] === q.id,
+      valeChatarra: valorRepetida(p, q), copiasParaSubir: c ? copiasPara(p, q.id) : 0, puedeFundir: !!c && fundible(p, q.id), donde: donde(conjunto(q.conjunto)), disponible: mundoVisto(p, q.mundo) };
+  });
+}
+const pct = (v) => String(Math.round(v * 1000) / 10).replace('.', ',') + ' %';
+export const textoBono = (tipo, v) => `${NOMBRE_BONO[tipo] || tipo} ${tipo === 'arranque' ? '+' + String(v).replace('.', ',') + ' s' : '+' + pct(v)}`;
+export function conjuntos(p) {
+  return CONJUNTOS.map((c) => {
+    const tengo = halladasDe(p, c.id), puestas = Object.values(p.puesto).filter((id) => id.startsWith(c.id + '-')).length;
+    const parte = [0, 0, 0.25, 0.5, 1][tengo];
+    return { id: c.id, nombre: c.nombre, rareza: c.rareza, tengo, de: 4, bono: textoBono(c.bono.tipo, c.bono.valor), bonoActual: parte ? textoBono(c.bono.tipo, c.bono.valor * parte) : '',
+      completo: tengo === 4, puestas, activo: puestas >= 4 ? 4 : puestas >= 2 ? 2 : 0, efecto2: c.dos.desc, efecto4: c.cuatro.desc, donde: donde(c), disponible: mundoVisto(p, c.mundo),
+      piezas: ['dientes', 'coraza', 'linterna', 'amuleto'].map((h) => c.id + '-' + h), color: c.color, material: c.material, motivo: c.motivo };
+  });
+}
+export const bonosPermanentes = (p) => Object.entries(bonosSistemas(p)).map(([tipo, valor]) => ({ tipo, valor, texto: textoBono(tipo, valor) }));
+
+export const equipar = accion((p, id) => {
+  const q = pieza(id);
+  if (!q || !p.piezas[id]) return no('Aún no tienes esa pieza');
+  p.puesto[q.hueco] = id;
+  return si({ hueco: q.hueco, id });
+});
+export const quitar = accion((p, hueco) => {
+  if (!p.puesto[hueco]) return no('Ese hueco ya está vacío');
+  delete p.puesto[hueco];
+  return si({ hueco });
+});
+function sobra(p, id) {
+  const c = p.piezas[id];
+  if (!c) return 'Aún no tienes esa pieza';
+  if (c.copias < 2) return 'Es tu única copia: se guarda siempre';
+  return '';
+}
+export const fundir = accion((p, uid) => {
+  const m = sobra(p, uid);
+  if (m) return no(m);
+  if (nivelDe(p, uid) >= C.NIVEL_PIEZA) return no('Ya está templada: recicla la repetida');
+  if (!fundible(p, uid)) return no(`Templar pide ${copiasPara(p, uid)} repetidas`);
+  funde(p, uid);
+  return si({ id: uid, nivel: nivelDe(p, uid) });
+});
+export const reciclar = accion((p, uid) => {
+  const m = sobra(p, uid) || (p.piezas[uid].marcada ? 'Está marcada: quita la marca para reciclar' : '');
+  if (m) return no(m);
+  return si({ id: uid, chatarra: recicla(p, uid) });
+});
+export const reciclarRepetidas = accion((p) => {
+  let total = 0, n = 0;
+  for (const id in p.piezas) if (pieza(id) && !p.piezas[id].marcada) while (p.piezas[id].copias > 1) { total += recicla(p, id); n++; }
+  return n ? si({ chatarra: total, piezas: n }) : no('No hay repetidas sin marcar');
+});
+export const marcar = accion((p, uid) => {
+  const c = p.piezas[uid];
+  if (!c) return no('Aún no tienes esa pieza');
+  if (c.marcada) delete c.marcada; else c.marcada = true;
+  return si({ id: uid, marcada: !!c.marcada });
+});
+export const porDefecto = accion((p, modo) => {
+  if (!['preguntar', 'fundir', 'chatarra'].includes(modo)) return no('Opción desconocida');
+  p.botin.porDefecto = modo;
+  return si({ modo });
+});
+
+export function costeFabricar(p, id) {
+  const q = pieza(id);
+  if (!q) return { chatarra: 0, puede: false, motivo: 'No existe' };
+  const i = R.indexOf(q.rareza), cuarta = halladasDe(p, q.conjunto) === 3 && !p.piezas[id];
+  const chatarra = Math.round(C.FABRICAR[i] * (cuarta ? 1 - C.DESCUENTO_CUARTA : 1));
+  const cerrada = !mundoVisto(p, q.mundo) ? `Antes: abre ${NOMBRE_MUNDO[q.mundo]}` : (q.fuente === 'guardian' || q.fuente === 'jefe') && !p.mundos[q.mundo]?.guardian ? 'Antes: vence al guardián de ' + NOMBRE_MUNDO[q.mundo] : q.fuente === 'mision' && p.viajes < 60 ? 'Llega con los encargos (se puede fabricar desde el viaje 60)' : '';
+  const motivo = p.piezas[id] ? 'Ya la tienes' : cerrada || (p.chatarra < chatarra ? `Faltan ${chatarra - p.chatarra} de chatarra` : '');
+  return { chatarra, cuarta, puede: !motivo, motivo };
+}
+export const fabricar = accion((p, id) => {
+  const c = costeFabricar(p, id);
+  if (!c.puede) return no(c.motivo);
+  p.chatarra -= c.chatarra;
+  const q = pieza(id), completa = halladasDe(p, q.conjunto) === 3;
+  ganaPieza(p, id);
+  return si({ id, chatarra: c.chatarra, completa: completa ? q.conjunto : null });
+});
+export function costeSubir(p, id) {
+  const q = pieza(id), n = nivelDe(p, id);
+  if (!q || !n) return { chatarra: 0, puede: false, motivo: 'Aún no tienes esa pieza', nivel: 0 };
+  if (n >= C.NIVEL_PIEZA) return { chatarra: 0, puede: false, motivo: 'Al máximo', nivel: n };
+  const chatarra = C.SUBIR[R.indexOf(q.rareza)][n - 1];
+  return { chatarra, nivel: n + 1, templar: n + 1 === C.NIVEL_PIEZA, puede: p.chatarra >= chatarra, motivo: p.chatarra >= chatarra ? '' : `Faltan ${chatarra - p.chatarra} de chatarra` };
+}
+export const subir = accion((p, id) => {
+  const c = costeSubir(p, id);
+  if (!c.puede) return no(c.motivo);
+  p.chatarra -= c.chatarra; p.piezas[id].nivel++;
+  return si({ id, nivel: p.piezas[id].nivel, chatarra: c.chatarra });
+});

@@ -99,7 +99,8 @@ export function creaRejilla(def, reg, azar, opciones = {}) {
     if (r0 === 0 && def.primera) def.primera(gen);
     else if (r0 < camara - 4) {
       comunes(e);
-      e.genera?.(gen);
+      def.genera?.(gen);          // lo propio del mundo
+      e.genera?.(gen);            // y lo propio del estrato, si tiene
     }
     if (def.bifurca !== false) for (let k = 1; k < def.estratos.length; k++) { const d = def.estratos[k].d; if (d - 2 >= r0 && d < r1) bifurcacion(d); }
     // la banda siguiente a la bifurcación puede contener el resto de la piedra

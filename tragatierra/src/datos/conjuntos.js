@@ -1,0 +1,73 @@
+// 12 conjuntos de la primera entrega. `bono`: mejora permanente con las 4 piezas HALLADAS (25 % con 2, 50 % con 3).
+// `dos` y `cuatro`: efecto activo al LLEVAR 2 o 4 piezas puestas. De épico en adelante cambian cómo se excava.
+// id, material, motivo, color y formas los usa el arte (arte/equipo.js: registraConjuntos).
+import { delante, lado, dobleToque, libre, saltaRoca, empujaRoca, racimo, frenaTopos, cose } from './verbos.js';
+
+export const NOMBRE_BONO = { giro: 'Giro', regla: 'Regla del mundo', racha: 'Racha', perforacion: 'Perforación', energia: 'Energía máxima', arranque: 'Arranque sin gasto', guardian: 'Avance ante guardianes', velocidad: 'Velocidad', agua: 'Agua y miel', golpe: 'Menos daño por golpes', ayuda: 'Ayuda de aliados' };
+const c = (id, nombre, rareza, mundo, fuente, tipo, valor, arte, dos, cuatro) => ({ id, nombre, rareza, mundo, fuente, bono: { tipo, valor }, ...arte, dos, cuatro });
+
+export const CONJUNTOS = [
+  c('topo', 'Topo de Terciopelo', 'raro', 'huerto', 'cofre', 'giro', 0.045, { material: 'piedra', motivo: 'garra', color: '#ff9a6a' },
+    { desc: 'Giro cerrado', mods(st) { st.giro *= 1.35; } },
+    { desc: 'Insiste contra una roca y te sumerges para salir al otro lado', mods(st) { st.giro *= 1.35; }, ganchos: { porPaso(ctx, yo, dt) { saltaRoca(ctx, yo, dt, 3); } } }),
+  c('raiz', 'Raíz Vieja', 'epico', 'huerto', 'cofre', 'regla', 0.04, { material: 'madera', motivo: 'hoja', color: '#8ae83f' },
+    { desc: 'Las lianas te agarran: los impulsos duran un 40 % más', ganchos: { alImpulso(ctx, yo, clave) { if (clave === 'mundo') ctx.V.impulsos[0].t *= 1.4; } } },
+    { desc: 'Suelta y vuelve a tocar: lanzas una liana y te balanceas en arco, abriendo un tajo ancho (cada 4 s)', ganchos: { porPaso(ctx, yo, dt) {
+      yo.cd = (yo.cd || 0) - dt;
+      if (dobleToque(ctx, yo, dt) && yo.cd <= 0) { yo.cd = 4; yo.arco = 1.1; yo.giro = Math.cos(ctx.J.ang) >= 0 ? 1 : -1; ctx.sonido('raiz'); ctx.texto(ctx.J.x, ctx.J.y - 2, '¡Liana!', '#8ae83f', 26); }
+      if (yo.arco > 0) {
+        yo.arco -= dt; ctx.J.ang += yo.giro * dt * 2.6;
+        const [x, y] = delante(ctx, 1.6); ctx.muerde(x, y, 1.3, dt * 12, 'lejos'); libre(ctx, Math.cos(ctx.J.ang) * dt * 3, Math.sin(ctx.J.ang) * dt * 3);
+      }
+    } } }),
+  c('hojalatero', 'Hojalatero del Huerto', 'comun', 'huerto', 'cofre', 'racha', 0.05, { material: 'metal', motivo: 'engrane', color: '#59c8ff' },
+    { desc: 'La racha perdona una pausa breve', mods(st) { st.combo += 0.35; } },
+    { desc: 'La racha aguanta un giro brusco o un rodeo', mods(st) { st.combo += 0.8; } }),
+  c('granjero', 'Granjero Testarudo', 'comun', 'huerto', 'cofre', 'perforacion', 0.03, { material: 'madera', motivo: 'trebol', color: '#d6ff4a' },
+    { desc: 'Empujas rocas hacia los lados', ganchos: { porPaso(ctx) { empujaRoca(ctx, false); } } },
+    { desc: 'Arrastras cualquier roca, también hacia abajo, y la sueltas donde quieras', ganchos: { porPaso(ctx) { empujaRoca(ctx, true); } } }),
+  c('despensa', 'Despensa de Barro', 'comun', 'huerto', 'cofre', 'energia', 0.03, { material: 'piedra', motivo: 'espiral', color: '#ff8a3d' },
+    { desc: 'Una gema gorda se lleva de un bocado una gema pegada', ganchos: { alGema(ctx, yo, x, y, base) { if (base > 1) racimo(ctx, yo, x, y, 1); } } },
+    { desc: 'Cada gema gorda se lleva su racimo de un bocado', ganchos: { alGema(ctx, yo, x, y, base) { if (base > 1) racimo(ctx, yo, x, y, 3); } } }),
+  c('madriguero', 'Madriguero Novato', 'comun', 'huerto', 'mision', 'arranque', 1, { material: 'hueso', motivo: 'corazon', color: '#ff4fa8' },
+    { desc: 'Los primeros 2 s del viaje no gastan energía', ganchos: { porPaso(ctx, yo, dt) { if (ctx.V.dur < 2) ctx.J.e = Math.min(ctx.J.emax, ctx.J.e + dt); } } },
+    { desc: 'Los primeros 5 s del viaje no gastan energía', ganchos: { porPaso(ctx, yo, dt) { if (ctx.V.dur < 5) ctx.J.e = Math.min(ctx.J.emax, ctx.J.e + dt); } } }),
+  c('cazador', 'Cazador de Ladrones', 'raro', 'huerto', 'guardian', 'guardian', 0.045, { material: 'oro', motivo: 'ojo', color: '#ffe14d' },
+    { desc: 'Los topos van más lentos', ganchos: { porPaso(ctx) { frenaTopos(ctx, 0.35); } } },
+    { desc: 'Un topo que cruza tu túnel tropieza y suelta lo robado', ganchos: { porPaso(ctx) {
+      frenaTopos(ctx, 0.35);
+      for (const e of ctx.V.ents) if (e.tipo === 'topo' && e.botin > 0 && ctx.leer(Math.floor(e.x), Math.floor(e.y)) === 'vacio') { ctx.gana(e.botin, e.x - 0.5, e.y | 0, '#fff27a'); ctx.texto(e.x, e.y - 1, '¡tropezón!', '#fff27a', 19); e.botin = 0; e.cd = 1.5; }
+    } } }),
+  c('cantor', 'Cantor de Cristal', 'epico', 'cristal', 'cofre', 'regla', 0.04, { material: 'cristal', motivo: 'cristal', color: '#c070ff' },
+    { desc: 'Cada décima gema seguida resuena y rompe las de al lado', ganchos: { alGema(ctx, yo, x, y) { if (ctx.J.combo % 10 === 0) racimo(ctx, yo, x, y, 4); } } },
+    { desc: 'Cada diez gemas tienden una cadena: un túnel fino salta solo hasta la veta más cercana', ganchos: { alGema(ctx, yo) {
+      if (yo.dentro || (yo.n = (yo.n || 0) + 1) < 10) return;
+      const m = ctx.busca(ctx.J.x, ctx.J.y + 2, 6, (k) => k.gema);
+      if (!m) return;
+      yo.n = 0; yo.dentro = true;
+      const dx = m.c + 0.5 - ctx.J.x, dy = m.r + 0.5 - ctx.J.y, pasos = Math.ceil(Math.hypot(dx, dy) / 0.7), mx = m.c, mr = m.r;
+      for (let i = 1; i <= pasos; i++) ctx.muerde(ctx.J.x + (dx * i) / pasos, ctx.J.y + (dy * i) / pasos, 0.4, 2, 'lejos');
+      racimo(ctx, { dentro: false }, mx, mr, 3); ctx.chispas(mx + 0.5, mr + 0.5, '#c070ff', 12, 9); yo.dentro = false;
+    } } }),
+  c('costurera', 'Costurera Fina', 'raro', 'cristal', 'cofre', 'velocidad', 0.025, { material: 'sombra', motivo: 'nudo', color: '#4ff0d8' },
+    { desc: 'Tu túnel estorba a quien te sigue', ganchos: { porPaso(ctx) { frenaTopos(ctx, 0.25, true); } } },
+    { desc: 'Coses el paso: el túnel se cierra detrás de ti', ganchos: { porPaso(ctx, yo, dt) { cose(ctx, yo, dt, 'tierra', 0.18); } } }),
+  c('zangano', 'Zángano Perezoso', 'comun', 'panal', 'cofre', 'agua', 0.035, { material: 'oro', motivo: 'hexagono', color: '#ffb02e' },
+    { desc: 'La miel te frena la mitad', ganchos: { alMoverse(ctx, yo, dx, dy) { if (ctx.leer(Math.floor(ctx.J.x), Math.floor(ctx.J.y)) === 'miel') ctx.acelera(1.5); } } },
+    { desc: 'En línea recta nada te frena: coges un 15 % más de carrerilla', ganchos: { alMoverse(ctx, yo) {
+      const d = Math.abs(Math.atan2(Math.sin(ctx.J.ang - (yo.a ?? ctx.J.ang)), Math.cos(ctx.J.ang - (yo.a ?? ctx.J.ang))));
+      yo.a = ctx.J.ang; yo.recto = d < 0.03 ? (yo.recto || 0) + 1 : 0;
+      if (ctx.leer(Math.floor(ctx.J.x), Math.floor(ctx.J.y)) === 'miel') ctx.acelera(2); else if (yo.recto > 30) ctx.acelera(1.15);
+    } } }),
+  c('cerero', 'Cerero', 'raro', 'panal', 'cofre', 'golpe', 0.06, { material: 'oro', motivo: 'gota', color: '#ff5f6c' },
+    { desc: 'La cera amortigua: los golpes quitan un 8 % menos', mods(st) { st.golpe *= 0.92; } },
+    { desc: 'Dejas un tapón de cera detrás que corta el paso', mods(st) { st.golpe *= 0.92; }, ganchos: { porPaso(ctx, yo, dt) { cose(ctx, yo, dt, 'dura', 3); } } }),
+  c('corona', 'Corona de Obreras', 'legendario', 'panal', 'cofre', 'ayuda', 0.05, { material: 'oro', motivo: 'sol', color: '#ffc23d' },
+    { desc: 'Tus aliados siguen tu trazo', ganchos: { porPaso(ctx, yo, dt) {
+      ctx.V.aliados.forEach((a, i) => { const q = ctx.V.cola[Math.min(2, i)]; a.x += (q.x - a.x) * dt * 6; a.y += (q.y - a.y) * dt * 6; });
+    } } },
+    { desc: 'Dos obreras van a tus costados y ensanchan el túnel', ganchos: { porPaso(ctx, yo, dt) {
+      for (const s of [-1, 1]) { const [x, y] = lado(ctx, s, ctx.J.rad + 0.35); ctx.muerde(x, y, 0.4, dt * 0.5, 'aliado'); }
+      ctx.V.aliados.forEach((a, i) => { const [x, y] = lado(ctx, i % 2 ? 1 : -1, ctx.J.rad + 0.6); a.x += (x - a.x) * dt * 6; a.y += (y - a.y) * dt * 6; });
+    } } }),
+];

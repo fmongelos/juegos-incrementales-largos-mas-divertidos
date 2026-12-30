@@ -11,18 +11,21 @@ export const PASO = 1 / 60;
 export const TECHO_VALOR = 8;       // tope de las mejoras permanentes sobre lo que paga una celda
 export const TECHO_ALIADOS = 0.35;  // parte máxima de lo comido que aportan los aliados
 const PAGA_SALTADO = 0.25, PAGA_QUIETO = 0.3;
+export const PAGA_METRO = 5;       // gemas por metro jugado (x valor del estrato): que llegar hondo pague aunque comas regular
 
 export const statsBase = () => ({
   energia: 38, tope: 6, vel: 3.1, giro: 13, rad: 0.8, iman: 0, fuerza: 1, dura: 1, roca: 1, rocaGana: 2, golpeRoca: 1.5, golpe: 1,
   valor: 1, gorda: 1, mineral: 1, minerales: 0, veta: 0, geoda: 0, raro: 0, luz: 3.4, combo: 1.3, frenesi: 3.6, meta: 28,
   aliados: 1, aliadoFuerza: 1, aliadoVel: 1, aliadoAlcance: 1, mutaMeta: 30, opciones: 3, bono: 1, empuja: false, cuernoRoca: false, escudo: 0, carga: 1,
+  cuelga: false, subir: 1, hilo: 1, gastoMult: 1, cofre: 0,
 });
 
 export function creaViaje(cfg) {
   const bus = cfg.bus || creaBus(), mundo = cfg.mundo;
   const azar = creaAzar(cfg.semilla ?? 1);
   const reg = registraCeldas(mundo.celdas), ID = reg.ids;
-  const V = { bus, mundo, reg, azar, cfg, fase: 'listo', t: 0 };
+  const V = { bus, mundo, reg, azar, cfg, fase: 'listo', t: 0, mascota: cfg.mascota || null };
+  const P = V.presion = limite(cfg.presion | 0, 0, 5);   // Presión 1-5: más peligro, más premio
 
   // ---------- estadísticas: base -> mejoras permanentes -> (tope) -> mutaciones ----------
   const fuente = (def, extra) => ({ def, yo: { def, ...extra } });
@@ -46,6 +49,7 @@ export function creaViaje(cfg) {
     Object.assign(st, statsBase());
     for (const p of permanentes) { p.def.mods?.(st, p.nivel, p.yo); p.def.desventaja?.mods?.(st, p.nivel, p.yo); }
     aplicaBonos(st, cfg.bonos);                 // conjuntos, museo, constelación...
+    st.golpe *= 1 + 0.15 * P; st.gastoMult *= 1 + 0.08 * P;
     st.valorPermanente = st.valor = Math.min(cfg.techoValor || TECHO_VALOR, st.valor);
     st.gorda = Math.min(st.gorda, (cfg.techoValor || TECHO_VALOR) / st.valor);
     for (const m of mutas) m.def.mods?.(st, 1, m.yo);
@@ -60,14 +64,14 @@ export function creaViaje(cfg) {
   const inicio = cfg.inicio || 0;
   const J = V.J = {
     x: COLS / 2, y: 1.4, ang: Math.PI / 2, rad: 0.8, e: st.energia, emax: st.energia, max: 1.4, combo: 0, tc: 0, furia: 0, carga: 0, meta: st.meta,
-    aturd: 0, inv: 0, muerde: false, estrato: 0, luces: 0, feliz: 0, escudo: st.escudo,
+    aturd: 0, inv: 0, muerde: false, mult: 1, estrato: 0, luces: 0, feliz: 0, escudo: st.escudo,
   };
   const dedo = V.dedo = { activo: false, x: 0, y: 0 };
   Object.assign(V, {
     gan: 0, mineral: 0, comido: 0, comidoAliado: 0, dur: 0, lento: 0, gano: false, barra: 0, barraMeta: st.mutaMeta, opciones: [], mutaciones: mutas,
     carga: 0, impulsos: [], cola: [{ x: J.x, y: 0.9 }, { x: J.x, y: 0.9 }, { x: J.x, y: 0.9 }], ents: [], aliados: aliados.map((a) => a.yo),
-    hallazgos: [], huevos: [], cofres: [], estrellas: [], guardian: null, guardianCaido: !!cfg.guardianCaido, sinDedo: 0, sinMover: 0, ultimaBoca: null,
-    cuenta: { prof: 0, golpes: 0, gemas: 0, topos: 0, impulsos: 0, cadena: 0, combo: 0, frenesis: 0, ambar: 0, riesgo: 0, seguro: 0, guardian: 0, corazon: 0, rocas: 0, habilidades: 0, mutaciones: 0, evoluciones: 0, huevos: 0, raros: 0, energia: 0 },
+    rastro: [{ x: J.x, y: J.y }], hallazgos: [], huevos: [], cofres: [], estrellas: [], guardian: null, guardianCaido: !!cfg.guardianCaido, sinDedo: 0, sinMover: 0, tActivo: 0, ultimaBoca: null,
+    cuenta: { prof: 0, golpes: 0, gemas: 0, topos: 0, impulsos: 0, cadena: 0, combo: 0, frenesis: 0, ambar: 0, riesgo: 0, seguro: 0, guardian: 0, corazon: 0, rocas: 0, habilidades: 0, mutaciones: 0, evoluciones: 0, huevos: 0, raros: 0, energia: 0, cofres: 0, subidas: 0, resonancia: 0, miel: 0, atrapadas: 0, esquivadas: 0, esquirlas: 0 },
   });
   const impulso = (clave) => ({ clave, t: 0, vel: 1, rad: 0, fuerza: 1, fijo: null });
   V.impulsos = [impulso('mundo'), impulso('habilidad')];
@@ -235,7 +239,13 @@ export function creaViaje(cfg) {
     rompe, muerde, busca, atrae, dano, gana, mineral, chispas, texto, sacude, solida,
     emite: (ev, a, b, c) => bus.emite(ev, a, b, c),
     sonido: (n) => bus.emite('sonido', n),
-    tiraRoca(c, r) { const q = fis.rocas.find((x) => !x.v); if (q && c >= 0 && c < COLS) { q.v = true; q.c = c | 0; q.y = r; q.vy = 1; bus.emite('roca_cae', q.c, r); } },
+    tiraRoca(c, r, id = 'roca') { const q = fis.rocas.find((x) => !x.v); if (q && c >= 0 && c < COLS) { q.v = true; q.c = c | 0; q.y = r; q.vy = 1; q.t = ID[id]; q.id = id; bus.emite('roca_cae', q.c, r); } },
+    acelera(f) { J.mult *= f; },                 // multiplica la velocidad del paso siguiente (miel, línea recta...)
+    rebota(x, y) {                               // sale despedido lejos de (x,y)
+      const a = Math.atan2(J.y - y, J.x - x); J.ang = a; J.aturd = 0.2;
+      const nx = limite(J.x + Math.cos(a) * 1.2, 0.6, COLS - 0.6), ny = Math.max(1.2, J.y + Math.sin(a) * 1.2);
+      if (!solida(nx, J.y)) J.x = nx; if (!solida(J.x, ny)) J.y = ny; bus.emite('rebote', x, y);
+    },
     energia(seg) { J.e = Math.min(J.emax + st.tope, J.e + seg); },
     cuenta(k, n = 1) { V.cuenta[k] = (V.cuenta[k] || 0) + n; },
     maximo(k, v) { if (v > (V.cuenta[k] || 0)) V.cuenta[k] = v; },
@@ -250,7 +260,8 @@ export function creaViaje(cfg) {
       if (V.ents.length >= 40) return null;
       const def = tipo === 'guardian' ? mundo.guardian : mundo.enemigos.find((e) => e.id === tipo);
       const e = { tipo, def, x, y, vx: 0, vy: 0, r: def.r || 0.6, t: 0, vivo: true, ...props };
-      def.alCrear?.(ctx, e); V.ents.push(e); bus.emite('entidad', e);
+      def.alCrear?.(ctx, e); if (tipo === 'guardian') e.vida = e.vidaMax = (def.vida || 3) + (P >> 1);
+      V.ents.push(e); bus.emite('entidad', e);
       return e;
     },
     tiraGuardian() {
@@ -317,6 +328,24 @@ export function creaViaje(cfg) {
     V.fase = 'mutacion'; V.suelta(); bus.emite('mutacion', V.opciones);
   }
 
+  // ---------- cofres: ~0,8 por viaje, a la vista, a veces guardados; mejor cuanto más hondo y en la boca arriesgada ----------
+  const TIPOS_COFRE = ['madera', 'hierro', 'cristal'];
+  let cofreEn = azar() < 0.85 + st.cofre ? inicio + Math.max(14, (cfg.recordPrevio ? (cfg.recordPrevio - inicio) : 80) * azar.entre(0.2, 0.75)) : Infinity;
+  function ponCofre(c, r, nivel, guardado) {
+    const tipo = TIPOS_COFRE[limite(nivel, 0, 2)];
+    c = limite(c | 0, 1, COLS - 2);
+    if (!ctx.pon(c, r, 'cofre_' + tipo)) return false;
+    if (guardado) { if (mundo.guarda) mundo.guarda(ctx, c, r); else for (const [dx, dy] of [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0]]) ctx.pon(c + dx, r + dy, 'dura'); }
+    bus.emite('cofre_aparece', tipo, c + 0.5, r + 0.5, !!guardado);
+    return true;
+  }
+  function cofres() {
+    if (J.y < cofreEn || V.guardian || J.y > g.fondo - 60) return;
+    cofreEn = Infinity;
+    const e = g.estratoDe(J.y), nivel = Math.floor(e * 0.6 + azar() * 0.9);
+    ponCofre(J.x + (azar() < 0.5 ? -1 : 1) * azar.entre(1.5, 4), Math.floor(J.y + 7), nivel, azar() < 0.35);
+  }
+
   // ---------- paso ----------
   function sigueCola() {
     let px = J.x, py = J.y;
@@ -324,7 +353,7 @@ export function creaViaje(cfg) {
   }
   function entidades(dt) {
     const ap = g.apariciones;
-    for (let i = ap.length - 1; i >= 0; i--) if (ap[i].y < J.y + 16) { const a = ap[i]; ap[i] = ap[ap.length - 1]; ap.pop(); if (a.y > J.y - 20) ctx.crea(a.tipo, a.x, a.y); }
+    for (let i = ap.length - 1; i >= 0; i--) if (ap[i].y < J.y + 16) { const a = ap[i]; ap[i] = ap[ap.length - 1]; ap.pop(); if (a.y > J.y - 20) { ctx.crea(a.tipo, a.x, a.y); if (P && azar() < 0.2 * P) ctx.crea(a.tipo, COLS - a.x, a.y + 2); } }
     const l = V.ents;
     for (let i = l.length - 1; i >= 0; i--) {
       const e = l[i];
@@ -358,10 +387,13 @@ export function creaViaje(cfg) {
     if (V.fase === 'listo') return null;
     const prof = V.gano ? g.fondo : Math.min(g.fondo, Math.round(J.max));
     const saltado = Math.min(inicio, prof);
-    const bonoProf = prof > 3 ? Math.round((prof - saltado) * 0.5 + saltado * 0.5 * PAGA_SALTADO) + 10 : 0;
+    // cada metro paga según su estrato, y solo en la parte del viaje en la que hubo dedo en juego
+    let metros = 0;
+    for (let y = 0; y < prof; y += 5) metros += Math.min(5, prof - y) * (mundo.estratos[g.estratoDe(y)].val || 1) * (y < saltado ? PAGA_SALTADO : 1);
+    const bonoProf = prof > 3 ? Math.round(metros * PAGA_METRO * st.valor * st.bono * (V.dur ? V.tActivo / V.dur : 0)) + 10 : 0;
     const premioSellos = (cfg.sellos || []).reduce((s, x) => s + (x.premio || 0), 0);
     return {
-      mundo: mundo.id, prof, gemas: Math.round((V.gan + bonoProf) * (1 + premioSellos)), comido: V.comido, comidoAliado: V.comidoAliado, bonoProf,
+      mundo: mundo.id, presion: P, prof, gemas: Math.round((V.gan + bonoProf) * (1 + premioSellos) * (1 + 0.2 * P)), comido: V.comido, comidoAliado: V.comidoAliado, bonoProf,
       mineral: V.mineral, dur: V.dur, gano: V.gano, guardianCaido: V.guardianCaido, hallazgos: V.hallazgos.slice(), huevos: V.huevos.slice(), cofres: V.cofres.slice(),
       cuenta: { ...V.cuenta, prof }, estrellas: V.estrellas.map((s) => s.slice()), valorPermanente: st.valorPermanente, semilla: cfg.semilla,
     };
@@ -384,11 +416,11 @@ export function creaViaje(cfg) {
       return;
     }
     // ----- juego (movimiento idéntico al del prototipo) -----
-    V.dur += dt;
+    V.dur += dt; if (!quieto()) V.tActivo += dt;
     V.sinMover += dt; if (!dedo.activo) V.sinDedo += dt; else V.sinDedo = 0;
     const est = mundo.estratos[J.estrato];
     J.inv -= dt; J.tc -= dt; if (J.tc <= 0) J.combo = 0;
-    if (J.furia > 0) J.furia -= dt; else J.e -= dt * (est.gasto || 1);
+    if (J.furia > 0) J.furia -= dt; else J.e -= dt * (est.gasto || 1) * st.gastoMult;
     J.muerde = false;
     let vel = 1, extraRad = 0, extraF = 1, fijo = null;
     for (const b of V.impulsos) if (b.t > 0) { b.t -= dt; vel = Math.max(vel, b.vel); extraRad = Math.max(extraRad, b.rad); extraF = Math.max(extraF, b.fuerza); if (b.fijo !== null) fijo = b.fijo; }
@@ -397,12 +429,16 @@ export function creaViaje(cfg) {
       const dx = dedo.x - J.x, dy = dedo.y - J.y, d = Math.hypot(dx, dy);
       if (d > 0.25) { quiere = Math.atan2(dy, dx); marcha = Math.min(1, 0.35 + d / 3); } else marcha = 0.15;
     }
+    if (st.cuelga && !dedo.activo) marcha = 0;        // colgada de su hilo
     if (fijo !== null) quiere = fijo;
     if (vel > 1) marcha = 1;
     let da = quiere - J.ang; da = Math.atan2(Math.sin(da), Math.cos(da)); J.ang += da * Math.min(1, dt * (vel > 1 ? st.giro * 0.5 : st.giro));
     let v = st.vel * marcha * (J.furia > 0 ? 1.55 : 1) * vel;
     const rad = J.rad = st.rad + (J.furia > 0 ? 0.8 : 0) + extraRad, cx = Math.cos(J.ang), cy = Math.sin(J.ang);
     if (J.aturd > 0) { J.aturd -= dt; v *= 0.25; }
+    v *= J.mult; J.mult = 1;
+    if (cy < -0.3) v *= st.subir;
+    if (st.hilo !== 1 && !reg.tipos[g.ver(Math.floor(J.x + cx), Math.floor(J.y + cy))].hp) v *= st.hilo;
     const freno = muerde(J.x + cx * 0.45, J.y + cy * 0.45, rad, dt * extraF);
     if (freno > 0) v *= 0.16; else if (J.muerde) v *= 0.6;
     const ax = J.x, ay = J.y;
@@ -414,6 +450,10 @@ export function creaViaje(cfg) {
     J.max = Math.max(J.max, J.y); if (J.max > V.cuenta.prof) V.cuenta.prof = Math.round(J.max);
     g.asegurar(Math.ceil(J.y) + 48);
     sigueCola();
+    if (J.y < ay) V.cuenta.subidas += ay - J.y;
+    const u = V.rastro[V.rastro.length - 1];
+    if ((J.x - u.x) ** 2 + (J.y - u.y) ** 2 > 0.36) { V.rastro.push({ x: J.x, y: J.y }); if (V.rastro.length > 160) V.rastro.shift(); }
+    cofres();
     // huevo pendiente: aparece en tu camino, imposible perdérselo
     const hv = !huevoPuesto && cfg.huevos?.[0];
     if (hv && J.y > hv.desde) huevoPuesto = ctx.pon(Math.max(1, Math.min(COLS - 2, Math.round(J.x + Math.cos(J.ang) * 4))), Math.floor(J.y + 5), 'huevo');
@@ -424,7 +464,7 @@ export function creaViaje(cfg) {
     corre('porPaso', dt);
     for (const b of g.bifurcaciones) if (!b.usada && J.y > b.r + 1) {
       b.usada = true; const lado = J.x < COLS / 2 ? 0 : 1;
-      if (lado === b.riesgo) V.cuenta.riesgo++; else V.cuenta.seguro++;
+      if (lado === b.riesgo) { V.cuenta.riesgo++; if (azar() < 0.2) ponCofre(lado ? 11 : 3, b.r + 11, g.estratoDe(b.r) + 1, true); } else V.cuenta.seguro++;
     }
     const e = g.estratoDe(J.y);
     if (e > J.estrato) {
@@ -440,7 +480,7 @@ export function creaViaje(cfg) {
     if ((proxMision -= dt) <= 0) { proxMision = 0.25; revisaMisiones(); }
     if (V.barra >= V.barraMeta) ofrece();
     if (J.y >= g.fondo - 3.5) {
-      V.gano = true; V.cuenta.corazon++; V.fase = 'gloria'; V.lento = 3.2; suma(mundo.premioCorazon || 1500); J.y = g.fondo - 3.5; bus.emite('destello', 1); sacude(14);
+      V.gano = true; V.cuenta.corazon++; V.cofres.push('corazon'); bus.emite('cofre', 'corazon', J.x, J.y); V.fase = 'gloria'; V.lento = 3.2; suma(mundo.premioCorazon || 1500); J.y = g.fondo - 3.5; bus.emite('destello', 1); sacude(14);
       texto(COLS / 2, g.fondo - 10, '¡EL CORAZÓN!', '#fff', 34); bus.emite('corazon'); bus.emite('vibra', [80, 60, 80, 60, 200]);
     } else if (J.e <= 0) { J.e = 0; termina(); }
   };

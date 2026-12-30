@@ -6,22 +6,24 @@ import { creaGuardado, parejaNube } from './meta/guardado.js';
 import { creaRender } from './dibujo/render.js';
 import { creaSonido } from './sonido/sonido.js';
 import { creaHud } from './ui/hud.js';
-import { el, boton } from './ui/componentes.js';
+import { el, boton, ic, pic, reduce, vistePiel } from './ui/componentes.js';
 import * as madriguera from './ui/madriguera.js';
+import * as mapa from './ui/mapa.js';
+import * as previo from './ui/previo.js';
 import * as mejoras from './ui/mejoras.js';
 import * as equipo from './ui/equipo.js';
 import * as misiones from './ui/misiones.js';
 import * as resultado from './ui/resultado.js';
 import * as mutacion from './ui/mutacion.js';
 import * as ajustes from './ui/ajustes.js';
+import * as diario from './ui/diario.js';
+import { PANTALLAS_SISTEMAS, datosDeViaje, visteAspectos } from './ui/sistemas.js';
+import { configura } from './arte/materiales.js';
+import { icono } from './arte/iconos.js';
 
-const PANTALLAS = { madriguera, mejoras, equipo, misiones, resultado, ajustes };
+const PANTALLAS = { madriguera, mapa, previo, mejoras, equipo, misiones, resultado, ajustes, diario, ...PANTALLAS_SISTEMAS };
 const cv = document.getElementById('lienzo'), ui = document.getElementById('ui');
 const capa = el('div'), dialogos = el('div');
-
-// el arte es opcional: lo que falte se dibuja en sencillo
-const arte = {};
-await Promise.all(['personajes', 'aliados', 'mundos', 'iconos', 'materiales'].map(async (n) => { try { arte[n] = await import(`./arte/${n}.js`); } catch { /* todavía no está */ } }));
 
 let almacen; try { almacen = window.localStorage; almacen.getItem('x'); } catch { almacen = { getItem: () => null, setItem: () => { throw new Error('sin almacén'); } }; }
 let avisoT = 0;
@@ -44,8 +46,15 @@ let perfil = guardado.carga();
 P.recuperaViaje(perfil, datos);          // un viaje interrumpido paga lo comido
 guardado.guarda(perfil);
 
-const render = creaRender(cv, arte), sonido = creaSonido();
-sonido.mudo = perfil.ajustes.mudo;
+const render = creaRender(cv), sonido = creaSonido();
+const AJUSTES = { mudo: false, relativo: false, efectos: 0.8, musica: 0.6, grande: false, quieto: false };
+const calmado = matchMedia('(prefers-reduced-motion: reduce)').matches;
+function aplicaAjustes() {
+  const a = { ...AJUSTES, ...perfil.ajustes };
+  visteAspectos(perfil); sonido.mudo = a.mudo; sonido.volumen(a.efectos, a.musica);
+  document.documentElement.classList.toggle('grande', a.grande); document.documentElement.classList.toggle('quieto', a.quieto);
+  render.particulas.reducido = a.quieto || calmado; reduce(a.quieto || calmado);
+}
 let V = null, pantalla = '', pausado = false, forzada = null;
 const dedo = { activo: false, x: 0, y: 0, ax: 0, ay: 0, id: -1 }, ancla = { x: 0, y: 0, jx: 0, jy: 0 };
 let subida = 0, subX = 0, subY = 0;
@@ -56,56 +65,74 @@ function persiste(forzar = false) {
 }
 function adopta(otro) {
   if (!otro) return;
-  perfil = otro; sonido.mudo = perfil.ajustes.mudo; guardado.guarda(perfil);
+  perfil = otro; aplicaAjustes(); guardado.guarda(perfil);
   if (pantalla !== 'juego') abrir('madriguera');
 }
 
 const app = {
-  datos, arte, sonido,
+  datos, sonido, ui: null,
   get perfil() { return perfil; },
   get viaje() { return V; },
-  abrir, viajar,
-  cambia(fn) { fn(perfil); sonido.mudo = perfil.ajustes.mudo; persiste(); },
+  abrir, viajar, avisa, persiste, icono,
+  mundo: () => P.mundoDe(datos, perfil.mundo) || datos.MUNDOS[0],
+  cambia(fn) { const r = fn(perfil); aplicaAjustes(); persiste(); return r; },
+  suena(n) { sonido.audio(); sonido.toca(n); },
+  // acción del contrato de src/meta: {ok, motivo?}
+  haz(r, sonidoOk = 'compra') { app.suena(r.ok ? sonidoOk : 'no'); if (r.ok) persiste(); else if (r.motivo) avisa(r.motivo); return r.ok; },
   compra(tipo, id) {
     const ok = P.comprar(perfil, datos, tipo, id);
-    sonido.audio(); sonido.toca(ok ? 'compra' : 'no');
+    app.suena(ok ? 'compra' : 'no');
     if (ok) persiste(); else { const a = P.catalogo(perfil, datos).find((x) => x.tipo === tipo && x.id === id); avisa(a.estado === 'bloqueado' ? a.condicion : a.estado === 'max' ? 'Ya está al máximo' : 'Todavía no te alcanza: excava otra vez'); }
     return ok;
   },
-  elige(i) { if (V?.elige(i)) { capa.replaceChildren(); hud.muestra(true, V); } },
+  elige(i) { if (V?.elige(i)) { capa.replaceChildren(); hud.muestra(true, V); app.suena('habilidad'); } },
   habilidad() { sonido.audio(); V?.usaHabilidad(); },
 };
 
-const bSon = el('button', { type: 'button', class: 'icono', 'aria-label': 'Sonido' });
-const bCasa = el('button', { type: 'button', class: 'icono casa', 'aria-label': 'La Madriguera' }, '⌂');
-const pintaSon = () => { bSon.textContent = perfil.ajustes.mudo ? '✕' : '♪'; };
-bSon.onclick = () => { app.cambia((p) => { p.ajustes.mudo = !p.ajustes.mudo; }); pintaSon(); sonido.audio(); };
-bCasa.style.cssText = 'right:auto;left:8px';
+const bCasa = el('button', { type: 'button', class: 'esquina', style: 'left:8px', 'aria-label': 'La Madriguera' }, ic('mision_escoltar', 32));
+const bSon = el('button', { type: 'button', class: 'esquina', style: 'right:8px', 'aria-label': 'Pausa' }, pic(30, 30, (g) => { g.fillStyle = '#fff4e0'; g.fillRect(7, 5, 6, 20); g.fillRect(18, 5, 6, 20); }));
 bCasa.onclick = () => abrir('madriguera');
-pintaSon();
-ui.append(capa, bSon, bCasa);
+bSon.onclick = () => pausa();
+ui.append(capa);
 const hud = creaHud(ui, app);
+ui.append(bCasa, bSon);
+app.ui = ui;
+
+function pausa() {
+  if (!V || V.fase !== 'juego' || pausado) return;
+  pausado = true; dedo.activo = false; V.suelta();
+  capa.replaceChildren(el('div', { class: 'velo', style: 'justify-content:center;gap:14px;padding:24px' },
+    el('h1', { style: 'text-align:center' }, 'EN PAUSA'),
+    boton('SEGUIR', () => { pausado = false; capa.replaceChildren(); }, 'principal'),
+    boton(el('span', {}, sonido.mudo ? 'Activar sonido' : 'Silenciar'), () => { app.cambia((p) => { p.ajustes.mudo = !p.ajustes.mudo; }); pausado = false; pausa(); }),
+    boton('Salir a la Madriguera', () => abrir('madriguera'))));
+  capa.firstChild.querySelector('.principal').style.flex = 'none';
+}
 
 function abrir(nombre, extra) {
   if (nombre === 'juego') return viajar();
   if (V && V.fase !== 'fin' && V.fase !== 'listo') V.abandona();
   V = null; pantalla = nombre; pausado = false; dedo.activo = false;
-  hud.muestra(false); bSon.hidden = bCasa.hidden = true;
+  hud.muestra(false); bSon.hidden = bCasa.hidden = true; cv.style.visibility = 'hidden';
+  configura({ escala: Math.min(2, devicePixelRatio || 1) });
+  sonido.musica('casa');
   (PANTALLAS[nombre] || madriguera).monta(capa, app, extra);
 }
 
 function viajar(semilla) {
-  V = creaViaje(P.configViaje(perfil, datos, { semilla: semilla ?? forzada ?? undefined }));
+  const cfg = P.configViaje(perfil, datos, { semilla: semilla ?? forzada ?? undefined });
+  V = creaViaje(cfg);
   pantalla = 'juego'; pausado = false; dedo.activo = false;
-  capa.replaceChildren(); bSon.hidden = false; bCasa.hidden = perfil.viajes === 0;   // la primera vez, directo a morder
-  render.carga(V); sonido.conecta(V.bus); hud.muestra(true, V);
+  capa.replaceChildren(); cv.style.visibility = ''; bSon.hidden = false; bCasa.hidden = perfil.viajes === 0;   // la primera vez, directo a morder
+  render.carga(V, datosDeViaje(app)); sonido.conecta(V.bus); sonido.musica(V.mundo.id); hud.muestra(true, V);
   V.bus.on('inicio', () => { bCasa.hidden = true; });
   V.bus.on('mutacion', () => { dedo.activo = false; hud.muestra(false); mutacion.monta(capa, app, V); });
+  V.bus.on('cofre', () => sonido.toca('cofre'));
   V.bus.on('fin', (r) => {
     const informe = P.aplicaViaje(perfil, datos, r);
     persiste(true); sonido.toca('fin');
     const este = V; hud.muestra(false);
-    setTimeout(() => { if (V === este) abrir('resultado', informe); }, 450);
+    setTimeout(() => { if (V === este) abrir('resultado', informe); }, 650);
   });
 }
 
@@ -114,7 +141,7 @@ const toque = (e) => { const b = cv.getBoundingClientRect(); dedo.x = e.clientX 
 cv.addEventListener('pointerdown', (e) => {
   e.preventDefault(); sonido.audio(); toque(e);
   if (pantalla !== 'juego' || !V) return;
-  if (pausado) { pausado = false; capa.replaceChildren(); }
+  if (pausado) return;
   if (performance.now() - subida < 300 && Math.hypot(dedo.x - subX, dedo.y - subY) < 48) V.usaHabilidad();   // soltar y tocar dos veces
   dedo.activo = true; dedo.id = e.pointerId;
   ancla.x = dedo.x; ancla.y = dedo.y; ancla.jx = V.J.x; ancla.jy = V.J.y - render.camara.y;
@@ -141,7 +168,7 @@ function apunta() {
 }
 
 // ---------- bucle ----------
-let raf = 0, antes = 0, resto = 0, sumaDt = 0, marcos = 0, chequeo = 0;
+let raf = 0, quietos = 0, antes = 0, resto = 0, sumaDt = 0, marcos = 0, chequeo = 0;
 function paso() {
   apunta();
   V.paso(PASO);
@@ -151,16 +178,18 @@ function cuadro(ms) {
   raf = requestAnimationFrame(cuadro);
   const dt = antes ? Math.min(0.05, (ms - antes) / 1000) : PASO; antes = ms; resto += dt;
   if (!V) { resto = 0; return; }
+  if (pausado || V.fase === 'mutacion') { resto = 0; if (quietos++ > 1) return; } else quietos = 0;
   let n = 0; while (resto >= PASO * 0.75 && n++ < 3) { if (!pausado) paso(); resto -= PASO; }
   render.dibuja(dedo);
-  if (V.fase !== 'fin') hud.dibuja(render.g, V, render.vista, render.tiempo, render.particulas.rotulo);
+  hud.actualiza(V);
   if (V.fase !== 'juego') { sumaDt = marcos = 0; return; }
   if ((chequeo += dt) > 4) { chequeo = 0; perfil.enCurso = V.resumen(); guardado.guarda(perfil); }
   sumaDt += dt;
-  if (++marcos >= 90) { if (sumaDt / marcos > 0.024 && render.vista.dpr > 1.25) { render.vista.tope = Math.max(1.25, render.vista.dpr - 0.375); render.medir(); } sumaDt = marcos = 0; }
+  if (++marcos >= 90) { if (sumaDt / marcos > 0.022 && render.vista.dpr > 1) { render.vista.tope = Math.max(1, render.vista.dpr - 0.25); render.medir(); } sumaDt = marcos = 0; }
 }
 
 function alOcultar() {
+  perfil.ajustes.visto = Date.now();
   cancelAnimationFrame(raf); raf = 0; dedo.activo = false; V?.suelta(); sonido.pausa(true);
   if (V && V.fase !== 'fin' && V.fase !== 'listo') { perfil.enCurso = V.resumen(); if (V.fase !== 'mutacion') pausado = true; }
   persiste(true);
@@ -169,7 +198,7 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden) alOcultar();
   else if (!raf) {
     antes = 0; sonido.pausa(false); raf = requestAnimationFrame(cuadro);
-    if (pausado) capa.replaceChildren(el('div', { class: 'aviso' }, 'En pausa. Toca para seguir.'));
+    if (pausado) { pausado = false; pausa(); }
   }
 });
 window.addEventListener('pagehide', () => { if (V && V.fase !== 'fin' && V.fase !== 'listo') perfil.enCurso = V.resumen(); guardado.guarda(perfil); });
@@ -178,9 +207,11 @@ let medida = '';
 new ResizeObserver(() => { const m = cv.clientWidth + 'x' + cv.clientHeight; if (m === medida) return; medida = m; render.medir(); }).observe(cv);
 render.medir(); medida = cv.clientWidth + 'x' + cv.clientHeight;
 document.fonts?.load(`30px 'Dela Gothic One'`).then(() => render.particulas.olvidaFuentes(), () => {});
-render.particulas.reducido = matchMedia('(prefers-reduced-motion: reduce)').matches;
+vistePiel(); aplicaAjustes();
 
-if (perfil.viajes === 0) viajar(); else abrir('madriguera');
+const horas = (Date.now() - (perfil.ajustes.visto || Date.now())) / 36e5;
+if (perfil.viajes === 0) viajar(); else abrir(horas > 20 ? 'diario' : 'madriguera');
+perfil.ajustes.visto = Date.now();
 raf = requestAnimationFrame(cuadro);
 guardado.arranca(perfil).then(adopta);
 

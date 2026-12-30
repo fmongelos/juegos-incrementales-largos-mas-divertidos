@@ -64,10 +64,21 @@ const nabo = {
       for (let i = 0; i < 3; i++) if (Math.hypot(ctx.J.x - bx - i, ctx.J.y - by - i) > 2) ctx.pon(bx + i, by + i, 'raiz');
     }
   },
+  // dónde debería ir quien juega bien (lo usan los bots y puede usarlo una flecha de ayuda)
+  pista(ctx, G) {
+    const J = ctx.J;
+    if (ctx.impulsado() || J.furia > 0) return [G.x, G.y];
+    let mejor = 1e9, meta = [G.x < 7.5 ? 13 : 2, G.y - 7];
+    for (let r = Math.floor(G.y - 11); r < G.y + 9; r++) for (let c = 0; c < 15; c++) if (ctx.leer(c, r) === 'raiz') {
+      const dg = Math.hypot(c + 0.5 - G.x, r + 0.5 - G.y), d = Math.hypot(c + 0.5 - J.x, r + 0.5 - J.y) + dg * 0.6;
+      if (dg > G.r + 1.5 && d < mejor) { mejor = d; meta = [c + 0.5, r + 0.5]; }
+    }
+    return meta;
+  },
   hiere(ctx, e) {
     e.vida--; e.inv = 1;
     ctx.energia(5); ctx.sacude(12); ctx.chispas(e.x, e.y, '#ffd0ea', 30, 14); ctx.sonido('guardian'); ctx.emite('guardian_golpe', e.vida);
-    ctx.texto(e.x, e.y - 3, e.vida ? '¡toma! ' + (3 - e.vida) + '/3' : '¡KO!', '#fff27a', 34);
+    ctx.texto(e.x, e.y - 3, e.vida ? '¡toma! ' + (e.vidaMax - e.vida) + '/' + e.vidaMax : '¡KO!', '#fff27a', 34);
     if (e.vida <= 0) { e.vivo = false; ctx.V.guardian = null; ctx.tiraGuardian(); }
   },
   alRoca(ctx, e) { if (e.inv <= 0) { ctx.cuenta('derrumbes'); nabo.hiere(ctx, e); } },
@@ -105,6 +116,7 @@ export default {
         tensa(ctx, c, r);
         ctx.V.cadena = ctx.V.t - (ctx.V.ultimaRaiz ?? -9) < 1.8 ? ctx.V.cadena + 1 : 1; ctx.V.ultimaRaiz = ctx.V.t;
         ctx.cuenta('impulsos'); ctx.maximo('cadena', ctx.V.cadena);
+        if (ctx.V.cuenta.impulsos <= 14) ctx.energia(0.6);      // tensar raíces alarga el viaje: merece desviarse
         ctx.impulsa({ seg: 0.7, vel: 2.2, rad: 0.35, fuerza: 8 });
         ctx.sonido('raiz'); ctx.sacude(4); ctx.chispas(ctx.J.x, ctx.J.y, '#d6ff4a', 10, 9);
         return true;

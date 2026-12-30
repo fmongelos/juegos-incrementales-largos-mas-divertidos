@@ -1,8 +1,20 @@
-import { el, boton } from './componentes.js';
+// Elige 1 de 3 mutaciones sin salir del viaje. Dibujo grande, nombre y una línea.
+import { el, boton, ic } from './componentes.js';
+import { ICONOS } from '../arte/iconos.js';
+import { cambiaOpciones } from '../meta/mascotas.js';
+
+const ALIAS = { boca: 'mandibula', iman: 'iman', boom: 'explosivo' };
+export const iconoMutacion = (m) => [m.icono, ALIAS[m.id], m.id].find((x) => ICONOS[x]) || 'mandibula';
+
 export function monta(raiz, app, V) {
-  // un toque accidental al seguir arrastrando no debe elegir: los botones tardan un instante en activarse
-  const listo = performance.now() + 350;
-  raiz.replaceChildren(el('section', { class: 'mutacion' }, el('h2', {}, '¡Mutación!'),
-    ...V.opciones.map((m, i) => boton('', () => { if (performance.now() > listo) app.elige(i); }, 'carta').appendChild(el('span', {}, el('strong', {}, m.nombre), el('small', {}, m.desc))).parentNode)));
-  raiz.querySelectorAll('.carta').forEach((b, i) => { b.style.borderColor = V.opciones[i].color; });
+  const t0 = performance.now();
+  const cartas = V.opciones.map((m, i) => {
+    const pareja = (V.cfg.evoluciones || []).find((e) => e.requiere.includes(m.id) && e.requiere.every((id) => id === m.id || V.mutaciones.some((x) => x.def.id === id)));
+    const b = boton([ic(iconoMutacion(m), 64), el('div', { class: 'datos' }, el('strong', {}, m.nombre), el('small', {}, m.desc), pareja ? el('small', { class: 'evo' }, '¡Evoluciona en ' + pareja.nombre + '!') : null)],
+      () => { if (performance.now() - t0 > 350) app.elige(i); }, 'tarjeta carta aparece ' + (pareja ? 'oro' : ['', 'madera', 'magenta', ''][i % 4]));
+    b.style.animationDelay = i * 0.07 + 's';
+    return b;
+  });
+  raiz.replaceChildren(el('div', { class: 'velo mutacion' }, el('h1', {}, '¡MUTACIÓN!'), el('p', { class: 'nota' }, 'Dura lo que dure este viaje'), ...cartas,
+    app.perfil.mascota === 'dudas' && !V.cambiadas ? boton('Dudas: cambiar las tres', () => { if (cambiaOpciones(app.perfil, V).ok) { app.suena('topo'); monta(raiz, app, V); } }) : ''));
 }

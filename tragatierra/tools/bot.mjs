@@ -3,36 +3,47 @@
 import { creaViaje, PASO } from '../src/motor/viaje.js';
 import { creaAzar } from '../src/motor/azar.js';
 
-const VALOR = { gema: 1, gorda: 5, luz: 7, raro: 14, mineral: 9, huevo: 40, raiz: 1.5, roca: -2, muro: -1 };
+const VALOR = { gema: 1, gorda: 5, luz: 7, raro: 14, mineral: 9, huevo: 40, raiz: 6, roca: -2, muro: -1,
+  cofre_madera: 25, cofre_hierro: 30, cofre_cristal: 40, cristal_r: 1, cristal_v: 1, cristal_a: 1, cristal_negro: -4, estalactita: -1.5, miel: -0.3, cera: -0.25 };
+const CRISTAL = /^cristal_[rva]$/;
 
-function bueno(V) {
+// Tamaño (hasta 30) de la veta de un color que empieza en (c,r).
+function veta(nombre, c, r, id, vistas) {
+  const q = [c, r]; let n = 0; vistas.add(c + r * 99);
+  while (q.length && n < 30) {
+    const y = q.pop(), x = q.pop(); n++;
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const k = x + dx + (y + dy) * 99; if (!vistas.has(k) && nombre(x + dx, y + dy) === id) { vistas.add(k); q.push(x + dx, y + dy); } }
+  }
+  return n;
+}
+
+// ciego=true: juega igual en todos los mundos, sin hacer caso de la regla (para medir cuánto pesa la regla).
+function bueno(V, ciego) {
   const J = V.J, g = V.g, tipos = V.reg.tipos;
   let ox = J.x, oy = J.y + 4;
   const nombre = (c, r) => tipos[g.ver(c, r)].id;
   const G = V.guardian;
   if (G) {
-    const hacia = () => [G.x, G.y];
-    if (V.ctx.impulsado() || J.furia > 0) [ox, oy] = hacia();
-    else { // ir a una raíz por el lado contrario al guardián
-      let mejor = 1e9;
-      for (let r = Math.floor(G.y - 11); r < G.y + 9; r++) for (let c = 0; c < 15; c++) if (nombre(c, r) === 'raiz') {
-        const dg = Math.hypot(c + 0.5 - G.x, r + 0.5 - G.y), d = Math.hypot(c + 0.5 - J.x, r + 0.5 - J.y) + dg * 0.6;
-        if (dg > G.r + 1.5 && d < mejor) { mejor = d; ox = c + 0.5; oy = r + 0.5; }
-      }
-      if (mejor === 1e9) { ox = G.x < 7.5 ? 13 : 2; oy = G.y - 7; }
-    }
+    [ox, oy] = G.def.pista(V.ctx, G);
   } else {
     let mejor = -1e9;
     for (let r = Math.floor(J.y) - 3; r <= J.y + 9; r += 1) for (let c = 0; c < 15; c++) {
       let v = 0;
-      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) v += (VALOR[nombre(c + dx, r + dy)] || 0) * (dx || dy ? 0.35 : 1);
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) v += (ciego && nombre(c + dx, r + dy) === 'raiz' ? 0 : VALOR[nombre(c + dx, r + dy)] || 0) * (dx || dy ? 0.35 : 1);
+      const id = nombre(c, r), miel = id === 'miel';
+      if (!ciego && !(miel && r < J.y)) {
+        // cristal: apuntar a la veta grande. miel: merece la pena con poca energía o con abejas detrás
+        if (CRISTAL.test(id)) v += veta(nombre, c, r, id, new Set()) ** 2 * 0.04;
+        if (miel) v += g.hp[g.idx(c, r)] > 0 ? (J.e < J.emax * 0.6 ? 7 : 2) : 0;
+        if (miel && V.ents.some((e) => e.tipo === 'abeja' && !e.pegada && Math.abs(e.y - J.y) < 9)) v += 3;
+      } else if (CRISTAL.test(id) || miel) v = CRISTAL.test(id) ? v : 0;
       if (v <= 0.3) continue;
       const d = Math.hypot(c + 0.5 - J.x, r + 0.5 - J.y);
       const p = v / (d + 2.5) + (r + 0.5 - J.y) * 0.035;
       if (p > mejor && d > 0.8) { mejor = p; ox = c + 0.5; oy = r + 0.5; }
     }
     if (mejor < 0.2) { ox = 7.5 + Math.sin(V.t) * 5; oy = J.y + 5; }
-    for (const e of V.ents) if (e.tipo === 'topo' && Math.hypot(e.x - J.x, e.y - J.y) < 6) { ox = e.x; oy = e.y; }
+    for (const e of V.ents) if ((e.tipo === 'topo' || e.pegada > 0) && Math.hypot(e.x - J.x, e.y - J.y) < 6) { ox = e.x; oy = e.y; }
     // bocas: la arriesgada si queda energía
     for (const b of g.bifurcaciones) if (J.y > b.r - 9 && J.y < b.r + 1) {
       const lado = J.e > J.emax * 0.35 ? b.riesgo : 1 - b.riesgo;
@@ -43,7 +54,7 @@ function bueno(V) {
   return [ox, oy];
 }
 
-export function creaBot(tipo, semilla = 1) {
+export function creaBot(tipo, semilla = 1, ciego = false) {
   const azar = creaAzar(semilla * 7919 + 1);
   let n = 0, meta = [7.5, 6], rel = [0, 4], suelta = false;
   return (V) => {
@@ -52,8 +63,8 @@ export function creaBot(tipo, semilla = 1) {
     if (tipo === 'nada') { if (V.fase === 'listo') { V.apunta(J.x, J.y + 4); } V.suelta(); return; }
     if (tipo === 'quieto') { V.apunta(J.x, J.y + 4); return; }
     if (tipo === 'bueno') {
-      if (n % 9 === 1) { meta = bueno(V); V.mueveDedo(); }
-      if (V.carga >= 1 && (!V.guardian || Math.hypot(V.guardian.x - J.x, V.guardian.y - J.y) < 9)) V.usaHabilidad();
+      if (n % 9 === 1) { meta = bueno(V, ciego); V.mueveDedo(); }
+      if (V.carga >= 1 && (!V.guardian || V.cfg.personaje.id !== 'mordi' || Math.hypot(V.guardian.x - J.x, V.guardian.y - J.y) < 9)) V.usaHabilidad();
     } else { // torpe: reacciona tarde, va sin plan y a veces levanta el dedo
       if (n % 45 === 1) {
         suelta = azar() < 0.1;
@@ -69,8 +80,8 @@ export function creaBot(tipo, semilla = 1) {
   };
 }
 
-export function juega(cfg, tipo, gustos = ['mandibula', 'olfato', 'estomago', 'ritmo', 'dientes', 'patas', 'eco', 'caparazon']) {
-  const V = creaViaje(cfg), bot = creaBot(tipo, cfg.semilla);
+export function juega(cfg, tipo, ciego = false, gustos = ['mandibula', 'olfato', 'estomago', 'ritmo', 'dientes', 'brasa', 'sifon', 'patas', 'eco', 'antimiel', 'piel', 'caparazon', 'gula', 'manadita', 'cola']) {
+  const V = creaViaje(cfg), bot = creaBot(tipo, cfg.semilla, ciego);
   let pasos = 0;
   while (V.fase !== 'fin' && pasos++ < 60 * 600) {
     if (V.fase === 'mutacion') {
@@ -86,7 +97,22 @@ export function juega(cfg, tipo, gustos = ['mandibula', 'olfato', 'estomago', 'r
   return r;
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+// node tools/bot.mjs regla <mundo> : mismo perfil y semillas, haciendo caso o no de la regla del mundo
+if (import.meta.url === `file://${process.argv[1]}` && process.argv[2] === 'regla') {
+  const { default: datos } = await import('../src/datos/index.js');
+  const { nuevoPerfil, configViaje } = await import('../src/meta/progreso.js');
+  const id = process.argv[3] || 'cristal', nivel = +process.argv[4] || { huerto: 1, cristal: 2, panal: 2 }[id];
+  for (const ciego of [false, true]) {
+    let g = 0, d = 0, t = 0, extra = 0, N = 40;
+    for (let i = 1; i <= N; i++) {
+      const p = nuevoPerfil(); p.huevos = [];
+      for (const n of datos.ARBOL) if (!n.mundo || (id === 'panal' && n.mundo === 'cristal')) p.arbol[n.id] = Math.min(n.max, nivel);
+      const r = juega(configViaje(p, datos, { mundo: id, semilla: i }), 'bueno', ciego);
+      g += r.gemas; d += r.prof; t += r.dur; extra += { huerto: r.cuenta.impulsos, cristal: r.cuenta.resonancia, panal: r.cuenta.miel }[id];
+    }
+    console.log(id, ciego ? 'sin usar la regla' : 'usando la regla ', `gemas/s ${(g / t).toFixed(1)} · prof ${(d / N) | 0} m · ${(t / N).toFixed(0)} s · ${{ huerto: 'raíces', cristal: 'veta máx', panal: 'miel' }[id]} ${(extra / N).toFixed(1)}`);
+  }
+} else if (import.meta.url === `file://${process.argv[1]}`) {
   const { default: datos } = await import('../src/datos/index.js');
   const { nuevoPerfil, configViaje } = await import('../src/meta/progreso.js');
   const N = +process.argv[2] || 10;

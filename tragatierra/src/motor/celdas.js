@@ -1,12 +1,13 @@
 // Tipos de celda comunes a todos los mundos. Cada mundo añade los suyos en `celdas`.
 // Campos: hp (segundos de mordisco), gema (paga y suma racha), base (valor), atraible (imán),
 // solida (irrompible y bloquea), dura/roca (le afectan las mejoras de dientes),
+// cae (se desploma como roca), rompeAlCaer, golpe (multiplica el daño al caerte encima),
 // alMorder(ctx,c,r) -> true si ya lo resolvió; alRomper(ctx,c,r,quien); color (partículas); pinta(g,s,pal) (dibujo).
 export const BASE = {
   vacio: { hp: 0 },
   tierra: { hp: 0.05 },
   dura: { hp: 0.3, dura: true },
-  roca: { hp: 0.75, roca: true, color: '#bdb8c9' },
+  roca: { hp: 0.75, roca: true, cae: true, color: '#bdb8c9' },
   muro: { hp: Infinity, solida: true },
   gema: { hp: 0.05, gema: true, atraible: true, base: 1 },
   gorda: { hp: 0.16, gema: true, atraible: true, base: 5 },

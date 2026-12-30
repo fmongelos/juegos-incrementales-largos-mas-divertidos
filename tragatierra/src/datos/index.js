@@ -6,9 +6,11 @@ import ALIADOS from './aliados.js';
 import { MUTACIONES, EVOLUCIONES } from './mutaciones.js';
 import ARBOL, { RAMAS } from './arbol.js';
 import SELLOS from './sellos.js';
+import sistemas from './sistemas.js';
 
 export default { MUNDOS, MISIONES, PERSONAJES, ALIADOS, MUTACIONES, EVOLUCIONES, ARBOL, RAMAS, SELLOS,
   PIEZAS: [],                 // armería (v1.4/1.5): {id, ranura, nombre, mods(st,nivel), ganchos?}
   FUENTES_BONOS: [],          // (perfil, datos) -> {perforacion, iman, velocidad...}: ver motor/bonos.js
   generaMundo: null,          // (id) -> mundo generado desde semilla (universo sin fin)
+  ...sistemas,        // lo que exporta Sistemas (piezas, cofres, mascotas... y FUENTES_BONOS)
 };

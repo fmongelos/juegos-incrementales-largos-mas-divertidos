@@ -1,77 +1,79 @@
-// HUD del prototipo (energía, gemas, cinta métrica) en el lienzo, y el botón de habilidad abajo.
-import { poli, corazon, losa, gema, lienzo, limite, TAU, OSCURO } from '../dibujo/formas.js';
-import { el } from './componentes.js';
+// Marcador del viaje en DOM (solo se toca lo que cambia) y botón de habilidad al alcance del pulgar.
+import { el, pic, ic, chip } from './componentes.js';
 import { fmt } from '../meta/numeros.js';
+import { retrato } from '../arte/personajes.js';
+import { corazon } from '../arte/criaturas-mundo.js';
 
-const RAYO = [4, -13, -8, 3, -1, 3, -4, 13, 8, -3, 1, -3];
+const ICONO_CUENTA = { prof: 'mision_bajar', topos: 'mision_cazar', aplastados: 'mision_romper', rocas: 'mision_romper', combo: 'mision_racha', cofres: 'mision_cofre', huevos: 'mision_huevo', guardian: 'mision_guardian', corazon: 'mision_guardian', gemas: 'gema', ambar: 'ambar', raros: 'hallazgo', energia: 'energia', mutaciones: 'mandibula', habilidades: 'rayo', golpes: 'est_escudo' };
+export const iconoMision = (m) => m.icono || ICONO_CUENTA[m.estrellas[0]?.cuenta] || 'mision_escoltar';
 
 export function creaHud(raiz, app) {
-  let img = null, gemaC = null, sGan = '', hudGan = -1, sSeg = '', hudSeg = -1, sProf = '', hudProf = -1, ultimoBoton = '';
-  const relleno = el('i'), nombre = el('span');
-  const boton = el('button', { type: 'button', class: 'habilidad' }, relleno, nombre);
-  boton.hidden = true;
-  boton.onpointerdown = (ev) => { ev.preventDefault(); app.habilidad(); };
-  raiz.append(boton);
-  const nuevaImg = (w, h, base) => { const i = new Image(); i.src = losa(w, h, base); return i; };
-  function prepara(W) {
-    img = { barra: nuevaImg(Math.round(W - 128), 36, '#6a4a92'), bolsa: nuevaImg(136, 36, '#59326e'), cinta: nuevaImg(64, 34, '#b98a2e'), W };
-    if (!gemaC) { gemaC = lienzo(48, 48); gema(gemaC.getContext('2d'), 24, 24, 19, '#ffe14d', true); }
+  const relleno = el('i'), textoE = el('b'), energia = el('div', { class: 'energia' }, relleno, textoE, ic('energia', 40));
+  const bolsa = el('div', { class: 'bolsa' }), tragar = el('i'), filaT = el('div', { class: 'tragar' }, ic('mandibula', 20, 'Mutación'), el('div', { class: 'barra' }, tragar));
+  const fijadas = el('div', { class: 'fijadas' });
+  const tramos = el('div', { style: 'position:absolute;inset:0;display:flex;flex-direction:column;border-radius:6px;overflow:hidden' });
+  const marcaYo = el('span'), yo = el('div', { class: 'yo' }, marcaYo), record = el('div', { class: 'record' });
+  const fin = el('div', { style: 'position:absolute;left:-10px;bottom:-30px' });
+  const cinta = el('div', { class: 'cinta' }, tramos, record, yo, fin);
+  const aviso = el('div', { class: 'aviso-hud', hidden: true }, '¡Poca energía!');
+  const tutorial = el('div', { class: 'tutorial', hidden: true });
+  const relBoton = el('i'), cara = el('div'), nombre = el('span');
+  const hab = el('button', { type: 'button', class: 'habilidad', hidden: true }, relBoton, cara, nombre);
+  hab.onpointerdown = (e) => { e.preventDefault(); app.habilidad(); };
+  const raizHud = el('div', { class: 'hud', hidden: true }, el('div', { class: 'arriba' }, energia, bolsa, filaT), fijadas, cinta, aviso, tutorial, hab);
+  raiz.append(raizHud);
+  let prev = {}, nGemas, nMineral;
+  const pon = (k, v, fn) => { if (prev[k] !== v) { prev[k] = v; fn(v); } };
+
+  function monta(V) {
+    prev = {};
+    nGemas = chip(app.datos, 'gemas', 0); nMineral = chip(app.datos, V.mundo.mineral.id, 0);
+    bolsa.replaceChildren(nGemas, nMineral);
+    const fondo = V.g.fondo, est = V.mundo.estratos;
+    tramos.replaceChildren(...est.map((e, i) => el('i', { style: `flex:${(est[i + 1]?.d ?? fondo) - e.d};background:${e.tierra[0]};border-bottom:2px solid var(--tinta)` })));
+    fin.replaceChildren(pic(30, 30, (g, w, h, t) => corazon(g, w / 2, h / 2, w, t, { mundo: V.mundo.id, despierto: true }), { vivo: true }));
+    const r = app.perfil.mundos[V.mundo.id]?.record || 0;
+    record.hidden = !r || r >= fondo; record.style.top = (r / fondo) * 100 + '%';
+    const p = V.cfg.personaje;
+    cara.replaceChildren(pic(66, 66, (g, w) => retrato(g, w / 2, w / 2 + 2, w * 0.9, 1, { id: p.id, sombra: false })));
+    nombre.textContent = p.habilidad?.nombre || '';
+    const vistas = app.perfil.fijadas.map((id) => V.misiones.find((m) => m.def.id === id)).filter(Boolean).slice(0, 3);
+    fijadas.replaceChildren(...vistas.map((m) => { const b = el('span'); const n = el('div', { class: 'fija', title: m.def.nombre }, ic(iconoMision(m.def), 26, m.def.nombre), b); n.m = m; n.b = b; return n; }));
+    const l = V.fase === 'listo';
+    tutorial.hidden = !l;
+    if (l) tutorial.replaceChildren(pic(120, 110, (g, w, h, t) => mano(g, w, h, t), { vivo: true, clase: 'mano' }), 'ARRASTRA', el('small', {}, 'y llega al corazón'));
+    tutorial.style.display = l ? 'flex' : 'none'; tutorial.style.flexDirection = 'column'; tutorial.style.alignItems = 'center';
   }
+  function mano(g, w, h, t) {
+    const u = (t * 0.7) % 1, x = w / 2 + Math.sin(u * 6.283) * 34, y = 24 + u * 22;
+    g.strokeStyle = '#ffffffcc'; g.lineWidth = 3; g.beginPath(); g.arc(x, y, 17 + Math.sin(t * 6) * 3, 0, 6.3); g.stroke();
+    g.fillStyle = '#ffe2c4'; g.strokeStyle = '#1d0926'; g.lineWidth = 3;
+    g.beginPath(); g.roundRect(x - 9, y - 3, 18, 42, 9); g.fill(); g.stroke(); g.beginPath(); g.roundRect(x - 17, y + 26, 42, 34, 14); g.fill(); g.stroke();
+  }
+
   return {
-    boton,
-    muestra(si, V) { boton.hidden = !si || !V?.cfg.personaje.habilidad; },
-    dibuja(g, V, vista, t, rotulo) {
-      const { W, H } = vista, J = V.J, fondo = V.g.fondo;
-      if (!img || img.W !== W) prepara(W);
-      g.setTransform(vista.dpr, 0, 0, vista.dpr, 0, 0);
-      g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
-      const bx = 64, bw = W - 128, by = 14, p = J.e / J.emax, poco = J.e < 6 && V.fase === 'juego';
-      g.drawImage(img.barra, bx, by, bw, 36);
-      g.fillStyle = OSCURO; g.beginPath(); g.roundRect(bx + 36, by + 8, bw - 46, 18, 6); g.fill();
-      if (p > 0) {
-        const lw = Math.max(8, (bw - 50) * Math.min(1, p));
-        g.fillStyle = J.furia > 0 ? '#fff27a' : poco ? (((t * 6) | 0) % 2 ? '#ff3b4f' : '#ff9d2e') : '#3fe0a0'; g.beginPath(); g.roundRect(bx + 38, by + 10, lw, 14, 4); g.fill();
-        g.fillStyle = '#ffffff66'; g.fillRect(bx + 41, by + 12, lw - 6, 3);
+    muestra(si, V) { raizHud.hidden = !si; if (si && V) { monta(V); this.actualiza(V); } },
+    actualiza(V) {
+      const J = V.J, fondo = V.g.fondo, poca = J.e < 6 && V.fase === 'juego';
+      pon('e', Math.round(Math.max(0, Math.min(1, J.e / J.emax)) * 200), (v) => { relleno.style.transform = `scaleX(${v / 200})`; });
+      pon('s', Math.max(0, Math.ceil(J.e)), (v) => { textoE.textContent = v + ' s'; });
+      pon('clase', 'energia' + (J.furia > 0 ? ' furia' : poca ? ' poca' : ''), (v) => { energia.className = v; });
+      pon('g', Math.floor(V.gan), (v) => { nGemas.lastChild.textContent = fmt(v); });
+      pon('m', V.mineral, (v) => { nMineral.lastChild.textContent = v; nMineral.hidden = !v; });
+      pon('t', Math.round(Math.min(1, V.barra / V.barraMeta) * 100), (v) => { tragar.style.width = v + '%'; });
+      pon('y', Math.round(Math.max(0, Math.min(1, J.y / fondo)) * 200), (v) => { yo.style.top = v / 2 + '%'; });
+      pon('d', J.max > 2 ? Math.round(J.max) : 0, (v) => { marcaYo.textContent = v + ' m'; });
+      pon('poca', poca, (v) => { aviso.hidden = !v; });
+      pon('listo', V.fase === 'listo', (v) => { if (!v) tutorial.style.display = 'none'; });
+      for (const n of fijadas.children) {
+        const m = n.m, i = m.def.estrellas.findIndex((s, k) => !m.hechas[k] && !V.estrellas.some((x) => x[0] === m.def.id && x[1] === k));
+        let texto = '✓';
+        if (i >= 0) { const s = m.def.estrellas[i]; texto = `${Math.min(s.meta, Math.floor((V.cuenta[s.cuenta] || 0) + (s.total ? m.total[s.cuenta] || 0 : 0)))}/${s.meta}`; }
+        if (n.b.textContent !== texto) { n.b.textContent = texto; n.classList.toggle('hecha', i < 0); }
       }
-      g.save(); g.translate(bx + 20, by + 17); poli(g, RAYO, '#fff27a', OSCURO, 2.5); g.restore();
-      const seg = Math.max(0, Math.ceil(J.e)); if (seg !== hudSeg) { hudSeg = seg; sSeg = seg + ' s'; }
-      rotulo(g, sSeg, bx + 36 + (bw - 46) / 2, by + 18, 15, '#fff');
-      const gan = Math.floor(V.gan); if (gan !== hudGan) { hudGan = gan; sGan = fmt(gan); }
-      g.drawImage(img.bolsa, W / 2 - 68, 58, 136, 36);
-      g.drawImage(gemaC, W / 2 - 58, 63, 24, 24);
-      rotulo(g, sGan, W / 2 + 14, 75, sGan.length > 5 ? 15 : 19, '#ffe14d');
-      // barra de tragar: al llenarse, mutación
-      g.fillStyle = OSCURO; g.beginPath(); g.roundRect(W / 2 - 60, 97, 120, 9, 4); g.fill();
-      g.fillStyle = '#ff6fba'; g.fillRect(W / 2 - 58, 99, 116 * Math.min(1, V.barra / V.barraMeta), 5);
-      if (V.mineral) { g.fillStyle = V.mundo.mineral.color; g.beginPath(); g.arc(W / 2 + 90, 76, 8, 0, TAU); g.fill(); rotulo(g, '' + V.mineral, W / 2 + 108, 76, 15, '#fff'); }
-      // cinta métrica hasta el corazón
-      const gx = W - 18, gy = 112, gh = Math.min(H * 0.56, H - 270), est = V.mundo.estratos;
-      g.fillStyle = OSCURO; g.beginPath(); g.roundRect(gx - 10, gy - 6, 20, gh + 12, 8); g.fill();
-      for (let i = 0; i < est.length; i++) { const a = est[i].d / fondo, b = (est[i + 1]?.d ?? fondo) / fondo; g.fillStyle = est[i].tierra[0]; g.fillRect(gx - 7, gy + a * gh, 14, (b - a) * gh - 2); }
-      g.fillStyle = '#fff'; for (let i = 1; i < 30; i++) g.fillRect(gx - 7, gy + (i * gh) / 30, i % 5 ? 4 : 8, 1);
-      g.fillStyle = OSCURO; corazon(g, gx - 1, gy + gh + 22, 17); g.fillStyle = '#ff3b78'; corazon(g, gx - 1, gy + gh + 22, 14);
-      rotulo(g, '' + fondo, gx - 6, gy + gh + 48, 15, '#ff9ab8');
-      const record = app.perfil.mundos[V.mundo.id]?.record || 0;
-      if (record && record < fondo) { const ry = gy + (record / fondo) * gh; g.fillStyle = OSCURO; g.fillRect(gx - 14, ry - 3, 28, 6); g.fillStyle = '#fff'; g.fillRect(gx - 12, ry - 1, 24, 2); }
-      const py = limite(gy + (limite(J.y, 0, fondo) / fondo) * gh, gy + 8, gy + gh);
-      const d = J.max > 2 ? Math.round(J.max) : 0; if (d !== hudProf) { hudProf = d; sProf = d + ' m'; }
-      g.drawImage(img.cinta, gx - 78, py - 17, 64, 34);
-      poli(g, [gx - 16, py - 8, gx - 4, py, gx - 16, py + 8], '#ffd86a', OSCURO, 2);
-      rotulo(g, sProf, gx - 46, py - 2, 15, '#fff');
-      if (V.fase === 'listo') {
-        const u = (t * 0.7) % 1, hx = W / 2 + Math.sin(u * TAU) * W * 0.18, hy = H * 0.52 + u * H * 0.14;
-        g.strokeStyle = '#ffffffcc'; g.lineWidth = 3; g.beginPath(); g.arc(hx, hy, 18 + Math.sin(t * 6) * 3, 0, TAU); g.stroke();
-        g.fillStyle = '#ffe2c4'; g.strokeStyle = OSCURO;
-        g.beginPath(); g.roundRect(hx - 9, hy - 4, 18, 44, 9); g.fill(); g.stroke();
-        g.beginPath(); g.roundRect(hx - 17, hy + 26, 44, 36, 15); g.fill(); g.stroke();
-        rotulo(g, 'ARRASTRA', W / 2, H - 128, 26, '#fff');
-        rotulo(g, 'y llega al corazón', W / 2, H - 98, 19, '#ffe14d');
-      } else if (poco) rotulo(g, '¡Poca energía!', W / 2, 122, 19, '#ffb26a');
       const h = V.cfg.personaje.habilidad;
-      if (h) {
-        const lista = V.carga >= 1, clave = h.id + (lista ? '!' : Math.round(V.carga * 20));
-        if (clave !== ultimoBoton) { ultimoBoton = clave; nombre.textContent = h.nombre; relleno.style.height = V.carga * 100 + '%'; boton.classList.toggle('lista', lista); }
-      }
+      hab.hidden = !h || V.fase === 'listo' || V.fase === 'fin';
+      if (h) pon('c', V.carga >= 1 ? 101 : Math.round(V.carga * 25) * 4, (v) => { relBoton.style.height = Math.min(100, v) + '%'; hab.classList.toggle('lista', v > 100); hab.setAttribute('aria-label', h.nombre + (v > 100 ? ' lista' : ' cargando')); });
     },
   };
 }

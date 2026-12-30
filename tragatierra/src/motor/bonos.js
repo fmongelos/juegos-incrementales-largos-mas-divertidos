@@ -10,6 +10,11 @@ export const BONOS = {
   suerte: (st, v) => { st.raro += v; st.geoda += v / 2; },
   boca: (st, v) => { st.rad *= 1 + v; },
   aliados: (st, v) => { st.aliados += v; },
+  golpe: (st, v) => { st.golpe *= 1 - v; },
+  giro: (st, v) => { st.giro *= 1 + v; },
+  secretos: (st, v) => { st.raro += v; },
+  cofre: (st, v) => { st.cofre += v; },
+  mutacion: (st, v) => { st.mutaMeta = Math.round(st.mutaMeta * (1 - v)); },
   valor: (st, v) => { st.valor *= 1 + v; },     // cuenta para el tope de ingresos
 };
 export function sumaBonos(...fuentes) {

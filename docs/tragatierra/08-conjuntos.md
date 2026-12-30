@@ -259,13 +259,13 @@ Reutilizan las 40 piezas de `06-mecanicas-comerciales.md`: los 6 conjuntos de al
 | Hojalatero del Huerto | C · M1 cofre | Racha +5 % | la racha perdona una pausa breve | la racha aguanta un giro brusco |
 | Granjero Testarudo | C · M1 cofre | Perforación +3 % | empujas rocas pequeñas | arrastras cualquier roca y la sueltas donde quieras |
 | Despensa de Barro | C · M1 cofre | Energía máxima +3 % | bolsas en dos mordiscos | una bolsa entera de un mordisco |
-| Madriguero Novato | C · M1 misión | Arranque sin gasto (s) +1 | 2 s iniciales sin gasto | 5 s iniciales sin gasto |
+| Madriguero Novato (viajes 3-14) | C · M1 misión | Arranque sin gasto (s) +1 | 2 s iniciales sin gasto | 5 s iniciales sin gasto |
 | Cazador de Ladrones | R · M1 guardián | Avance ante guardianes +4,5 % | los topos van más lentos | tropiezan al cruzar tu túnel y sueltan lo robado |
 | Cantor de Cristal | E · M2 cofre | Regla del mundo +4 % | vetas marcadas | tres cristales iguales tienden una cadena que sigues |
 | Costurera Fina | R · M2 cofre | Velocidad +2,5 % | túnel que se cierra despacio | coses el paso a quien te sigue |
 | Zángano Perezoso | C · M3 cofre | Agua y miel +3,5 % | la miel frena la mitad | en línea recta no frena |
 | Cerero | R · M3 cofre | Daño por golpes −6 % | la cera tarda más en cerrarse | dejas cera que tapa el paso a las abejas |
-| Corona de Obreras | L · M3 cofre | Ayuda de aliados +5 % | los aliados siguen tu trazo | van en fila y ensanchan el túnel |
+| Corona de Obreras (4.ª pieza: guardián) | L · M3 cofre | Ayuda de aliados +5 % | los aliados siguen tu trazo | van en fila y ensanchan el túnel |
 
 ### Las 48 piezas
 
@@ -333,107 +333,142 @@ Reutilizan las 40 piezas de `06-mecanicas-comerciales.md`: los 6 conjuntos de al
 
 - **Frecuencia:** ruta principal, 55 % de los viajes (madera 75 / hierro 22 / cristal 3); custodiado o ruta arriesgada, 35 % (30 / 55 / 15), si el jugador se atreve; corazón al vencer cada guardián y cada 25 viajes.
 - **Garantía con contador visible** (en piezas): raro o mejor cada 6, épico cada 18, legendario cada 60, mítico cada 200. Si no hay pieza posible de esa rareza en ese cofre y mundo, sale la inferior y **el contador no se reinicia**.
-- **Antirrepetidas:** una repetida se vuelve a sortear una vez. Mitad de las veces se elige entre los conjuntos del mundo más nuevo.
+- **Preferencia por lo que falta (se muestra en el cofre):** con menos de la mitad de una rareza, **1 de cada 2** piezas de esa rareza sale seguro de las que faltan; con la mitad o más, **1 de cada 4**. El resto se sortea entre todas (y aún puede salir nueva). Mitad de las veces se mira primero el mundo más nuevo.
 - **Rareza completa:** si ya no falta nada de la rareza sorteada, un 30 % de las veces sube a la siguiente con huecos. Con la rareza cerrada en el álbum, sus repetidas dan **x3** chatarra.
 - **Contra la sequía (contador visible):** tras 20 viajes sin pieza nueva (30 si lo más bajo que falta es épico, 60 legendario, 100 mítico), el siguiente cofre trae una que falta.
 
-### Chatarra
+### Repetidas: fundir o chatarra
 
-| Rareza | Reciclar | Fabricar (4.ª pieza −25 %) | Subir a nivel 2 / 3 | Templar (tras nivel 3) |
-|---|---|---|---|---|
-| Común | 5 | 40 | 10 / 20 | 50 |
-| Raro | 12 | 100 | 25 / 50 | 140 |
-| Épico | 35 | 280 | 75 / 150 | 400 |
-| Legendario | 100 | 900 | 200 / 400 | 1200 |
-| Mítico | 300 | 3200 | 600 / 1200 | 3600 (marco prismático) |
+Al salir del viaje, cada repetida pide un toque: **fundir** (la pieza que ya se tiene avanza de nivel) o **chatarra**. Se puede fijar la opción por defecto y «aplicar a todas». Una pieza ya templada se hace chatarra sola. La chatarra siempre tiene destino (fabricar, subir, fichas y, al final, Constelación), así que ninguna repetida queda sin uso.
 
-- **Subir** amplía el efecto de la pieza (nunca ingresos ni la mejora permanente). **Templar** sube la rareza del marco y alarga el efecto activo; no cuenta como otra rareza para el álbum.
-- **Fabricar** solo pide que el mundo esté abierto (guardián: vencido; misión: 60 viajes después, por si la misión se atasca). Así nada depende solo de la suerte.
-- **Fichas de ruleta:** 150 de chatarra, ×1,4 por compra; baja un escalón cada 4 viajes.
-- El simulador supone que el jugador dedica 70 % de la chatarra a fabricar, 10 % a fichas y 20 % a subir piezas.
+| Rareza | Reciclar | Fabricar (4.ª pieza −25 %) | Nivel 2: 1 copia **o** | Nivel 3: 1 copia **o** | Templar: 2 copias **o** |
+|---|---|---|---|---|---|
+| Común | 5 | 40 | 20 | 40 | 80 |
+| Raro | 12 | 100 | 48 | 96 | 192 |
+| Épico | 35 | 280 | 140 | 280 | 560 |
+| Legendario | 100 | 900 | 400 | 800 | 1600 |
+| Mítico | 300 | 3200 | 1200 | 2400 | 4800 (marco prismático) |
+
+- Fundir rinde **cuatro veces** más que reciclar para subir esa pieza; la chatarra es libre (cualquier pieza, fabricar o ruleta).
+- **Subir** amplía el efecto de la pieza (nunca ingresos ni la mejora permanente). **Templar** (cuarto paso) sube la rareza del marco y alarga el efecto activo; no cuenta como otra rareza para el álbum.
+- **Fabricar** solo pide que el mundo esté abierto (guardián: vencido; misión: 60 viajes después). Así nada depende solo de la suerte.
+- Con la rareza completa en el álbum, sus repetidas dan x3 chatarra.
 - Proteger: equipado, marcado y primera copia. «Reciclar repetidas» de un toque.
+
+### Fichas de ruleta con chatarra
+
+- Precio 150, **×1,4 por compra**; baja un escalón cada 4 viajes.
+- Ruleta del Topo: gemas 40 %, mineral 35 %, mutación 17 %, especial 8 % (seguro al 10.º giro). **Cambio sobre v1.4:** el especial da **una pieza que falta** (probabilidades de cofre de cristal entre las disponibles) y, uno de cada tres, un aspecto o estela (8 en total); agotado todo, gemas.
+
+### Ritmo de la primera entrega
+
+- Las cuatro piezas del Madriguero Novato son las misiones de los viajes 3, 6, 10 y 14: **primer conjunto completo antes de los 20 min**.
+- La cuarta pieza de Corona de Obreras la da solo el guardián del mundo 3 (viaje ≈140, ≈4,3 h): **los 12 se cierran con ese jefe**.
+- Tiempo del modelo: 1,4 min por viaje en el Huerto y 2 min después.
 
 ### Resultados de la simulación
 
-`node tragatierra/tools/simular-conjuntos.mjs` (semilla 7, 1000 jugadores; lee las tablas de este documento). Un viaje medio ≈ 2 min: la historia son unos 500 viajes (15-20 h).
+`node tragatierra/tools/simular-conjuntos.mjs` (semilla 7, 1000 jugadores; lee las tablas de este documento). La historia son unos 500 viajes (15-20 h).
 
 
 #### Catálogo de 60 (juego completo)
 
 | Rareza | Conjuntos | Viajes (mediana) | P10 | P90 |
 |---|---|---|---|---|
-| común | 14 | 100 | 85 | 134 |
-| raro | 16 | 334 | 330 | 343 |
-| épico | 15 | 410 | 400 | 425 |
-| legendario | 10 | 677 | 617 | 757 |
-| mítico | 5 | 923 | 800 | 1050 |
-| **todo** | 60 | 923 | 800 | 1050 |
+| común | 14 | 135 | 110 | 156 |
+| raro | 16 | 337 | 330 | 349 |
+| épico | 15 | 419 | 402 | 470 |
+| legendario | 10 | 700 | 618 | 800 |
+| mítico | 5 | 923 | 800 | 1059 |
+| **todo** | 60 | 923 | 800 | 1059 |
 
 | Medida | Mediana | P10 | P90 |
 |---|---|---|---|
-| Viaje del primer conjunto completo | 23 | 14 | 25 |
-| Conjuntos completos al viaje 35 | 4 | 2 | 6 |
-| Conjuntos completos al viaje 150 | 28 | 25 | 30 |
-| Conjuntos completos al viaje 500 | 51 | 50 | 52 |
-| Máximo de viajes seguidos sin pieza nueva (historia, ≤500) | 24 | 20 | 37 |
-| Máximo de viajes seguidos sin pieza nueva (toda la colección) | 64 | 44 | 82 |
-| Piezas sacadas de cofres | 854 | 754 | 949 |
-| Piezas fabricadas | 65 | 58 | 71 |
-| Fichas compradas con chatarra | 21 | 17 | 25 |
+| Viaje del primer conjunto completo | 14 | 14 | 14 |
+| Minuto de juego del primer conjunto | 20 | 20 | 20 |
+| Conjuntos completos al viaje 35 | 5 | 3 | 6 |
+| Conjuntos completos al viaje 150 | 26 | 23 | 29 |
+| Conjuntos completos al viaje 500 | 50 | 49 | 52 |
+| Máximo de viajes seguidos sin pieza nueva (historia, ≤500) | 25 | 21 | 46 |
+| Máximo de viajes seguidos sin pieza nueva (toda la colección) | 69 | 46 | 99 |
+| Piezas sacadas de cofres | 853 | 748 | 957 |
+| Piezas fabricadas | 38 | 33 | 42 |
+| Fichas compradas con chatarra | 17 | 13 | 20 |
+| Subidas de nivel (fundiendo o con chatarra) | 345 | 309 | 379 |
 
-Repetidas: 82.7 % de las piezas de cofre. «Se sienten inútiles» (valen <5 % de la fabricación más barata pendiente): 42.1 %.
-Reparto real de rarezas: común 41.1 %, raro 28.2 %, épico 18.4 %, legendario 8.5 %, mítico 3.8 %. Cofres por viaje: 0.78.
+Repetidas en la primera mitad de la colección: 40.1 %.
+Repetidas en toda la colección: 79.9 %; fundidas 43 % de ellas, el resto chatarra. Sin uso: 0.
+Reparto real de rarezas: común 41.2 %, raro 28.3 %, épico 18.4 %, legendario 8.5 %, mítico 3.6 %. Cofres por viaje: 0.78.
 
 #### Primera entrega: 12 conjuntos, mundos 1-3
 
 | Rareza | Conjuntos | Viajes (mediana) | P10 | P90 |
 |---|---|---|---|---|
-| común | 5 | 84 | 80 | 91 |
-| raro | 4 | 93 | 87 | 100 |
-| épico | 2 | 50 | 44 | 68 |
-| legendario | 1 | 100 | 92 | 112 |
-| **todo** | 12 | 100 | 93 | 112 |
+| común | 5 | 88 | 82 | 96 |
+| raro | 4 | 98 | 90 | 103 |
+| épico | 2 | 50 | 44 | 67 |
+| legendario | 1 | 140 | 140 | 140 |
+| **todo** | 12 | 140 | 140 | 140 |
 
 | Medida | Mediana | P10 | P90 |
 |---|---|---|---|
-| Viaje del primer conjunto completo | 15 | 9 | 23 |
-| Conjuntos completos al viaje 35 | 5 | 4 | 5 |
-| Conjuntos completos al viaje 80 | 9 | 9 | 10 |
+| Viaje del primer conjunto completo | 14 | 9 | 14 |
+| Minuto de juego del primer conjunto | 20 | 13 | 20 |
+| Conjuntos completos al viaje 35 | 6 | 5 | 6 |
+| Conjuntos completos al viaje 80 | 9 | 9 | 9 |
 | Conjuntos completos al viaje 150 | 12 | 12 | 12 |
-| Máximo de viajes seguidos sin pieza nueva (historia, ≤500) | 17 | 10 | 25 |
-| Máximo de viajes seguidos sin pieza nueva (toda la colección) | 17 | 10 | 25 |
-| Piezas sacadas de cofres | 144 | 129 | 160 |
-| Piezas fabricadas | 11 | 9 | 14 |
-| Fichas compradas con chatarra | 4 | 3 | 5 |
+| Máximo de viajes seguidos sin pieza nueva (historia, ≤500) | 39 | 28 | 46 |
+| Máximo de viajes seguidos sin pieza nueva (toda la colección) | 39 | 28 | 46 |
+| Piezas sacadas de cofres | 145 | 130 | 162 |
+| Piezas fabricadas | 9 | 6 | 11 |
+| Fichas compradas con chatarra | 3 | 2 | 4 |
+| Subidas de nivel (fundiendo o con chatarra) | 91 | 79 | 104 |
 
-Repetidas: 77.4 % de las piezas de cofre. «Se sienten inútiles» (valen <5 % de la fabricación más barata pendiente): 2.8 %.
-Reparto real de rarezas: común 37.1 %, raro 27.2 %, épico 28.6 %, legendario 7.0 %, mítico 0.0 %. Cofres por viaje: 0.80.
+Repetidas en la primera mitad de la colección: 38.3 %.
+Repetidas en toda la colección: 76.5 %; fundidas 46 % de ellas, el resto chatarra. Sin uso: 0.
+Reparto real de rarezas: común 37.5 %, raro 27.5 %, épico 28.4 %, legendario 6.7 %, mítico 0.0 %. Cofres por viaje: 0.80.
 
 #### Los 126 de la lluvia de ideas (reserva)
 
 | Rareza | Conjuntos | Viajes (mediana) | P10 | P90 |
 |---|---|---|---|---|
-| común | 32 | 405 | 400 | 413 |
-| raro | 32 | 508 | 501 | 518 |
-| épico | 31 | 720 | 647 | 802 |
-| legendario | 19 | 1025 | 906 | 1150 |
-| mítico | 12 | 1389 | 1225 | 1575 |
-| **todo** | 126 | 1389 | 1225 | 1575 |
+| común | 32 | 408 | 401 | 417 |
+| raro | 32 | 513 | 503 | 551 |
+| épico | 31 | 775 | 684 | 873 |
+| legendario | 19 | 1106 | 975 | 1269 |
+| mítico | 12 | 1450 | 1275 | 1650 |
+| **todo** | 126 | 1450 | 1275 | 1650 |
 
 | Medida | Mediana | P10 | P90 |
 |---|---|---|---|
-| Viaje del primer conjunto completo | 25 | 17 | 28 |
-| Conjuntos completos al viaje 150 | 32 | 28 | 36 |
-| Conjuntos completos al viaje 500 | 86 | 80 | 91 |
-| Conjuntos completos al viaje 1500 | 126 | 125 | 126 |
-| Máximo de viajes seguidos sin pieza nueva (historia, ≤500) | 13 | 10 | 17 |
-| Máximo de viajes seguidos sin pieza nueva (toda la colección) | 63 | 49 | 74 |
-| Piezas sacadas de cofres | 1410 | 1298 | 1525 |
-| Piezas fabricadas | 112 | 104 | 121 |
-| Fichas compradas con chatarra | 44 | 39 | 51 |
+| Viaje del primer conjunto completo | 14 | 14 | 14 |
+| Minuto de juego del primer conjunto | 20 | 20 | 20 |
+| Conjuntos completos al viaje 150 | 30 | 26 | 34 |
+| Conjuntos completos al viaje 500 | 82 | 77 | 89 |
+| Conjuntos completos al viaje 1500 | 126 | 123 | 126 |
+| Máximo de viajes seguidos sin pieza nueva (historia, ≤500) | 12 | 9 | 18 |
+| Máximo de viajes seguidos sin pieza nueva (toda la colección) | 72 | 49 | 99 |
+| Piezas sacadas de cofres | 1435 | 1324 | 1537 |
+| Piezas fabricadas | 68 | 62 | 75 |
+| Fichas compradas con chatarra | 37 | 31 | 43 |
+| Subidas de nivel (fundiendo o con chatarra) | 622 | 566 | 704 |
 
-Repetidas: 79.3 % de las piezas de cofre. «Se sienten inútiles» (valen <5 % de la fabricación más barata pendiente): 33.5 %.
-Reparto real de rarezas: común 40.0 %, raro 28.8 %, épico 17.9 %, legendario 8.0 %, mítico 5.3 %. Cofres por viaje: 0.78.
+Repetidas en la primera mitad de la colección: 31.2 %.
+Repetidas en toda la colección: 76.9 %; fundidas 41 % de ellas, el resto chatarra. Sin uso: 0.
+Reparto real de rarezas: común 40.6 %, raro 29.0 %, épico 17.7 %, legendario 7.9 %, mítico 4.8 %. Cofres por viaje: 0.78.
+
+#### Cuatro maneras de gastar (60 conjuntos, medianas)
+
+| Perfil | Colección: viajes | horas | P90 | Conjuntos al 500 | Niveles al 500 | Giros al 500 | Bolsas de gemas o mineral | Cosméticos | Todo al máximo: viajes |
+|---|---|---|---|---|---|---|---|---|---|
+| Mezcla (referencia) | 923 | 30 | 1059 | 50 | 189 | 5 | 4 | 0 | 6086 |
+| Funde todo | 1033 | 34 | 1187 | 49 | 253 | 1 | 1 | 0 | 5075 |
+| Todo a chatarra | 850 | 28 | 975 | 50 | 113 | 22 | 16 | 1 | 9694 |
+| Fabricar primero | 746 | 25 | 850 | 53 | 0 | 0 | 0 | 0 | 6785 |
+| Todo a la ruleta | 894 | 29 | 1011 | 49 | 0 | 56 | 39 | 2 | no sube con chatarra |
+
+Perfiles superados en todo por otro: ninguno.
+Colección: el perfil más lento tarda ×1.38 que el más rápido.
 
 #### Mejora permanente con todo completo
 
@@ -473,9 +508,12 @@ Reparto real de rarezas: común 40.0 %, raro 28.8 %, épico 17.9 %, legendario 8
 Tipos usados: 30. Ninguno sube el valor por celda ni añade explosiones.
 
 
-**Metas de diseño frente a lo medido (60 conjuntos):** primer conjunto en el viaje 23; 28 completos al 150 y 51 al final de la historia; la colección se cierra hacia el viaje 925 (≈31 h; P90 ≈35 h), dentro de un «todo al 100 %» de más de 50 h si se suman subidas y templado (≈236 000 de chatarra para templar las 240 piezas). Con los 126, ≈1400 viajes (≈47 h). El punto débil son las repetidas: 8 de cada 10 piezas de cofre lo son; todas dan chatarra, pero 4 de cada 10 valen menos del 5 % de lo más barato pendiente.
-
-**Lectura:** son hipótesis (frecuencia de cofres, ritmo de mundos, reparto de la chatarra); hay que volver a medir con los bots del motor. Las misiones se simulan como garantizadas en una ventana de 60 viajes. El simulador no modela los niveles de pieza ni el templado.
+**Lectura:**
+- **Repetidas en la primera mitad:** por debajo del 40 % (meta: menos del 60 %). En toda la colección siguen siendo ≈80 %: la segunda mitad vive de fundir y de la chatarra.
+- **Tiempo de colección:** casi igual que antes (923 → ≈915 viajes, ≈30 h): lo marcan los míticos y la protección contra sequía, no las repetidas.
+- **Cuatro maneras:** fabricar primero completa antes (≈24 h) sin subir nada; fundir sube más niveles y tarda más (≈34 h); la ruleta da más premios y ningún nivel; todo a chatarra queda en medio. Ninguna gana en todo.
+- **Flojo:** llevar todas las piezas al máximo pide más de 5000 viajes (≈170 h); es contenido de fondo, no una meta. En la primera entrega se puede pasar ≈40 viajes sin pieza nueva esperando al guardián.
+- Son hipótesis (frecuencia de cofres, ritmo de mundos, cómo decide cada perfil): hay que volver a medir con el motor real (v1.7, punto 3). Las misiones se simulan garantizadas en una ventana.
 
 ## 7. 40 ideas más (I impacto, E esfuerzo: A/M/B)
 

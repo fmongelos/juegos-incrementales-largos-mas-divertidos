@@ -1,13 +1,51 @@
-// Sonido sintetizado y vibración. Solo escucha el bus. Arranca tras el primer toque.
+// Sonido y música sintetizados, y vibración. Arranca tras el primer toque.
+// Música: bucle de 4 compases por mundo (bajo, acorde suave, melodía pentatónica y percusión).
+const TEMAS = {
+  casa:    { bpm: 84,  tono: 220,    esc: [0, 2, 4, 7, 9],  acordes: [0, -3, 5, 7],  voz: 'triangle', bajo: 'sine', golpe: 0 },
+  huerto:  { bpm: 104, tono: 261.6,  esc: [0, 2, 4, 7, 9],  acordes: [0, 5, -3, 7],  voz: 'triangle', bajo: 'triangle', golpe: 1 },
+  cristal: { bpm: 92,  tono: 293.7,  esc: [0, 2, 3, 7, 10], acordes: [0, -2, -4, 3], voz: 'sine',     bajo: 'sine', golpe: 0 },
+  panal:   { bpm: 116, tono: 246.9,  esc: [0, 3, 5, 7, 10], acordes: [0, 5, 3, 7],   voz: 'square',   bajo: 'triangle', golpe: 2 },
+  mar:     { bpm: 76,  tono: 196,    esc: [0, 2, 4, 6, 9],  acordes: [0, 2, -3, -5], voz: 'sine',     bajo: 'sine', golpe: 0 },
+  fragua:  { bpm: 126, tono: 164.8,  esc: [0, 1, 5, 7, 8],  acordes: [0, 1, -2, 0],  voz: 'sawtooth', bajo: 'square', golpe: 2 },
+  reloj:   { bpm: 120, tono: 220,    esc: [0, 3, 5, 7, 8],  acordes: [0, 3, -4, -2], voz: 'square',   bajo: 'triangle', golpe: 1 },
+  luna:    { bpm: 68,  tono: 233,    esc: [0, 4, 7, 11, 14], acordes: [0, -5, 4, -1], voz: 'sine',    bajo: 'sine', golpe: 0 },
+  bostezo: { bpm: 72,  tono: 146.8,  esc: [0, 1, 3, 7, 8],  acordes: [0, -1, -5, 1], voz: 'triangle', bajo: 'sine', golpe: 0 },
+};
+// melodía fija (grados de la escala; -1 = silencio), 2 compases en corcheas
+const FRASE = [0, -1, 2, 3, -1, 4, 3, -1, 2, -1, 0, 1, -1, 2, -1, -1];
 export function creaSonido() {
-  let ac = null, salida = null, ruido = null, tCrunch = 0, mudo = false;
+  let ac = null, salida = null, musica = null, ruido = null, tCrunch = 0, mudo = false;
+  let tema = 'casa', reloj = null, sig = 0, paso = 0;
+  const vol = { efectos: 0.8, musica: 0.6 };
   const ahora = () => performance.now() / 1000;
   function audio() {
     if (ac || mudo) { if (ac?.state === 'suspended' && !mudo) ac.resume(); return; }
     const A = window.AudioContext || window.webkitAudioContext; if (!A) return;
-    ac = new A(); salida = ac.createGain(); salida.gain.value = 0.5; salida.connect(ac.destination);
+    ac = new A(); salida = ac.createGain(); salida.gain.value = 0.6 * vol.efectos; salida.connect(ac.destination);
+    musica = ac.createGain(); musica.gain.value = 0.5 * vol.musica; musica.connect(ac.destination);
+    reloj = setInterval(compas, 120);
     ruido = ac.createBuffer(1, ac.sampleRate * 0.6, ac.sampleRate);
     const d = ruido.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  }
+  function nota(f, t, dur, tipo, v) {
+    const o = ac.createOscillator(), a = ac.createGain();
+    o.type = tipo; o.frequency.value = f;
+    a.gain.setValueAtTime(0.001, t); a.gain.linearRampToValueAtTime(v, t + 0.02); a.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    o.connect(a).connect(musica); o.start(t); o.stop(t + dur + 0.02);
+  }
+  function compas() {
+    if (!ac || mudo || vol.musica <= 0 || ac.state !== 'running') return;
+    const T = TEMAS[tema] || TEMAS.huerto, corchea = 30 / T.bpm;
+    if (sig < ac.currentTime) sig = ac.currentTime + 0.05;
+    while (sig < ac.currentTime + 0.35) {
+      const i = paso % 32, raiz = T.acordes[(i / 8) | 0], f = (semis) => T.tono * 2 ** (semis / 12);
+      if (i % 4 === 0) nota(f(raiz - 24), sig, corchea * 3, T.bajo, T.bajo === 'square' ? 0.05 : 0.16);
+      if (i % 8 === 0) for (const g of [0, 7, T.esc[1] === 3 || T.esc[1] === 1 ? 15 : 16]) nota(f(raiz - 12 + g), sig, corchea * 7.5, 'sine', 0.035);
+      const n = FRASE[(i + (i >= 16 ? 2 : 0)) % 16];
+      if (n >= 0 && !(i >= 24 && i % 2)) nota(f(raiz + T.esc[n % T.esc.length]), sig, corchea * 1.6, T.voz, T.voz === 'sine' || T.voz === 'triangle' ? 0.085 : 0.03);
+      if (T.golpe && (i % 4 === 2 || (T.golpe === 2 && i % 2))) nota(f(36), sig, 0.035, 'square', 0.012);
+      paso++; sig += corchea;
+    }
   }
   function tono(f, dur, tipo = 'sine', vol = 0.18, f2 = 0, en = 0) {
     if (!ac || mudo) return;
@@ -37,6 +75,11 @@ export function creaSonido() {
     habilidad: () => escala([392, 587, 880], 0.18, 'square', 0.1, 0.05),
     estrella: () => escala([784, 988, 1175, 1568], 0.25, 'triangle', 0.13, 0.08),
     fin: () => { tono(523, 0.2, 'triangle', 0.15); tono(880, 0.4, 'triangle', 0.15, 0, 0.14); },
+    cofre: () => { soplo(0.25, 500, 0.4, 'lowpass'); escala([392, 494, 587, 784, 988], 0.3, 'triangle', 0.13, 0.11); },
+    clic: () => tono(900, 0.04, 'triangle', 0.08),
+    tic: () => tono(1500, 0.03, 'square', 0.05),
+    premio: () => { escala([659, 830, 988, 1319], 0.4, 'triangle', 0.15, 0.09); vibra([20, 40, 60]); },
+    abre: () => tono(440, 0.12, 'sine', 0.1, 660),
     compra: () => { tono(600, 0.12, 'square', 0.1, 1200); tono(900, 0.2, 'triangle', 0.14, 1800, 0.08); vibra(30); },
     no: () => tono(170, 0.14, 'square', 0.08),
   };
@@ -45,6 +88,11 @@ export function creaSonido() {
     toca: (n) => SONIDOS[n]?.(),
     set mudo(v) { mudo = v; if (v) ac?.suspend(); else audio(); },
     get mudo() { return mudo; },
+    musica(id) { if (id !== tema) { tema = TEMAS[id] ? id : 'huerto'; paso = 0; } },
+    volumen(efectos, deMusica) {
+      vol.efectos = efectos; vol.musica = deMusica;
+      if (ac) { salida.gain.value = 0.6 * efectos; musica.gain.value = 0.5 * deMusica; }
+    },
     pausa(si) { if (si) ac?.suspend(); else if (!mudo) ac?.resume(); },
     conecta(bus) {
       bus.on('sonido', (n) => SONIDOS[n]?.());

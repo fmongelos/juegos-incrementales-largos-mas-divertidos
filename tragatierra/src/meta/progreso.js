@@ -1,14 +1,19 @@
 // Economía, desbloqueos y misiones. Sin DOM: la interfaz y los bots usan las mismas funciones.
 import { statsBase, PASO } from '../motor/viaje.js';
 import { aplicaBonos, sumaBonos } from '../motor/bonos.js';
+import { PIEZAS, CONJUNTOS, MASCOTAS, SALAS, PERMANENTE, FUENTES_BONOS } from '../datos/sistemas.js';
+import { CORAZON_CADA, FICHA } from '../datos/cofres.js';
 
-export const VERSION = 1;
+export const VERSION = 2;
 export const NIVEL_MAX = 10;
 const ESCALA = { personaje: { gemas: 700, g: 1.7, ambar: 6, desde: 3 }, aliado: { gemas: 500, g: 1.7, ambar: 5, desde: 3 } };
 
 export const nuevoPerfil = () => ({
   v: VERSION, viajes: 0, ganado: 0, gemas: 0, minerales: {}, fichas: 0, chatarra: 0, arbol: {},   // monedas: gemas, mineral de cada mundo, fichas y chatarra
-  piezas: {}, puesto: {}, mascotas: {}, cofres: {}, constelacion: {}, planeta: 0,   // colección {id:{nivel,copias}}, ranuras, planeta más lejano
+  piezas: {}, puesto: {}, mascotas: {}, cofres: {}, constelacion: {}, planeta: 0,   // colección {id:{nivel,copias,marcada?}}, ranuras, planeta más lejano
+  semilla: 0, tiradas: 0, botin: { garantia: [0, 0, 0, 0, 0], sinNueva: 0, porDefecto: 'preguntar' },
+  ruleta: { giros: 0, sinEspecial: 0, compradas: 0, viajes: 0, ganados: [], mutacion: null, mineral: 0 },
+  mascota: null, aspectos: { tenidos: [], puestos: {} }, bazar: { ronda: 0, comprado: [] }, museo: [], totales: {},
   personajes: { mordi: { nivel: 1, talentos: [] } }, personaje: 'mordi',
   aliados: {}, equipo: [], huevos: [{ id: 'miga', desde: 16, viaje: 3 }],   // primer aliado asegurado en el tercer viaje
   misiones: {}, fijadas: [], mundos: {}, mundo: 'huerto', atajos: {}, atajoActivo: true, album: [], logros: [], sellos: [],
@@ -29,7 +34,23 @@ export function abona(p, k, n) {
   if (k === 'gemas' && n > 0) p.ganado += n;
 }
 // Fuentes de mejoras permanentes: (perfil, datos) -> {perforacion, iman, velocidad, energia, racha, suerte...}
-export const bonosDe = (p, datos) => sumaBonos(...(datos.FUENTES_BONOS || []).map((f) => f(p, datos)));
+export const bonosDe = (p, datos) => sumaBonos(...[...new Set([...FUENTES_BONOS, ...(datos.FUENTES_BONOS || [])])].map((f) => f(p, datos)));
+
+// Piezas puestas, efectos de conjunto (2 o 4 puestas), mejoras permanentes con gancho, mascota y mutación de ruleta.
+function extrasViaje(p, datos) {
+  const l = [{ def: PERMANENTE }], llevo = {};
+  for (const id of Object.values(p.puesto)) {
+    const def = PIEZAS.find((x) => x.id === id);
+    if (!def || !p.piezas[id]) continue;
+    l.push({ def, nivel: p.piezas[id].nivel }); llevo[def.conjunto] = (llevo[def.conjunto] || 0) + 1;
+  }
+  for (const c of CONJUNTOS) if (llevo[c.id] >= 2) l.push({ def: llevo[c.id] >= 4 ? c.cuatro : c.dos });
+  const m = MASCOTAS.find((x) => x.id === p.mascota);
+  if (m?.ganchos) l.push({ def: m });
+  const mu = p.ruleta.mutacion && datos.MUTACIONES.find((x) => x.id === p.ruleta.mutacion);
+  if (mu) l.push({ def: { mods: mu.mods, ganchos: { ...mu.ganchos, alIniciar(ctx, yo) { mu.ganchos?.alIniciar?.(ctx, yo); mu.alElegir?.(ctx, yo); } } } });
+  return l;
+}
 
 export function mundoAbierto(p, datos, id) {
   const m = mundoDe(datos, id), r = m?.requiere;
@@ -68,9 +89,10 @@ export function configViaje(p, datos, opciones = {}) {
       def: por(datos.ALIADOS, id), nivel: p.aliados[id].nivel, formas: p.aliados[id].formas,
     })).filter((a) => a.def),
     mejoras: datos.ARBOL.filter((n) => p.arbol[n.id]).map((n) => ({ def: n, nivel: p.arbol[n.id] })),
-    piezas: Object.values(p.puesto).map((id) => ({ def: (datos.PIEZAS || []).find((x) => x.id === id), nivel: p.piezas[id]?.nivel })).filter((q) => q.def),
+    piezas: extrasViaje(p, datos),
+    mascota: p.mascota, record: p.mundos[mundo.id]?.record || 0, presion: p.mundos[mundo.id]?.corazon ? opciones.presion ?? p.ajustes.presion ?? 0 : 0,
     bonos: bonosDe(p, datos),
-    mutaciones: datos.MUTACIONES, evoluciones: datos.EVOLUCIONES,
+    mutaciones: datos.MUTACIONES.filter((m) => m.id !== p.ruleta.mutacion), evoluciones: datos.EVOLUCIONES,
     misiones: datos.MISIONES.filter((m) => m.mundo === mundo.id).map((m) => {
       const r = p.misiones[m.id];
       return { def: m, estrellas: r ? r.estrellas.slice() : [false, false, false], total: r ? { ...r.total } : {} };
@@ -81,8 +103,18 @@ export function configViaje(p, datos, opciones = {}) {
   };
 }
 
-// premio: {gemas, fichas, chatarra, <mineral>: n, huevo: idAliado, personaje: id}
-function entregaPremio(p, datos, premio = {}, nuevos) {
+// Una pieza concreta (de misión o fabricada). Devuelve true si era nueva.
+export function ganaPieza(p, id) {
+  const q = p.piezas[id];
+  if (q) { q.copias++; return false; }
+  p.piezas[id] = { nivel: 1, copias: 1 }; p.botin.sinNueva = 0;
+  return true;
+}
+// premio: {gemas, fichas, chatarra, <mineral>: n, huevo: idAliado, personaje: id, cofre: tipo, pieza: id, aspecto: id}
+export function entregaPremio(p, datos, premio = {}, nuevos = []) {
+  if (premio.cofre) { p.cofres[premio.cofre] = (p.cofres[premio.cofre] || 0) + 1; nuevos.push({ tipo: 'cofre', id: premio.cofre }); }
+  if (premio.pieza && ganaPieza(p, premio.pieza)) nuevos.push({ tipo: 'pieza', id: premio.pieza });
+  if (premio.aspecto && !p.aspectos.tenidos.includes(premio.aspecto)) { p.aspectos.tenidos.push(premio.aspecto); nuevos.push({ tipo: 'aspecto', id: premio.aspecto }); }
   for (const k in premio) if (typeof premio[k] === 'number') abona(p, k, premio[k]);
   if (premio.huevo && !p.aliados[premio.huevo] && !p.huevos.some((h) => h.id === premio.huevo)) { p.huevos.push({ id: premio.huevo, desde: 16 }); nuevos.push({ tipo: 'huevo', id: premio.huevo }); }
   if (premio.personaje && !p.personajes[premio.personaje]) { p.personajes[premio.personaje] = { nivel: 1, talentos: [] }; nuevos.push({ tipo: 'personaje', id: premio.personaje }); }
@@ -94,12 +126,13 @@ export function aplicaViaje(p, datos, r) {
   if (!r) return null;
   const mundo = mundoDe(datos, r.mundo) || datos.MUNDOS[0], rm = registroMundo(p, mundo.id);
   const informe = { gemas: r.gemas, mineral: r.mineral, prof: r.prof, record: r.prof > rm.record, antes: rm.record, gano: r.gano, estrellas: [], nuevos: [] };
+  const primerGuardian = r.guardianCaido && !rm.guardian, yaDespierto = rm.corazon, secretosAntes = p.album.length;
   p.viajes++; rm.viajes++; p.gemas += r.gemas; p.ganado += r.gemas;
   p.minerales[mundo.mineral.id] = (p.minerales[mundo.mineral.id] || 0) + r.mineral;
   rm.record = Math.max(rm.record, r.prof);
   if (r.gano) rm.corazon = true;
-  for (const t of r.cofres || []) p.cofres[t] = (p.cofres[t] || 0) + 1;      // sin abrir; la armería los gasta
-  for (const h of r.hallazgos) if (!p.album.includes(h)) p.album.push(h);
+    for (const h of r.hallazgos) if (!p.album.includes(h)) p.album.push(h);
+  despuesDelViaje(p, datos, r, rm, informe, { primerGuardian, yaDespierto }, p.album.length - secretosAntes);
   // huevo con viaje fijado: si ese viaje acaba sin cogerlo, nace igual
   const debidos = p.huevos.filter((h) => h.viaje && p.viajes >= h.viaje).map((h) => h.id);
   for (const id of new Set([...r.huevos, ...debidos])) {
@@ -126,6 +159,42 @@ export function aplicaViaje(p, datos, r) {
     if (p.gemas < min) { informe.regalo = min - p.gemas; p.ganado += informe.regalo; p.gemas = min; }
   }
   return informe;
+}
+
+// Lo que la colección y la Plaza cuentan en viajes.
+function despuesDelViaje(p, datos, r, rm, informe, { primerGuardian, yaDespierto }, secretos) {
+  informe.cofres = [];
+  const cofre = (t) => { p.cofres[t] = (p.cofres[t] || 0) + 1; informe.cofres.push(t); };   // sin abrir; la armería los gasta
+  // el corazón da su cofre la primera vez; las siguientes, uno de cristal (si no, ganar seguido vacía la colección)
+  for (const t of r.cofres || []) cofre(t === 'corazon' && yaDespierto ? 'cristal' : t);
+  if (primerGuardian) { rm.guardian = true; p.fichas += 3; if (!(r.cofres || []).includes('corazon')) cofre('corazon'); }
+  if (p.viajes % CORAZON_CADA === 0) cofre('corazon');
+  p.fichas += secretos;                                       // cada secreto nuevo, una ficha
+  p.botin.sinNueva++;
+  if (p.mundos.panal?.guardian && !p.piezas['corona-amuleto']) { ganaPieza(p, 'corona-amuleto'); informe.nuevos.push({ tipo: 'pieza', id: 'corona-amuleto' }); }
+  const i = [3, 6, 10, 14].indexOf(p.viajes);                 // encargos de la Madriguera: el conjunto novato
+  if (i >= 0) { const id = 'madriguero-' + ['dientes', 'coraza', 'linterna', 'amuleto'][i]; if (ganaPieza(p, id)) informe.nuevos.push({ tipo: 'pieza', id }); }
+  if (p.ruleta.compradas && ++p.ruleta.viajes >= FICHA.bajaCada) { p.ruleta.viajes = 0; p.ruleta.compradas--; }
+  p.ruleta.mutacion = null;
+  for (const k of ['topos', 'impulsos', 'cofres', 'gemas']) if (r.cuenta[k]) p.totales[k] = (p.totales[k] || 0) + r.cuenta[k];
+  for (const m of MASCOTAS) if (!p.mascotas[m.id] && m.tiene(p)) { p.mascotas[m.id] = { caricias: 0 }; informe.nuevos.push({ tipo: 'mascota', id: m.id }); p.mascota ??= m.id; }
+}
+
+// Puestos de la Plaza, en orden de apertura. Todos se ven desde el principio.
+export function puestos(p) {
+  const hay = (o) => Object.values(o).reduce((s, n) => s + n, 0), corazon = (id) => !!p.mundos[id]?.corazon;
+  const cofres = hay(p.cofres), piezas = Object.keys(p.piezas).length;
+  const l = (id, abierto, falta, avance, aviso = '') => ({ id, abierto, falta: abierto ? '' : falta, avance: abierto ? 1 : Math.max(0, Math.min(0.99, avance)), aviso: abierto ? aviso : '' });
+  const conHuevo = Object.keys(p.aliados).length > 0 || p.viajes >= 3;
+  return [
+    l('taller', true, '', 1),
+    l('nidal', conHuevo, 'Encuentra tu primer huevo', p.viajes / 3),
+    l('armeria', piezas > 0 || cofres > 0, 'Encuentra tu primer cofre', p.viajes / 3, cofres ? (cofres === 1 ? '1 cofre' : cofres + ' cofres') : ''),
+    l('ruleta', p.fichas > 0 || p.ruleta.giros > 0 || p.viajes >= 6, 'Gana tu primera ficha o haz 6 viajes', p.viajes / 6, p.fichas ? (p.fichas === 1 ? '1 ficha' : p.fichas + ' fichas') : ''),
+    l('mascotas', Object.keys(p.mascotas).length > 0 && (corazon('huerto') || p.viajes >= 12), 'Despierta el Huerto o haz 12 viajes', p.viajes / 12),
+    l('bazar', corazon('huerto') || p.viajes >= 18, 'Despierta el Huerto o haz 18 viajes', p.viajes / 18),
+    l('sastreria', corazon('cristal') || p.viajes >= 30 || p.aspectos.tenidos.length > 0, 'Despierta las Grutas o haz 30 viajes', p.viajes / 30),
+  ];
 }
 
 export function recuperaViaje(p, datos) { return p.enCurso ? aplicaViaje(p, datos, p.enCurso) : null; }
