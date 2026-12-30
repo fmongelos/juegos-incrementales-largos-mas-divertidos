@@ -57,7 +57,7 @@ function aplicaAjustes() {
   document.documentElement.classList.toggle('grande', a.grande); document.documentElement.classList.toggle('quieto', a.quieto);
   render.particulas.reducido = a.quieto || calmado; reduce(a.quieto || calmado);
 }
-let V = null, pantalla = '', pausado = false, forzada = null, cinta = null, trasHistoria = null;
+let calidad = 1.5, V = null, pantalla = '', pausado = false, forzada = null, cinta = null, trasHistoria = null;
 const dedo = { activo: false, x: 0, y: 0, ax: 0, ay: 0, id: -1 }, ancla = { x: 0, y: 0, jx: 0, jy: 0 };
 let subida = 0, subX = 0, subY = 0;
 
@@ -135,6 +135,7 @@ function viajar(semilla, antes) {
   const cfg = P.configViaje(perfil, datos, { semilla: semilla ?? forzada ?? undefined });
   V = creaViaje(cfg);
   cinta = graba(V);
+  aplicaCalidad(false);
   if (antes) repite(V, antes);   // relevo: se rehace el viaje antes de conectar dibujo y sonido
   pantalla = 'juego'; pausado = false; dedo.activo = false;
   capa.replaceChildren(); cv.style.visibility = ''; bSon.hidden = false; bCasa.hidden = perfil.viajes === 0;   // la primera vez, directo a morder
@@ -195,6 +196,10 @@ function paso() {
   V.paso(PASO);
   render.actualiza(PASO);
 }
+function aplicaCalidad(prepara) {
+  if (calidad >= render.vista.tope || calidad >= render.vista.dpr) return false;
+  render.vista.tope = calidad; render.medir(prepara); return true;
+}
 function cuadro(ms) {
   raf = requestAnimationFrame(cuadro);
   const dt = antes ? Math.min(0.05, (ms - antes) / 1000) : PASO; antes = ms; resto += dt;
@@ -203,10 +208,12 @@ function cuadro(ms) {
   let n = 0; while (resto >= PASO * 0.75 && n++ < 3) { if (!pausado) paso(); resto -= PASO; }
   render.dibuja(dedo);
   hud.actualiza(V);
+  // bajar la resolución rehace todos los dibujos: se hace con la partida parada (mutación) o en el viaje siguiente
+  if (V.fase === 'mutacion' && aplicaCalidad(true)) quietos = 0;   // se redibuja tapado por las cartas
   if (V.fase !== 'juego') { sumaDt = marcos = 0; return; }
   if ((chequeo += dt) > 4) { chequeo = 0; perfil.enCurso = V.resumen(); guardado.guarda(perfil); }
   sumaDt += dt;
-  if (++marcos >= 45) { const d = render.vista.dpr; if (sumaDt / marcos > 0.022 && d > 0.8) { render.vista.tope = d > 1 ? 1 : 0.8; render.medir(); } sumaDt = marcos = 0; }
+  if (++marcos >= 45) { const d = Math.min(render.vista.dpr, calidad); if (sumaDt / marcos > 0.022 && d > 0.8) calidad = d > 1 ? 1 : 0.8; sumaDt = marcos = 0; }
 }
 
 function alOcultar() {

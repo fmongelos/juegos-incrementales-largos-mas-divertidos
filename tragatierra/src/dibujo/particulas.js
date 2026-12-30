@@ -60,9 +60,11 @@ export function creaParticulas() {
       }
       e.sacude = Math.max(0, e.sacude - dt * 30); e.destello = Math.max(0, e.destello - dt * 2);
     },
-    dibuja(g, C, yc, COLS) {
+    // parte 'debajo' (restos y gemas que vuelan) va bajo el personaje; 'encima', solo los rótulos
+    dibuja(g, C, yc, COLS, parte) {
       const X = (x) => x * C, Y = (y) => y * C - yc;
       // las chispas se juntan por color: un relleno por color en vez de uno por chispa
+      if (parte === 'debajo') {
       for (const l of porColor.values()) l.length = 0;
       for (let i = 0; i < P.length; i++) { const p = P[i]; if (p.v > 0) { let l = porColor.get(p.c); if (!l) porColor.set(p.c, l = []); l.push(p); } }
       for (const [color, l] of porColor) {
@@ -75,6 +77,8 @@ export function creaParticulas() {
         const f = F[i]; if (f.v <= 0) continue;
         if (f.spr) g.drawImage(f.spr, X(f.x) - C / 2, Y(f.y) - C / 2, C, C);
         else { g.strokeStyle = '#fff'; g.globalAlpha = Math.max(0, f.v); g.lineWidth = 6 * f.v; g.beginPath(); g.arc(X(f.x), Y(f.y), -f.k * C * (1.2 - f.v * 0.8), 0, TAU); g.stroke(); g.globalAlpha = 1; }
+      }
+      return;
       }
       for (let i = 0; i < T.length; i++) {
         const p = T[i]; if (p.v <= 0) continue;

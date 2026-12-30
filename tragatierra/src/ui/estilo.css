@@ -317,3 +317,11 @@ button.peq{font-size:.88rem;border-width:10px}
 .buscada .datos small{display:block}
 .precio i{font-style:normal;font-size:.8em}
 .precio i{font-style:normal;font-size:.8em}
+/* plaza: cartel bajo los pies y una línea por puesto que abre pronto */
+.pintada button.sitio .cartel{bottom:0;left:50%;right:auto;transform:translateX(-50%);white-space:nowrap}
+.proximos>div{flex-direction:row;align-items:center;gap:8px;padding:3px 8px;height:34px;pointer-events:auto}
+.proximos{gap:5px;top:6px}
+.proximos strong{font-size:.86rem;white-space:nowrap}
+.proximos .barra{flex:1;min-width:0}
+.proximos .barra span{font-size:.72rem;white-space:nowrap;overflow:hidden}
+@media (max-width:360px){.pintada button.sitio .cartel{font-size:.82rem;padding-left:6px;padding-right:6px}}

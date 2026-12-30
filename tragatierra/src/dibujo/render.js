@@ -25,14 +25,14 @@ export function creaRender(cv) {
   const opc = {}, opcAliado = {}, opcCelda = {};
   const arteDe = () => (W.MUNDOS[V.mundo.id] ? V.mundo.id : W.MUNDOS[V.mundo.base] ? V.mundo.base : 'huerto');
 
-  function medir() {
+  function medir(prepara = true) {
     const b = cv.getBoundingClientRect();
     const Wd = vista.W = Math.max(280, b.width), H = vista.H = Math.max(400, b.height), dpr = vista.dpr = Math.min(devicePixelRatio || 1, vista.tope);
     cv.width = Math.round(Wd * dpr); cv.height = Math.round(H * dpr);
     const C = Math.min(Wd, 480, H * 0.62) / COLS; vista.CP = Math.ceil(C * dpr); vista.C = vista.CP / dpr;
     vista.ox = Math.round(((Wd - vista.C * COLS) / 2) * dpr) / dpr;
     M.configura({ escala: dpr });
-    if (V) preparaTodo();
+    if (V && prepara) preparaTodo();
   }
 
   // El fondo entero se hornea en una sola imagen: un solo blit opaco por fotograma.
@@ -71,17 +71,31 @@ export function creaRender(cv) {
       return { gema: hz(e.gema, false), gorda: hz(e.g2, true) };
     }) };
   }
-  function preparaTodo() { raices = new Map(); horneaFondo(); horneaGemas(); terreno.prepara(V, vista, { fondo, cielo, alto: FH }); }
+  function preparaTodo() { caliente = false; raices = new Map(); horneaFondo(); horneaGemas(); terreno.prepara(V, vista, { fondo, cielo, alto: FH }); }
 
-  let estela = null, reloj = 0; const rastro = [];
+  let estela = null, reloj = 0, caliente = false; const rastro = [];
+  const ESTADOS = ['reposo', 'muerde', 'furia', 'dolor', 'feliz', 'habilidad'];
+  // en el primer fotograma (tapado por el terreno) se crean los dibujos de cada gesto: así no hay tirón a media partida
+  function calienta() {
+    const C = vista.C, o = { id: V.cfg.personaje.id, ang: Math.PI / 2, cola, equipo: enViaje };
+    for (const estado of ESTADOS) { o.estado = estado; for (const f of estado === 'furia' ? [1.25] : [1]) (enViaje ? personajeEquipado : personaje)(g, C * 3, C * 6, talla(f), 0, o); }
+    for (const a of V.aliados) for (const estado of ['muerde', 'furia']) aliado(g, C * 3, C * 6, C * (1.25 + a.nivel * 0.03), 0, { id: a.def.id, ang: Math.PI / 2, estado, nivel: a.nivel, formas: a.formas });
+    caliente = true;
+  }
+  // se dibuja más grande que su colisión, para que se le lea la cara
+  const talla = (f = 1) => Math.min(vista.C * 2.9, vista.C * (0.66 + Math.max(0, V.st.rad - 0.8) * 0.34) * 2.9 * f);
+  let enViaje = null;
   alCargar((id) => { if (V && !id.startsWith('silueta')) preparaTodo(); });
   function carga(viaje, extra = {}) {
     V = viaje; estela = extra.estela || null; rastro.length = 0; mascotaId = extra.mascota || null; equipo = extra.equipo && Object.keys(extra.equipo).length ? extra.equipo : null;
+    // en la partida solo va el farolillo, que flota aparte: el resto taparía la cara
+    enViaje = equipo?.linterna ? { linterna: equipo.linterna } : null;
     M.configura({ escala: vista.dpr });
     fx.limpia(); preparaTodo(); camara.centra(V, vista); golpe = 0; pet.x = V.J.x - 2; pet.y = V.J.y - 1;
     fx.conecta(V.bus, () => gemas);
     V.bus.on('sucia', terreno.repinta);
     V.bus.on('golpe', () => { golpe = 1; });
+    caliente = false;
   }
 
   function actualiza(dt) {
@@ -172,10 +186,18 @@ export function creaRender(cv) {
     g.translate(ox + sx, sy);
     const yc = Math.round(camY * CP) / dpr, X = (x) => x * C, Y = (y) => y * C - yc;
     if (camY < 0 && cielo) g.drawImage(cielo, -ox, 2 * C - yc - 300, ancho, 300);
-    terreno.dibuja(g, camY, yc, H);
+    if (!caliente) calienta();
+    const vuelo = V.fase === 'canon';
+    if (vuelo) {
+      terreno.adelanta(g, V.cfg.inicio - (H * 0.34) / C, H);
+      const e = V.mundo.estratos[V.g.estratoDe(Math.max(2, J.y | 0))];
+      g.fillStyle = e.tierra[0]; g.fillRect(-ox, Math.max(0, 2 * C - yc), ancho, H);
+      g.fillStyle = e.tierra[2];
+      for (let k = 0; k < 22; k++) { const u = (k * 0.618 + t * (fx.reducido ? 0 : 3)) % 1; g.fillRect((Math.abs(Math.sin(k * 91.7)) % 1) * COLS * C, (1 - u) * H, C * 0.3, C * (1.5 + (k % 3))); }
+    } else terreno.dibuja(g, camY, yc, H);
     const r0 = Math.max(0, Math.floor(camY) - 1), r1 = Math.ceil(camY + H / C) + 1;
     const gr = V.g, ID = V.reg.ids, id = arteDe();
-    cosas(X, Y, r0, r1);
+    if (!vuelo) cosas(X, Y, r0, r1);
     for (const i of V.fis.mechas) if (i >= 0) { const r = gr.filaDe[(i / COLS) | 0], c = i % COLS; M.halo(g, X(c + 0.5), Y(r + 0.5), C * (1.6 - gr.mecha[i]), '#fff27a', 0.6 + 0.4 * Math.sin(t * 40)); }
     for (const i of V.fis.temblando) if (i >= 0 && gr.tipo[i] === ID.roca) { const r = gr.filaDe[(i / COLS) | 0], c = i % COLS; W.pintaCelda(g, id, 'roca', X(c + 0.5) + Math.sin(t * 60) * 2.5, Y(r + 0.5), C, t, 0); }
     for (const q of V.fis.rocas) if (q.v) W.pintaCelda(g, id, 'roca', X(q.c + 0.5), Y(q.y + 0.5), C, t, 0);
@@ -189,10 +211,9 @@ export function creaRender(cv) {
       g.lineWidth = 2.5; g.beginPath(); g.arc(dedo.x - ox, dedo.y, 30, 0, TAU); g.stroke();
     }
     const st = V.st;
-    if (st.iman && V.fase !== 'fin') { g.strokeStyle = '#8df2ff44'; g.lineWidth = 2; g.beginPath(); g.arc(X(J.x), Y(J.y), st.iman * C * (0.93 + 0.07 * Math.sin(t * 7)), 0, TAU); g.stroke(); }
-    // la boca se ve del tamaño que muerde
-    const RC = C * (0.66 + Math.max(0, st.rad - 0.8) * 0.34) * (J.furia > 0 ? 1.25 : 1) * (V.impulsos[1].t > 0 && V.impulsos[1].rad > 0.8 ? 1.5 : 1);
-    if (estela) { g.fillStyle = estela; for (let k = 2; k < rastro.length; k++) { g.globalAlpha = 0.7 * (1 - k / 10); g.beginPath(); g.arc(X(rastro[k].x) + Math.sin(k * 2.3 + t * 6) * C * 0.25, Y(rastro[k].y) + Math.cos(k * 1.7 + t * 5) * C * 0.25, C * (0.3 - k * 0.018), 0, TAU); g.fill(); } g.globalAlpha = 1; }
+    if (st.iman && V.fase !== 'fin') { g.strokeStyle = '#8df2ff2a'; g.lineWidth = 1.5; g.beginPath(); g.arc(X(J.x), Y(J.y), st.iman * C * (0.93 + 0.07 * Math.sin(t * 7)), 0, TAU); g.stroke(); }
+    const RC = C * (0.66 + Math.max(0, st.rad - 0.8) * 0.34);
+    if (estela) { g.fillStyle = estela; for (let k = 2; k < rastro.length; k++) { g.globalAlpha = 0.45 * (1 - k / 10); g.beginPath(); g.arc(X(rastro[k].x) + Math.sin(k * 2.3 + t * 6) * C * 0.25, Y(rastro[k].y) + Math.cos(k * 1.7 + t * 5) * C * 0.25, C * (0.3 - k * 0.018), 0, TAU); g.fill(); } g.globalAlpha = 1; }
     for (let k = 0; k < V.aliados.length; k++) {
       const a = V.aliados[k];
       opcAliado.id = a.def.id; opcAliado.ang = J.ang; opcAliado.estado = J.furia > 0 ? 'furia' : 'muerde'; opcAliado.nivel = a.nivel; opcAliado.formas = a.formas;
@@ -202,16 +223,20 @@ export function creaRender(cv) {
     for (let k = 0; k < 3; k++) { cola[k].x = X(V.cola[k].x) - X(J.x); cola[k].y = Y(V.cola[k].y) - Y(J.y); }
     if (impulso && !fx.reducido) { g.strokeStyle = '#ffffff99'; g.lineWidth = 4; g.lineCap = 'round'; const cx = Math.cos(J.ang), cy = Math.sin(J.ang); for (let k = -2; k <= 2; k++) { const u = (t * 5 + k * 0.37 + 3) % 1, x = X(J.x) - cx * C * (1 + u * 2) - cy * k * C * 0.45, y = Y(J.y) - cy * C * (1 + u * 2) + cx * k * C * 0.45; g.beginPath(); g.moveTo(x, y); g.lineTo(x - cx * C * 0.8, y - cy * C * 0.8); g.stroke(); } }
     const mordiendo = J.muerde || J.feliz > 0, dolor = J.inv > 0 || J.aturd > 0, feliz = J.feliz > 0 || V.fase === 'gloria' || V.fase === 'canon';
+    fx.dibuja(g, C, yc, COLS, 'debajo');
+    const tam = talla((J.furia > 0 ? 1.25 : 1) * (V.impulsos[1].t > 0 && V.impulsos[1].rad > 0.8 ? 1.3 : 1));
     if (st.energia > 38) M.halo(g, X(J.x), Y(J.y), RC * (2.2 + Math.min(0.6, (st.energia - 38) / 80)), '#fff27a', 0.5);
     if (J.inv <= 0 || (t * 20 | 0) % 2) {
       opc.id = V.cfg.personaje.id; opc.ang = V.fase === 'listo' ? Math.PI / 2 : J.ang; opc.cola = cola; opc.mira = mira;
       opc.estado = J.furia > 0 ? 'furia' : dolor ? 'dolor' : impulso ? 'habilidad' : mordiendo ? 'muerde' : feliz ? 'feliz' : 'reposo';
-      opc.vel = impulso ? 1 : undefined; opc.equipo = equipo;
-      (equipo ? personajeEquipado : personaje)(g, X(J.x), Y(J.y), RC * 2.1, t, opc);
+      opc.vel = impulso ? 1 : undefined; opc.equipo = enViaje;
+      (enViaje ? personajeEquipado : personaje)(g, X(J.x), Y(J.y), tam, t, opc);
     }
-    if (J.escudo > 0) { g.strokeStyle = '#8df2ffcc'; g.lineWidth = 3; g.beginPath(); g.arc(X(J.x), Y(J.y), RC * 1.55, 0, TAU); g.stroke(); }
-    if (juego && J.carga > 5 && J.furia <= 0) { g.lineCap = 'round'; g.lineWidth = 6; g.strokeStyle = '#1d092699'; g.beginPath(); g.arc(X(J.x), Y(J.y), RC * 2.1, 0, TAU); g.stroke(); g.lineWidth = 4; g.strokeStyle = '#fff27a'; g.beginPath(); g.arc(X(J.x), Y(J.y), RC * 2.1, -Math.PI / 2, -Math.PI / 2 + (TAU * J.carga) / J.meta); g.stroke(); }
-    fx.dibuja(g, C, yc, COLS);
+    if (J.escudo > 0) { g.strokeStyle = '#8df2ffcc'; g.lineWidth = 3; g.beginPath(); g.arc(X(J.x), Y(J.y), tam * 0.68, 0, TAU); g.stroke(); }
+    // el aro de carga solo aparece cuando la habilidad está a punto (lo demás ya lo dice el botón)
+    if (juego && J.furia <= 0 && J.carga > J.meta * 0.6) { g.lineCap = 'round'; g.lineWidth = 3; g.strokeStyle = '#fff27a'; g.beginPath(); g.arc(X(J.x), Y(J.y), tam * 0.66, -Math.PI / 2, -Math.PI / 2 + TAU * Math.min(1, J.carga / J.meta)); g.stroke(); }
+    if (vuelo) fx.rotulo(g, '¡ATAJO!', (COLS * C) / 2, H * 0.62, 34, '#fff');
+    else fx.dibuja(g, C, yc, COLS, 'encima');
     g.restore();
     // la viñeta de cada mundo va en CSS (gratis); solo el mundo a oscuras necesita luz en el lienzo
     if (W.MUNDOS[id].oscuro) W.ambiente(g, id, { w: ancho, h: H, jx: ox + X(J.x), jy: Y(J.y), t });

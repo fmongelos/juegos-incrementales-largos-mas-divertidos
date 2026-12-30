@@ -153,8 +153,8 @@ export default {
           // arpegio: encadenar vetas grandes de colores distintos multiplica el premio
           const arp = res.ultimo && res.ultimo !== res.tono ? Math.min(3, (res.arpegio || 1) + 1) : 1;
           res.arpegio = arp; res.ultimo = res.tono; ctx.maximo('arpegio', arp);
-          if (arp > 1) { ctx.gana((arp - 1) * Math.min(res.n, 40) ** 2 / 3, Math.floor(J.x), Math.floor(J.y), '#fff27a'); ctx.texto(J.x, J.y - 3.4, '¡arpegio x' + arp + '!', '#fff27a', 26); ctx.emite('arpegio', arp); }
-          ctx.tiempo(seg * (0.3 + 0.15 * arp)); ctx.gana(Math.min(res.n, 40) ** 2 / 4 + res.n, Math.floor(J.x), Math.floor(J.y), '#8ffaff');
+          if (arp > 1) { ctx.gana((arp - 1) * Math.min(res.n, 30) ** 2 / 6, Math.floor(J.x), Math.floor(J.y), '#fff27a'); ctx.texto(J.x, J.y - 3.4, '¡arpegio x' + arp + '!', '#fff27a', 26); ctx.emite('arpegio', arp); }
+          ctx.tiempo(seg * (0.3 + 0.15 * arp)); ctx.gana(Math.min(res.n, 30) ** 2 / 8 + res.n, Math.floor(J.x), Math.floor(J.y), '#8ffaff');
           ctx.texto(J.x, J.y - 2.2, 'acorde x' + res.n + ' +' + Math.max(1, Math.round(seg * 0.45)) + ' s', '#8ffaff', 26); ctx.emite('acorde', res.n);
         }
         res.n = 0; return;

@@ -137,8 +137,8 @@ export function creaViaje(cfg) {
   function dano(seg, fuenteD) {
     if (J.furia > 0 || J.inv > 0 || V.fase !== 'juego') return false;
     if (J.escudo > 0) { J.escudo--; J.inv = 0.8; chispas(J.x, J.y, '#8df2ff', 14, 10); texto(J.x, J.y - 1.2, '¡bloqueado!', '#8df2ff', 19); return false; }
-    // un golpe cuesta segundos reales, gaste lo que gaste el estrato
-    seg *= st.golpe * (fuenteD === 'guardian' ? 1 + 2.5 * verde : 1) * (mundo.estratos[J.estrato].gasto || 1);
+    // en lo hondo un golpe también duele más (la raíz del gasto, para que no pese igual que el tiempo)
+    seg *= st.golpe * (fuenteD === 'guardian' ? 1 + 2.5 * verde : 1) * Math.sqrt(mundo.estratos[J.estrato].gasto || 1);
     for (let i = 0; i < G.alGolpe.length; i++) { const r = G.alGolpe[i][0](ctx, G.alGolpe[i][1], seg, fuenteD); if (r !== undefined) seg = r; }
     if (seg <= 0) return false;
     J.e -= seg; J.inv = 0.8; V.cuenta.golpes++; sacude(10); bus.emite('golpe', fuenteD, seg); bus.emite('vibra', 90);

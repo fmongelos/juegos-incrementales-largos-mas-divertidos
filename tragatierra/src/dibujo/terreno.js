@@ -53,6 +53,15 @@ export function creaTerreno(fija) {
       CP = vista.CP;
       for (const t of trozos) t.n = -1;
     },
+    // durante el atajo no se pinta lo que pasa volando: se va preparando el destino, tira a tira
+    adelanta(g, camY, H) {
+      const n0 = Math.max(0, (camY / CH) | 0), n1 = (Math.ceil(camY + H / C) / CH) | 0;
+      for (let n = n0; n <= n1; n++) {
+        if (trozos[n % N].n === n && trozos[n % N].hechas >= TIRAS) continue;
+        g.drawImage(trozo(n, 1).c, 0, 0, 1, 1, 0, 0, 1, 1);   // usarlo obliga a rasterizarlo ya, no al aparecer
+        return;
+      }
+    },
     dibuja(g, camY, yc, H) {
       // lo mordido se repinta a 25 Hz: repintar en cada fotograma obliga a copiar el trozo entero
       const ahora = performance.now(), toca = sucias.length && ahora - reloj >= 40;
@@ -80,11 +89,11 @@ export function creaTerreno(fija) {
       const n0 = (r0 / CH) | 0, n1 = (r1 / CH) | 0;
       let nuevo = false;
       for (let n = n0; n <= n1; n++) { if (trozos[n % N].n !== n || trozos[n % N].hechas < TIRAS) nuevo = true; g.drawImage(trozo(n).c, 0, n * CH * C - yc, COLS * C, CH * C); }
-      // los dos siguientes (y el de arriba) se adelantan tira a tira en fotogramas tranquilos
-      if (nuevo || toca) return;
+      // los dos siguientes (y el de arriba) se adelantan tira a tira, también mientras se muerde
+      if (nuevo) return;
       for (const n of [n1 + 1, n1 + 2, n0 - 1]) {
         if (n < 0 || (trozos[n % N].n === n && trozos[n % N].hechas >= TIRAS)) continue;
-        trozo(n, 1); break;
+        g.drawImage(trozo(n, 1).c, 0, 0, 1, 1, -ox / dpr, 0, 1, 1); break;
       }
     },
   };
