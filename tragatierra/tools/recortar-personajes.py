@@ -241,6 +241,7 @@ RIG = {
     "tictac": {"cabeza": ((140, 185), [(70, 62), (112, 56), (164, 56), (204, 60), (216, 76), (215, 192), (200, 200), (78, 200), (67, 190), (66, 66)])},
     "nox": {"cabeza": ((135, 176), [(78, 0), (100, 0), (112, 44), (120, 77), (146, 77), (160, 40), (184, 0), (197, 1), (193, 40), (170, 72), (178, 96), (191, 130), (187, 160), (193, 176), (180, 195), (152, 204), (136, 216), (118, 202), (92, 193), (83, 172), (87, 158), (79, 140), (82, 108), (96, 89), (112, 80), (94, 54), (80, 18)])},
 }
+CUERNO = [(146, 120), (158, 108), (171, 100), (178, 80), (180, 55), (174, 40), (160, 30), (143, 25), (142, 16), (158, 19), (160, 1), (170, 1), (178, 20), (188, 31), (199, 31), (208, 20), (211, 1), (222, 2), (224, 19), (237, 20), (233, 31), (216, 38), (205, 50), (203, 82), (197, 112), (189, 135), (177, 149), (163, 152), (151, 142)]
 LAMINAS = {"c3": "C3-personajes-1-4.jpg", "c4": "C4-personajes-5-8.jpg"}
 _figs = {}
 
@@ -288,6 +289,24 @@ def figura(ident, cfg, ruta):
     for nom, (piv, pts) in RIG.get(ident, {}).items():
         partes["r_" + nom] = recorta(pieza(rgb, limpia(alfa * mascara(tam, [pol(pts)]), 0.02)), (0, 0))
         rig[nom] = [round(piv[0] * esc - cx, 1), round(piv[1] * esc - cy, 1)]
+    if ident == "bolo":  # el cuerno va aparte (apunta hacia donde cava) y la cara se pinta por debajo
+        cuerno = mascara(tam, [pol(CUERNO)])
+        cara = mascara(tam, elipses=[(139 * esc, 143 * esc, 70 * esc, 58 * esc)])
+        hueco = (crece(cuerno, 4) > 0.5) & (cara > 0.5)
+        r, v, b = rgb[..., 0], rgb[..., 1], rgb[..., 2]
+        piel = (b > 120) & (b > r + 40) & (v > 90) & (alfa > 0.9) & (cara > 0.5)
+        liso = rellena(rgb, hueco, hueco | piel, 1500)
+        sin = limpia(np.maximum(alfa * mascara(tam, [pol(RIG["bolo"]["cabeza"][1])]) * (1 - crece(cuerno, 3)), cara * hueco), 0.02)
+        borde = (np.clip(cara - crece(cara, -5), 0, 1) * hueco)[..., None]
+        liso = liso * (1 - borde) + np.array([26, 20, 64]) * borde
+        cabeza = Image.fromarray(np.dstack([np.clip(liso, 0, 255), sin * 255]).astype(np.uint8), "RGBA")
+        d = ImageDraw.Draw(cabeza)
+        def ojo(x, y, rx, ry, color, borde_=None):
+            d.ellipse([(x - rx) * esc, (y - ry) * esc, (x + rx) * esc, (y + ry) * esc], fill=color, outline=borde_, width=3)
+        ojo(196, 131, 10, 17, (248, 246, 255, 255), (26, 20, 64, 255)); ojo(195, 133, 6, 10, (32, 22, 60, 255)); ojo(193, 128, 2.5, 3.5, (255, 255, 255, 255))
+        partes["r_cabeza"] = recorta(cabeza, (0, 0))
+        partes["r_cuerno"] = recorta(pieza(rgb, limpia(alfa * cuerno, 0.05)), (0, 0))
+        rig["cuerno"] = [round(168 * esc - cx, 1), round(138 * esc - cy, 1)]
     ojos = []
     for x, y, rx, ry in cfg["ojos"]:
         px, py, ra, rb = x * esc, y * esc, rx * esc, ry * esc

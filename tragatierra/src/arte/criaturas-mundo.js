@@ -1,4 +1,5 @@
 // Peligros, guardianes y corazones.
+import { pintaArticulado, ARTICULACIONES } from './articulado.js';
 import { imagen, cabe } from './imagenes.js';
 import { TAU, mezcla, alfa, sombra, pieza, destello, disco, linea, halo, sombraSuave, sprite, estampa, pCirculo, pElipse, pPoli, pBlando, simetrico, estrella } from './materiales.js';
 import { ojo } from './personajes.js';
@@ -315,8 +316,12 @@ export function guardian(g, x, y, tam, t = 0, o = NADA) {
     const sacude = e === 'herido' ? sen(t * 50) * 3 : furia ? sen(t * 31) * 1.2 : 0;
     g.save(); g.translate(sacude, 46 - (e === 'activo' ? Math.abs(sen(t * 1.5)) * 2 : 0)); g.scale(1 - r, 1 + r); g.rotate(e === 'vencido' ? 0.18 : e === 'herido' ? sen(t * 24) * 0.07 : sen(t * 1.5) * 0.02);
     const capa = e === 'duerme' || e === 'vencido' ? tenida(pintada, 'rgba(30,14,52,.42)') : e === 'herido' && (t * 12) % 2 < 1 ? tenida(pintada, 'rgba(255,255,255,.75)') : pintada;
-    cabe(g, capa, 0, -46, 110, 100);
-    if (furia) { const a0 = g.globalAlpha; g.globalAlpha = a0 * (0.6 + sen(t * 9) * 0.4); cabe(g, tenida(pintada, 'rgba(255,40,30,.45)'), 0, -46, 110, 100); g.globalAlpha = a0; }
+    // extremidades articuladas: dormido apenas se mece, furioso bate al doble
+    const fuerza = e === 'duerme' ? 0.18 : e === 'vencido' ? 0.12 : furia ? 1.25 : 1;
+    const u = (t * (furia ? 1.4 : e === 'herido' ? 2.2 : e === 'duerme' ? 0.3 : 0.75)) % 1;
+    const anima = (img) => pintaArticulado(g, img, `guardian_${ARTICULACIONES[`guardian_${o.mundo}`] ? o.mundo : 'huerto'}`, -55, -96, 110, 100, u, fuerza);
+    anima(capa);
+    if (furia) { const a0 = g.globalAlpha; g.globalAlpha = a0 * (0.6 + sen(t * 9) * 0.4); anima(tenida(pintada, 'rgba(255,40,30,.45)')); g.globalAlpha = a0; }
     g.restore();
     if (furia) { g.save(); g.translate(36, -38); const k = 1 + sen(t * 9) * 0.15; g.scale(k, k); for (const c of [['#2a0616', 6], ['#ff4a3a', 3]]) { g.strokeStyle = c[0]; g.lineWidth = c[1]; for (let q = 0; q < 4; q++) { g.beginPath(); g.moveTo(3, -10); g.quadraticCurveTo(3, -3, 10, -3); g.stroke(); g.rotate(Math.PI / 2); } } g.restore(); }
   } else f(g, t, e === 'furioso' ? 'activo' : e);

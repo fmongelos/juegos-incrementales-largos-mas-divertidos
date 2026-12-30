@@ -28,7 +28,7 @@ let vista = null;   // null = las tres de ahora; 'todas' = la lista del mundo
 function lleva(app, m, i) {
   const p = app.perfil, s = m.estrellas[i];
   if (s.total) { const v = p.misiones[m.id]?.total?.[s.cuenta] || 0; return [v / s.meta, `${v}/${s.meta}`]; }
-  if (s.cuenta === 'prof') { const r = Math.min(s.meta, p.mundos[m.mundo]?.record || 0); return [r / s.meta, `récord ${r}/${s.meta} m`]; }
+  if (s.cuenta === 'prof' && !s.si) { const r = Math.min(s.meta, p.mundos[m.mundo]?.record || 0); return [r / s.meta, `récord ${r}/${s.meta} m`]; }
   const n = (p.misiones[m.id]?.estrellas || []).filter(Boolean).length;
   return [n / 3, `★ ${n} de 3`];
 }

@@ -507,4 +507,5 @@ button.esquina[aria-label=Pausa]{left:8px!important;right:auto!important}
 .cuerpo button.quieta .datos .precio,.cuerpo button.quieta .datos .parte{justify-content:flex-start;margin-left:0}
 .cuerpo button.quieta .datos>.barra{width:100%;align-self:stretch}
 /* la mano apunta desde abajo al final del rótulo, sin tapar el precio */
-.principal>.manita{right:0;top:58%;bottom:auto;transform:rotate(140deg)}
+.principal>.manita{right:-5px;top:64%;bottom:auto;transform:rotate(140deg)}
+@media (max-width:340px){.pantalla footer button.principal{white-space:nowrap;font-size:1.1rem;gap:6px;padding-left:4px;padding-right:4px}.pantalla .subpestanas button{font-size:.78rem;gap:3px;padding-left:2px;padding-right:2px}}

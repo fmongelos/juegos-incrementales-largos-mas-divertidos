@@ -1,4 +1,6 @@
 // Los 12 aliados, sus formas de nivel 5 y 10, y los huevos de cada mundo.
+import { pintaArticulado } from './articulado.js';
+import { mordisco } from './pintados.js';
 import { trazo, TAU, TINTA, mezcla, alfa, pieza, destello, disco, linea, halo, sombraSuave, sprite, hay, estampa, pCirculo, pElipse, pPoli, pBlando, estrella , acabadoPintado, escala } from './materiales.js';
 import { imagen, cabe } from './imagenes.js';
 import { ojo, personaje, volumen } from './personajes.js';
@@ -162,7 +164,7 @@ export function aliado(g, x, y, tam, t, o = NADA) {
   if (nuevo && o.perezoso && previo?.c.width && performance.now() - pintado < 100) return estampa(g, previo, x, y + sen(t * 5) * tam * 0.04);
   if (nuevo) pintado = performance.now();
   const s = sprite(clave, L * 2.2, L * 2.2, (q) => {
-    pintaAliado(q, 0, 0, L, k * 0.157, { id: o.id, formas: o.formas, estado: o.estado, sombra: false, ang: a * (TAU / 8) });
+    pintaAliado(q, 0, 0, L, k * 0.157, { u: k / 8, id: o.id, formas: o.formas, estado: o.estado, sombra: false, ang: a * (TAU / 8) });
     if (!imagen(`al_${o.id}`)) acabadoPintado(q.canvas, Math.max(1.5, L * 0.022 * escala()));
     if (o.sombra !== false) { q.globalCompositeOperation = 'destination-over'; sombraSuave(q, 0, L * 0.45, L * 0.45, L * 0.14, 0.35); }
   });
@@ -182,7 +184,12 @@ function pintaAliado(g, x, y, tam, t, o) {
   const foto = imagen(`al_${id}`); // lámina pintada (tools/traer.py e1/e2): mira a la izquierda
   if (foto && id === 'lumi') halo(g, 0, 16, 52, '#ffe45c', 0.75 + sen(t * 4) * 0.15);
   if (foto && id === 'petardo') halo(g, 16, -38, 18, '#ffb02e', 0.6 + sen(t * 11) * 0.4);
-  if (foto) { g.save(); if (cos(a) > 0.3) g.scale(-1, 1); const q = e === 'muerde' || e === 'furia' ? abs(sen(t * 12)) * 0.08 : sen(t * 4) * 0.03; g.translate(0, 46); g.scale(1 + q, 1 - q); cabe(g, foto, 0, -46, 100, 100); g.restore(); }
+  if (foto) { // extremidades recortadas y articuladas: cavando dan dos golpes por ciclo
+    const cava = e === 'muerde' || e === 'furia', u = o.u ?? (t % 1);
+    g.save(); if (cos(a) > 0.3) g.scale(-1, 1);
+    pintaArticulado(g, foto, `al_${id}`, -50, -50, 100, 100, u, cava ? (e === 'furia' ? 1.25 : 1) : 0.6, cava ? 2 : 1, cava ? (q, x, y, w, ab) => mordisco(q, x, y, w, ab, lin) : null);
+    g.restore();
+  }
   else if (id === 'miga') personaje(g, 0, 6, 46, t, { id: 'mordi', ang: a, estado: e, sombra: false });
   else {
     g.rotate(cos(a) * 0.14); if (e === 'furia') halo(g, 0, 0, 60, '#ffd23a', 0.8);

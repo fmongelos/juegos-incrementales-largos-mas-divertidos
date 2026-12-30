@@ -1,0 +1,84 @@
+// Animación por piezas de las láminas pintadas (aliados y guardianes): cada extremidad se recorta de la
+// ilustración por su polígono, se borra del cuerpo y gira sobre su articulación. Medidas en px de la lámina.
+// pieza: {p: polígono | [cx,cy,rx,ry] (elipse), j: articulación, r: giro, x, y: vaivén, sx, sy: estirón,
+//         f: desfase (vueltas), n: veces por ciclo, fijo: no se borra del cuerpo, borra: qué se borra si no es todo, atras: detrás del cuerpo}
+const sen = Math.sin, TAU = Math.PI * 2, max = Math.max, min = Math.min;
+const R = (x0, y0, x1, y1) => [x0, y0, x1, y0, x1, y1, x0, y1];
+/** Dos piezas en espejo. */
+const par = (p, j, m, W) => [{ p, j, ...m }, { p: p.length === 4 ? [W - p[0], p[1], p[2], p[3]] : p.map((v, i) => (i % 2 ? v : W - v)), j: [W - j[0], j[1]], ...m, r: -(m.r || 0), x: -(m.x || 0) }];
+
+export const ARTICULACIONES = {
+  al_miga: { boca: [52, 133, 26], partes: [
+    { p: R(35, 0, 100, 68), j: [72, 70], r: 0.5 }, { p: R(100, 18, 160, 72), j: [103, 75], r: 0.45, f: 0.25 },
+    { p: R(128, 82, 172, 205), j: [150, 140], y: -15, sy: 0.08, f: 0.3, n: 2, fijo: false }, { p: R(172, 90, 220, 205), j: [180, 145], y: -18, r: 0.2, f: 0.55, n: 2 },
+    { p: R(40, 168, 128, 205), j: [85, 168], x: 11, f: 0, n: 2 }] },
+  al_baba: { partes: [{ p: [100, 0, 150, 0, 150, 72, 122, 82, 104, 30], j: [132, 80], r: 0.4 }, { p: [150, 0, 191, 0, 191, 45, 176, 45, 170, 80, 150, 76], j: [158, 82], r: 0.4, f: 0.4 }, { p: [0, 0, 100, 0, 100, 40, 118, 80, 118, 140, 0, 140], j: [60, 145], r: 0.16, sy: 0.1, f: 0.15 }], cuerpo: { sx: 0.12, sy: -0.08 } },
+  al_conchi: { boca: [91, 112, 16], partes: [{ p: [40, 138, 27, 24], borra: [34, 154, 24, 14], j: [58, 122], r: 0.55, y: -10 }, { p: [142, 138, 27, 24], borra: [148, 154, 24, 14], j: [124, 122], r: -0.55, y: -10 }, { p: [91, 100, 47, 45], j: [91, 90], y: 13, r: 0.14, f: 0.25, n: 2, fijo: true }] },
+  al_eco: { partes: [0, 1, 2, 3, 4].map((i) => ({ p: R(i * 28.2 - 2, 98, (i + 1) * 28.2 + 2, 166), borra: R(i * 28.2 - 2, 128, (i + 1) * 28.2 + 2, 166), j: [i * 28.2 + 14, 100], y: 5, sy: 0.3, x: 3, f: i * 0.2 })), cuerpo: { rot: 0.14, y: -7 } },
+  al_gorgo: { boca: [76, 90, 17], partes: [{ p: [106, 98, 153, 98, 153, 150, 118, 165, 108, 150], borra: [122, 98, 153, 98, 153, 155, 128, 155], j: [106, 145], r: 0.55 }, { p: [76, 75, 40, 36], j: [76, 100], y: 9, r: 0.22, n: 2, fijo: true }, { p: R(28, 138, 62, 170), borra: R(28, 156, 62, 170), j: [52, 132], r: 0.4, y: -7 }, { p: R(91, 138, 125, 170), borra: R(91, 156, 125, 170), j: [101, 132], r: -0.4, y: -7 }], cuerpo: { sy: 0.07, sx: -0.05 } },
+  al_lumi: { partes: [...par([0, 8, 52, 8, 60, 34, 42, 48, 36, 72, 0, 70], [48, 50], { r: 0.7, sy: 0.15, n: 3 }, 177), { p: [86, 135, 54, 52], j: [87, 96], r: 0.18, f: 0.3, fijo: true }], cuerpo: { y: -9 } },
+  al_mazo: { partes: [{ p: [122, 98, 136, 52, 170, 36, 200, 45, 200, 95, 170, 115, 135, 125], j: [126, 112], r: 0.75, y: 8, n: 2 }, ...par(R(0, 128, 58, 165), [50, 122], { r: 0.35, y: -9, n: 2 }, 180), { p: [72, 40, 56, 40], j: [80, 80], r: 0.1, y: -5, f: 0.3, fijo: true }] },
+  al_olfa: { partes: [...par([0, 88, 52, 92, 56, 140, 40, 168, 0, 165], [50, 112], { r: 0.75, y: 10, n: 2 }, 200), { p: [100, 88, 33, 33], j: [100, 88], sx: 0.3, sy: 0.3, r: 0.4, n: 2, fijo: true }], cuerpo: { rot: 0.1, y: 6 } },
+  al_pelusa: { partes: [...par([0, 40, 46, 40, 52, 80, 30, 96, 0, 88], [50, 72], { r: 0.75, sy: 0.2, n: 3 }, 200), { p: R(70, 0, 110, 30), j: [90, 34], r: 0.5, f: 0.2 }], cuerpo: { y: -10, sy: 0.08, sx: -0.06 } },
+  al_petardo: { partes: [...par(R(8, 164, 62, 200), [50, 162], { r: 0.6, y: -10, n: 2 }, 140), { p: R(86, 0, 140, 42), j: [86, 34], r: 0.35, sx: 0.25, sy: 0.25, n: 4 }], cuerpo: { rot: 0.16, y: -8 } },
+  al_polo: { partes: par(R(0, 96, 76, 170), [37, 92], { r: 0.35, x: 9, n: 2 }, 182), cuerpo: { sy: 0.1, sx: -0.08, y: -6 } },
+  al_trino: { partes: [...par([0, 104, 34, 98, 44, 140, 22, 158, 0, 150], [38, 112], { r: 1.0, n: 3 }, 174), { p: R(55, 0, 120, 58), j: [88, 62], r: 0.3, f: 0.2 }, ...par(R(42, 172, 86, 200), [68, 170], { y: -9, r: 0.3 }, 174)], cuerpo: { y: -12, rot: 0.1 } },
+  guardian_huerto: { nucleo: [[135, 205, 101, 98]], partes: [{ p: R(60, 0, 210, 100), borra: R(60, 0, 210, 92), j: [135, 108], r: 0.32, sy: 0.08, f: 0.2 }, ...par(R(0, 210, 46, 290), [46, 248], { r: 0.55, y: -12, n: 2 }, 269), { p: R(62, 306, 126, 354), j: [96, 304], r: 0.3, y: -18 }, { p: R(143, 306, 207, 354), j: [173, 304], r: -0.3, y: -18, f: 0.5 }, { p: [135, 228, 82, 36], j: [135, 215], r: 0.12, y: 7, n: 2, fijo: true }], cuerpo: { y: -12, sy: 0.05, sx: -0.04, rot: 0.04 } },
+  guardian_cristal: { nucleo: [[164, 180, 101, 99]], partes: [{ p: R(30, 0, 298, 82), borra: R(30, 0, 298, 70), j: [164, 90], y: -9, sy: 0.12, f: 0.3 }, ...par([0, 145, 56, 145, 62, 200, 50, 232, 0, 232], [58, 195], { r: 0.6, y: -12, n: 2 }, 329), { p: R(62, 272, 134, 326), j: [105, 270], y: -22, r: 0.2 }, { p: R(195, 272, 267, 326), j: [224, 270], y: -22, r: -0.2, f: 0.5 }], cuerpo: { y: -9, sy: 0.04, rot: 0.06 } },
+  guardian_panal: { nucleo: [[165, 150, 70, 66], [165, 255, 76, 70]], partes: [{ p: [0, 78, 88, 90, 88, 150, 78, 190, 70, 245, 0, 245], j: [88, 160], r: 0.45, sx: 0.18, n: 3 }, { p: [298, 82, 328, 82, 328, 245, 262, 245, 286, 190, 298, 150], j: [270, 175], r: -0.4, sx: 0.2, n: 3 }, { p: [256, 70, 300, 68, 302, 112, 290, 122, 281, 250, 263, 250, 272, 120, 256, 105], j: [270, 182], r: 0.24, f: 0.3 }, { p: R(96, 0, 232, 80), borra: R(96, 0, 232, 70), j: [164, 88], r: 0.16, y: -9, f: 0.2, n: 2 }], cuerpo: { y: -14, rot: 0.05 } },
+  guardian_mar: { nucleo: [[132, 168, 82, 84], [136, 236, 54, 34]], partes: [{ p: [0, 188, 40, 188, 52, 228, 72, 246, 72, 318, 0, 318], j: [62, 244], r: 0.24, y: -5 }, { p: [212, 236, 232, 205, 236, 170, 252, 136, 271, 136, 271, 270, 222, 278, 205, 262], j: [214, 250], r: 0.3, f: 0.3 }, { p: R(72, 250, 138, 318), j: [106, 262], r: 0.35, sy: 0.12, f: 0.55, n: 2 }, { p: R(138, 250, 198, 318), j: [168, 262], r: -0.35, sy: 0.12, f: 0.05, n: 2 }, { p: R(20, 0, 232, 100), borra: R(20, 0, 232, 82), j: [132, 98], r: 0.14, y: -8, f: 0.25 }], cuerpo: { y: -12, sy: 0.07, sx: -0.06 } },
+  guardian_fragua: { nucleo: [[150, 135, 108, 90]], partes: [{ p: R(30, 0, 100, 72), borra: R(30, 0, 100, 40), j: [66, 66], y: -12, f: 0.1 }, { p: R(196, 0, 266, 72), borra: R(196, 0, 266, 40), j: [232, 66], y: -12, f: 0.4 }, ...par(R(0, 172, 66, 231), [66, 196], { r: 0.45, y: -16, n: 2 }, 299), { p: [150, 132, 76, 44], j: [150, 100], sy: 0.35, y: 5, n: 2, fijo: true }], cuerpo: { y: -5, sy: 0.12, sx: -0.09 } },
+  guardian_reloj: { nucleo: [[141, 138, 76, 98]], partes: [...par(R(0, 108, 66, 208), [66, 190], { r: 0.6, y: -8, n: 2 }, 282), { p: R(100, 232, 184, 314), j: [141, 205], r: 0.55 }, { p: R(84, 0, 200, 56), borra: R(84, 0, 200, 44), j: [141, 55], r: 0.2, y: -12, f: 0.2, n: 2 }], cuerpo: { rot: 0.07, y: -5 } },
+  guardian_luna: { nucleo: [[135, 158, 88, 62]], partes: [...par(R(0, 0, 74, 108), [44, 122], { r: 0.45, y: -8, n: 2 }, 271), { p: R(78, 20, 194, 84), j: [136, 100], y: -10, r: 0.12, f: 0.3 }, ...par([0, 176, 66, 176, 76, 200, 76, 260, 0, 260], [72, 186], { r: 0.3, y: -10, n: 2 }, 271)], cuerpo: { y: -9, sy: 0.05 } },
+  guardian_bostezo: { nucleo: [[151, 160, 116, 108]], partes: [{ p: R(78, 0, 286, 72), borra: R(78, 0, 286, 56), j: [150, 75], r: 0.16, y: -7, f: 0.2 }, ...par(R(0, 160, 48, 256), [52, 180], { r: 0.45, y: -8, n: 2 }, 303), ...par(R(2, 256, 80, 300), [62, 256], { r: 0.3, y: -12 }, 303), { p: [151, 190, 112, 52], j: [151, 145], sy: 0.3, y: 8, fijo: true }], cuerpo: { y: -6, sy: 0.08, sx: -0.06 } },
+};
+
+const HOJAS = new WeakMap();
+const lienzo = (w, h) => (typeof document === 'undefined' ? new OffscreenCanvas(w, h) : Object.assign(document.createElement('canvas'), { width: w, height: h }));
+function traza(g, p) {
+  g.beginPath();
+  if (p.length === 4) g.ellipse(p[0], p[1], p[2], p[3], 0, 0, TAU);
+  else { g.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 2) g.lineTo(p[i], p[i + 1]); g.closePath(); }
+}
+function corta(img, def) {
+  let h = HOJAS.get(img);
+  if (h) return h;
+  const w = img.naturalWidth || img.width, al = img.naturalHeight || img.height;
+  const cuerpo = lienzo(w, al), c = cuerpo.getContext('2d'); c.drawImage(img, 0, 0);
+  const partes = def.partes.map((q) => {
+    const xs = q.p.length === 4 ? [q.p[0] - q.p[2], q.p[0] + q.p[2]] : q.p.filter((_, i) => !(i % 2)), ys = q.p.length === 4 ? [q.p[1] - q.p[3], q.p[1] + q.p[3]] : q.p.filter((_, i) => i % 2);
+    const x = max(0, Math.floor(min(...xs))), y = max(0, Math.floor(min(...ys))), an = max(1, Math.ceil(min(w, max(...xs))) - x), la = max(1, Math.ceil(min(al, max(...ys))) - y);
+    const s = lienzo(an, la), g = s.getContext('2d'); g.translate(-x, -y); traza(g, q.p); g.clip(); g.drawImage(img, 0, 0);
+    if (!q.fijo) { c.save(); c.globalCompositeOperation = 'destination-out'; traza(c, q.borra || q.p); c.fill(); c.restore(); }
+    return { s, x, y, q };
+  });
+  // alrededor de cada articulación la pintura se queda en el cuerpo: así no se abre una rendija al girar
+  for (const { x, y, s, q } of partes) {
+    if (q.fijo) continue;
+    c.save(); traza(c, q.p); c.clip(); c.beginPath(); c.arc(q.j[0], q.j[1], min(s.width, s.height) * 0.42, 0, TAU); c.clip(); c.clearRect(x, y, s.width, s.height); c.drawImage(img, 0, 0); c.restore();
+  }
+  // el tronco nunca queda agujereado: lo de dentro se repone tal cual
+  for (const e of def.nucleo || []) { c.save(); traza(c, e); c.clip(); c.clearRect(0, 0, w, al); c.drawImage(img, 0, 0); c.restore(); }
+  h = { cuerpo, partes, w, h: al }; HOJAS.set(img, h); return h;
+}
+
+/**
+ * Pinta la lámina animada dentro de la caja (x, y, an, al), como `cabe`. u: fase del ciclo (0..1);
+ * fuerza: tamaño del gesto; veces: golpes por ciclo; boca(g, x, y, medio ancho, abierta) si muerde.
+ */
+export function pintaArticulado(g, img, id, x, y, an, al, u, fuerza = 1, veces = 1, boca = null) {
+  const def = ARTICULACIONES[id], H = corta(img, def), k = min(an / H.w, al / H.h);
+  g.save(); g.translate(x + (an - H.w * k) / 2, y + (al - H.h * k) / 2); g.scale(k, k);
+  const onda = (f = 0, n = 1) => sen((u * n * veces + f) * TAU);
+  const b = def.cuerpo || { y: -4, sy: 0.05, sx: -0.04 }, m = onda(0.1) * fuerza;
+  g.translate(H.w / 2, H.h); g.rotate((b.rot || 0) * m); g.scale(1 + (b.sx || 0) * m, 1 + (b.sy || 0) * m); g.translate(-H.w / 2, -H.h + (b.y || 0) * m);
+  const pieza = ({ s, x: px, y: py, q }) => {
+    const v = onda(q.f, q.n || 1) * fuerza, [jx, jy] = q.j;
+    g.save(); g.translate(jx + (q.x || 0) * v, jy + (q.y || 0) * v); g.rotate((q.r || 0) * v); g.scale(1 + (q.sx || 0) * v, 1 + (q.sy || 0) * v); g.translate(-jx, -jy); g.drawImage(s, px, py); g.restore();
+  };
+  for (const p of H.partes) if (p.q.atras) pieza(p);
+  g.drawImage(H.cuerpo, 0, 0);
+  for (const p of H.partes) if (!p.q.atras) pieza(p);
+  if (boca && def.boca) { const v = onda(0, 2); if (v > 0.1) boca(g, def.boca[0], def.boca[1] - def.boca[2] * 0.2, def.boca[2], v); }
+  g.restore();
+}
