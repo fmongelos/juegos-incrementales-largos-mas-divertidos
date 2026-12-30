@@ -41,10 +41,6 @@ Recorte: 390x844 y 430x932 van entre barra y botón (se pierde ≤1,5 %). 320x56
 - Personaje 0,7-1,3 ms (2 con capas nuevas): capas pintadas una vez al tamaño exacto y estampadas sin girar ni escalar (caché propia de 16 MB). Aliado 0,09 ms. No girar ni escalar el lienzo al llamar: se pierde la ventaja.
 - Título 27 ms, plaza 8 ms. Caché ~28 MB; imágenes 2,8 MB en disco (perezosas), tope 40 MB decodificadas.
 
-## Personajes pintados
+## Animación por piezas
 
-`tools/recortar-personajes.py`: Mordi de la portada; los otros siete de C3/C4, con patas, cola, llama, llave y alas sueltas (polígonos en `CONFIG`). `pintados.js` hornea cada personaje una vez (hoja) y en partida hace como mucho 8 `drawImage`, sin lienzos nuevos; inclina, mira y muerde hacia el rumbo, suavizado por objeto de opciones (pasar siempre el mismo). Fondos de menú: `tools/calmar.py`.
-
-`escenas.tarjetaGuardian(g,mundo,x,y,w,h,t,{nombre,caza})`: cartel de llegada. `guardian(...,{estado})`: activo, herido, furioso, vencido, duerme.
-
-Láminas (fondo blanco): `python3 tools/traer.py c1|c2|c3|c4|e1|e2|e3|miga archivo.jpg --hoja /tmp/h.png`. `HUECOS` y `RESPLANDOR` limpian blancos encerrados y brillos. Accesorios de aliados: `ANCLAS` en `aliados.js`.
+Mordi sale de la portada y los otros siete de C3/C4 (`tools/recortar-personajes.py`). `esqueleto.js`: cabeza pintada (y cuerno de Bolo aparte) sobre cuerpo y extremidades dibujados; cada uno cava, anda, embiste, sufre, celebra y descansa. `articulado.js`: aliados y guardianes, extremidades recortadas por polígono. Como mucho 14 `drawImage` por personaje, sin lienzos nuevos. Retratos de menú: lámina entera. Pasar siempre el mismo objeto de opciones. Comprobación: `node tools/comprobar-animacion.mjs mordi bolo …`. Caja de chatarra: `chatarra.js`. Fondos de menú: `tools/calmar.py`.
