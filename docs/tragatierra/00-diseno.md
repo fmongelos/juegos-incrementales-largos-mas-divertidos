@@ -1,0 +1,77 @@
+# Tragatierra: diseño del juego completo (v1)
+
+Manda sobre los documentos de *Sedimento* y sobre el prototipo. De `prototipos/CONTRATO.md` siguen vigentes «Reglas comunes», «Claridad» y «Nivel visual exigido».
+
+## Lo que dijo el usuario tras jugar
+Súper divertido. Le encantaron las crías aliadas. Pero: se acaba rápido; con pocas mejoras se consigue todo el resto; hay demasiadas bombas. Quiere mucho más: personajes con habilidades distintas, más mapas y más desarrollados, misiones secundarias que no sean fáciles y lleven su tiempo, aliados variados y mejorables, mejores gráficos y contexto. Le gustan también los juegos tipo *survivors*.
+
+## Pilares
+1. **Morder tierra es lo divertido.** Nada interrumpe ni sustituye arrastrar, crujir y elegir ruta. Un dedo, siempre activo, sin esperas ni ganancias pasivas.
+2. **Cada mundo se juega distinto**, no solo se ve distinto.
+3. **Crecer cuesta decisiones:** nunca se compra todo; siempre hay un plan y algo cerca.
+4. **Pocas explosiones, y cuando ocurren son tu jugada.**
+
+## Contexto
+Los corazones de los planetas se han dormido, y sin su latido todo se apaga. Mordi, una tragatierra glotona, puede llegar a ellos a mordiscos y despertarlos. Cada corazón despierto devuelve luz, color y habitantes a **La Madriguera**, su hogar, que crece a la vista. Quién los durmió se descubre con hallazgos y frases cortas, nunca con parrafadas.
+
+## Estructura
+- **Viaje:** 45-60 s al inicio, 2-3 min al final (la energía encontrada premia las buenas rutas).
+- **Durante el viaje, mutaciones:** al llenar la barra de tragar, se elige 1 de 3 (pausa corta, 2-3 veces al inicio y hasta 6-7 al final). Son temporales, se combinan y al reunir dos compatibles **evolucionan**. Unas 30, más 10 evoluciones. Cada viaje sale distinto.
+- **Bifurcaciones:** al cambiar de estrato, dos bocas con cartel: segura o arriesgada (premio anunciado).
+- **Entre viajes:** Madriguera con cuatro sitios fijos y siempre visibles: **Viajar** (principal), **Mejoras**, **Equipo** (personajes y aliados), **Misiones**. Lo que falte se ve bloqueado con su condición.
+
+## Mundos (8). Cada uno: 4 estratos, regla propia, 2 peligros propios, 3 hallazgos secretos, guardián y corazón
+| # | Mundo | Regla que cambia el juego | Peligros (no bombas) |
+| --- | --- | --- | --- |
+| 1 | El Huerto | Raíces elásticas que te impulsan | Rocas sueltas, topos ladrones que huyen con gemas |
+| 2 | Grutas de Cristal | Los cristales del mismo color resuenan: romper uno agrieta su cadena | Estalactitas, cristal negro que rebota |
+| 3 | El Panal | Cámaras hexagonales; la miel frena, pero alimenta | Abejas que siguen tu túnel, cera que se cierra |
+| 4 | Mar Hundido | El agua cae por tus túneles; nadar es rápido, las burbujas dan energía | Corrientes, erizos |
+| 5 | La Fragua | Calor: sube al excavar rápido, se enfría en cuevas; al rojo rompes más, pero gastas más | Lava que avanza, géiseres |
+| 6 | Reloj Enterrado | Llaves, puertas, engranajes y palancas: rutas que se abren y cierran | Prensas, centinelas |
+| 7 | Luna Hueca | Poca gravedad: flotas entre islotes, impulso al salir de la tierra | Meteoritos, vacío |
+| 8 | El Bostezo | Oscuridad: tu luz es tu energía; lo que no ves se mueve | Sombras que huyen de la luz, suelo que se reconstruye |
+
+**Guardianes:** uno por mundo; se vencen excavando y usando la regla del mundo, no a golpes de números. **Presión** 1-10 tras despertar cada corazón: modificadores que suman reto y premio.
+
+## Personajes (8). Un pasivo + una habilidad con carga (botón grande abajo, al alcance del pulgar) + 10 niveles y 3 talentos a elegir
+| Personaje | Pasivo | Habilidad | Se consigue |
+| --- | --- | --- | --- |
+| Mordi | Racha dura más | Glotonería: 4 s de boca gigante | Inicial |
+| Bolo, escarabajo | Empuja rocas y gana por ellas | Rueda: carga recta que lo parte todo | Misión del Mundo 1 |
+| Hilda, araña minera | Se cuelga: puede volver a subir | Red: junta todas las gemas visibles | Mundo 2 |
+| Zumbo, abejorro | Más rápido en línea limpia | Enjambre: 6 obreras excavan solas 5 s | Mundo 3 |
+| Perla, ajolote | Una segunda vida por viaje | Marea: ola que arrastra gemas hacia ti | Mundo 4 |
+| Brasa, salamandra | El calor no le quita energía | Estela ígnea que funde tu rastro | Mundo 5 |
+| Tictac, robot | Ve secretos cercanos | Rebobinar 4 s conservando lo comido | Mundo 6 |
+| Nox, polilla | Cobra más en la oscuridad | Eclipse: atraviesa todo 3 s | Mundo 8, misión muy difícil |
+
+## Aliados (12): el corazón de lo que gustó
+Se llevan 1, luego 2 y luego 3. Se ven, excavan y tienen personalidad. Se consiguen por huevos hallados en viajes y misiones (sin azar de pago ni sobres). Suben con comida del mundo de origen; **a nivel 5 y 10 se elige entre dos formas** que cambian aspecto y función. Funciones: excavar al lado, recoger, escudo contra rocas, buscar secretos, dar energía, romper piedra, alargar racha, espantar enemigos, marcar rutas, imán, copiar tu habilidad, y **Petardo** (el único de explosiones). Parejas con vínculo dan un efecto propio.
+
+## Bombas
+- Fuera la mejora de bombas automáticas. El gas baja a <= 1 bolsa por pantalla de media y solo en estratos que lo usan. La explosión automática solo existe si eliges a Petardo o su mutación.
+
+## Economía: por qué ya no se acaba
+- **Gemas** (generales) y un **mineral por mundo** (8) que solo sale allí y abre sus nodos: el dinero de un mundo no compra el siguiente.
+- **Árbol** de unos 120 nodos en 5 ramas (Boca, Cuerpo, Ojo, Manada, Suerte); a la vista, con niebla y condición. Costes con crecimiento 1,15-1,35 por nivel y salto por mundo; mejoras **aditivas dentro de una rama** y pocas multiplicativas, así ninguna dispara a las demás.
+- La dureza y el valor suben con el mundo; volver a uno antiguo con fuerza es placentero, pero no la forma óptima de avanzar.
+- **Reglas medidas por bots:** comprar 1-2 cosas por viaje de media durante todo el juego; nunca más de 3 viajes sin poder comprar o cumplir algo; ninguna mejora aumenta los ingresos más de un 25 %; el 50 % del árbol no antes del 45 % de la historia.
+- **Duración:** Mundo 1 en 45-60 min; historia en 15-20 h de juego activo; todo al 100 % en más de 50 h.
+
+## Misiones
+- **Historia** (4 por mundo), **secundarias** (8 por mundo, 64) y **maestría** (2 por mundo, 16). Las secundarias exigen cambiar de forma de jugar: llegar sin tocar roca, volver con un huevo frágil, escoltar, laberintos, contrarreloj, sin energía extra, encontrar el esqueleto completo repartido en varios viajes, cazar al topo rey, túneles con forma, etc.
+- Se fijan hasta 3 y se ven en el viaje. Dan personajes, huevos, talentos, aspectos y zonas; nada de recompensas de relleno. Sin misiones diarias ni caducidad.
+- Dificultad visible (1-5 colmillos) y mejores marcas.
+
+## Álbum y secretos
+Museo de hallazgos por mundo con conjuntos que dan un efecto; entradas ocultas; 40 logros; aspectos cosméticos ganados jugando.
+
+## Juego final
+Presión 10, viaje **Sin Fondo** (infinito, con récord) y **Planeta Mezclado** (reglas de dos mundos).
+
+## Plan de construcción
+1. **Cimientos:** motor modular con los datos separados, misma sensación del prototipo, simulador de economía.
+2. **Primera entrega jugable:** Mundos 1-3, 4 personajes, 6 aliados, mutaciones, misiones, Madriguera. Debe durar unas 4-5 h. **El usuario la juega y opina antes de seguir.**
+3. **Segunda entrega:** Mundos 4-8, resto de personajes y aliados, final.
+4. En cada entrega: bots de economía, jugadores simulados, arte, errores.
