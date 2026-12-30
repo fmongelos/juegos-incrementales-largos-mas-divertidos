@@ -7,7 +7,7 @@ import { COLS } from '../motor/mundo.js';
 const CH = 4, N = 13, TIRAS = 3, ANCHO = COLS / TIRAS;   // un trozo se pinta en tres tiras, una por fotograma
 const FLUIDOS = new Set(['vacio', 'gas', 'agua', 'burbuja', 'corriente']);
 
-export function creaTerreno(fija) {
+export function creaTerreno(fija, adorna) {
   let V = null, fondo = null, cielo = null, ox = 0, alto = 1, CP = 0, C = 24, dpr = 1, lleno = [], tDura = -1;
   const trozos = Array.from({ length: N }, () => ({ n: -1, hechas: 0, c: null, g: null, x0: 99, x1: -1, y0: 1e9, y1: -1 }));
   const sucias = [];
@@ -29,6 +29,7 @@ export function creaTerreno(fija) {
     q.restore();
     op.C = C; op.x0 = x0; op.y0 = y0; op.cols = w; op.filas = h;
     pintaTerreno(q, V.mundo.id, op);
+    adorna(q, x0, y0, w, h);
     // las cosas quietas (gemas, rocas, raíces) también van horneadas
     q.save(); q.beginPath(); q.rect(0, 0, w * C, h * C); q.clip();
     for (let r = Math.max(2, y0 - 1); r <= y0 + h; r++) for (let c = Math.max(0, x0 - 1); c <= Math.min(COLS - 1, x0 + w); c++) fija(q, c, r, (c - x0 + 0.5) * C, (r - y0 + 0.5) * C);

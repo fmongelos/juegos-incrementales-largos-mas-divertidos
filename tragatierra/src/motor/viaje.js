@@ -76,7 +76,7 @@ export function creaViaje(cfg) {
     gan: 0, mineral: 0, comido: 0, comidoAliado: 0, dur: 0, lento: 0, gano: false, barra: 0, barraMeta: st.mutaMeta, opciones: [], mutaciones: mutas,
     carga: 0, impulsos: [], cola: [{ x: J.x, y: 0.9 }, { x: J.x, y: 0.9 }, { x: J.x, y: 0.9 }], ents: [], aliados: aliados.map((a) => a.yo),
     rastro: [{ x: J.x, y: J.y }], hallazgos: [], huevos: [], cofres: [], estrellas: [], guardian: null, guardianCaido: !!cfg.guardianCaido, sinDedo: 0, sinMover: 0, tActivo: 0, ultimaBoca: null,
-    cuenta: { prof: 0, golpes: 0, gemas: 0, topos: 0, impulsos: 0, cadena: 0, combo: 0, frenesis: 0, ambar: 0, riesgo: 0, seguro: 0, guardian: 0, corazon: 0, rocas: 0, habilidades: 0, mutaciones: 0, evoluciones: 0, huevos: 0, raros: 0, energia: 0, cofres: 0, subidas: 0, resonancia: 0, elites: 0, miel: 0, atrapadas: 0, esquivadas: 0, esquirlas: 0, escenas: 0, geodas: 0, colmenas: 0 },
+    cuenta: { prof: 0, golpes: 0, gemas: 0, topos: 0, impulsos: 0, cadena: 0, combo: 0, frenesis: 0, ambar: 0, riesgo: 0, seguro: 0, guardian: 0, corazon: 0, rocas: 0, habilidades: 0, mutaciones: 0, evoluciones: 0, huevos: 0, raros: 0, energia: 0, cofres: 0, subidas: 0, resonancia: 0, elites: 0, miel: 0, atrapadas: 0, esquivadas: 0, esquirlas: 0, escenas: 0, geodas: 0, colmenas: 0, ayudas: 0 },
   });
   const impulso = (clave) => ({ clave, t: 0, vel: 1, rad: 0, fuerza: 1, fijo: null });
   V.impulsos = [impulso('mundo'), impulso('habilidad')];

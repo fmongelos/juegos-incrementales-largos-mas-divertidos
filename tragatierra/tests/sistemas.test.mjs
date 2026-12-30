@@ -213,7 +213,7 @@ test('colección simulada: menos del 60 % de repetidas en la primera mitad y nad
 
 test('ningún conjunto puesto dispara las gemas ni resta (media de los tres mundos, motor real)', () => {
   for (const c of CONJUNTOS) {
-    const v = ['huerto', 'cristal', 'panal'].reduce((s, mundo) => s + mideEquipo(c.id, { mundo, semillas: 24 }), 0) / 3;
+    const v = ['huerto', 'cristal', 'panal'].reduce((s, mundo) => s + mideEquipo(c.id, { mundo, semillas: 48 }), 0) / 3;
     assert.ok(v < 14 && v > -6, `${c.id} ${v.toFixed(1)} %`);
   }
 });

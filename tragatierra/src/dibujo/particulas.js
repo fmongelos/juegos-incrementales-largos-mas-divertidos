@@ -5,12 +5,14 @@ export function creaParticulas() {
   const P = Array.from({ length: 260 }, () => ({ v: 0, x: 0, y: 0, vx: 0, vy: 0, s: 0, c: '' })); let pi = 0;
   const T = Array.from({ length: 16 }, () => ({ v: 0, x: 0, y: 0, s: '', c: '', t: 20 })); let ti = 0;
   const F = Array.from({ length: 60 }, () => ({ v: 0, x: 0, y: 0, k: 0, spr: null })); let fi = 0;
-  const fuentes = [], porColor = new Map();
+  const fuentes = [], porColor = new Map(), puestos = [];
   const e = { sacude: 0, destello: 0, reducido: false };
 
   function chispas(x, y, color, n, fuerza = 6) { for (let i = 0; i < n; i++) { const p = P[(pi = (pi + 1) % P.length)], a = azar(0, TAU), v = azar(1, fuerza); p.v = azar(0.25, 0.6); p.x = x; p.y = y; p.vx = Math.cos(a) * v; p.vy = Math.sin(a) * v - 2; p.s = azar(0.1, 0.27); p.c = color; } }
   function texto(x, y, s, color = '#fff', tam = 19) {
     let t = null;
+    // el mismo rótulo no se repite en pila: se renueva
+    if (s[0] !== '+') t = T.find((o) => o.v > 0 && o.s === s) || null;
     if (s[0] === '+') for (let i = 0; i < T.length; i++) { const o = T[i]; if (o.v > 0.45 && o.s[0] === '+' && Math.abs(o.x - x) < 3.5 && Math.abs(o.y - y) < 2) { t = o; break; } }
     t ||= T[(ti = (ti + 1) % T.length)]; t.v = 0.9; t.x = x; t.y = y; t.s = s; t.c = color; t.t = tam;
   }
@@ -82,13 +84,18 @@ export function creaParticulas() {
       }
       return;
       }
+      puestos.length = 0;
       for (let i = 0; i < T.length; i++) {
         const p = T[i]; if (p.v <= 0) continue;
         const esc = 1 + Math.max(0, p.v - 0.75) * 3;
-        let y = Y(p.y);
-        // nunca encima de la criatura: se aparta por arriba (o por abajo si está pegada al marcador)
-        if (J && Math.abs(p.x - J.x) < 4 && Math.abs(y - Y(J.y)) < C * 2.4) y = Y(J.y) - C * 2.4 > 120 ? Y(J.y) - C * 2.4 : Y(J.y) + C * 2.4;
-        rotulo(g, p.s, limite(X(p.x), 56, COLS * C - 72), Math.max(112, y), Math.round(p.t * esc), p.c, Math.min(1, p.v * 3));
+        let y = Math.max(112, Y(p.y)), tam = Math.round(p.t * esc);
+        // nunca encima de la criatura: se aparta por arriba (o por abajo si está pegada al marcador) y se apilan
+        if (J && Math.abs(p.x - J.x) < 4 && Math.abs(y - Y(J.y)) < C * 2.4) y = Y(J.y) - C * 2.4 > 140 ? Y(J.y) - C * 2.4 : Y(J.y) + C * 2.4;
+        for (let k = 0; k < puestos.length; k++) if (Math.abs(puestos[k] - y) < 24) { y += J && y > Y(J.y) ? 25 : -25; k = -1; }
+        puestos.push(y);
+        if (puestos.length > 3 && p.s[0] !== '+') continue;   // como mucho tres avisos a la vez
+        const medio = (sello(p.s, p.c).w * tam) / 44, ancho = COLS * C;
+        rotulo(g, p.s, medio * 2 >= ancho - 8 ? ancho / 2 : limite(X(p.x), medio + 4, ancho - medio - 4), y, medio * 2 >= ancho - 8 ? Math.round((tam * (ancho - 8)) / (medio * 2)) : tam, p.c, Math.min(1, p.v * 3));
       }
     },
   });

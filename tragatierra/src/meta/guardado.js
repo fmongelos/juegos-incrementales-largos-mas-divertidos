@@ -2,7 +2,7 @@
 import { VERSION, nuevoPerfil } from './progreso.js';
 
 export const CLAVE = 'tragatierra.save';
-const COPIA = CLAVE + '.bak', MALA = 'tragatierra.ilegible', DEV = 'tragatierra.dev', TAB = 'tragatierra.tab';
+const COPIA = CLAVE + '.bak', MALA = 'tragatierra.ilegible', APARTADA = 'tragatierra.apartada', DEV = 'tragatierra.dev', TAB = 'tragatierra.tab';
 
 let guardaActual = null;
 // Las acciones de src/meta guardan por aquí; lo conecta creaGuardado.
@@ -22,7 +22,7 @@ const MIGRACIONES = {
 const entero = (x) => Number.isInteger(x) && x >= 0 && x <= 1e9;
 function validoSistemas(p) {
   const r = p.ruleta, b = p.botin;
-  return entero(p.semilla) && entero(p.tiradas) && esObj(b) && Array.isArray(b.garantia) && b.garantia.length === 5 && b.garantia.every(entero) && entero(b.sinNueva) && (b.objetivo === null || typeof b.objetivo === 'string') && typeof b.porDefecto === 'string'
+  return Number.isInteger(p.semilla) && p.semilla >= 0 && p.semilla < 2 ** 32 && entero(p.tiradas) && esObj(b) && Array.isArray(b.garantia) && b.garantia.length === 5 && b.garantia.every(entero) && entero(b.sinNueva) && (b.objetivo === null || typeof b.objetivo === 'string') && typeof b.porDefecto === 'string'
     && mapa(p.piezas, (q) => entero(q.nivel) && q.nivel >= 1 && q.nivel <= 4 && entero(q.copias) && q.copias >= 1) && mapa(p.cofres, entero)
     && esObj(r) && ['giros', 'sinEspecial', 'compradas', 'viajes'].every((k) => entero(r[k])) && textos(r.ganados) && (r.mutacion === null || typeof r.mutacion === 'string') && (r.mineral === 0 || entero(r.mineral))
     && mapa(p.mascotas, (m) => esObj(m) && entero(m.caricias)) && (p.mascota === null || typeof p.mascota === 'string')
@@ -94,6 +94,23 @@ export function creaGuardado({ almacen, nube = null, ahora = Date.now, avisa = (
     return false;
   }
 
+  // Una versión anterior apartó por error partidas buenas: si una de esas copias ya se lee y va más avanzada, vuelve.
+  // La que estaba en uso queda en APARTADA. Una copia recuperada se quita de su sitio para que no reaparezca.
+  function rescata(actual) {
+    let mejor = null, clave = null;
+    for (let i = 0; i < 20; i++) {
+      const k = i ? `${MALA}.${i + 1}` : MALA, crudo = lee(k), x = crudo === null ? null : abre(crudo);
+      if (x && progresoDe(x.p) > progresoDe(mejor || actual || { viajes: 0, ganado: 0 })) { mejor = x.p; clave = k; }
+    }
+    if (!mejor) return null;
+    const enUso = lee(CLAVE), crudo = lee(clave);
+    if (actual && enUso !== null && !pone(APARTADA, enUso)) return null;
+    if (!pone(CLAVE, crudo)) return null;
+    try { almacen.removeItem(clave); } catch { /* si no se puede quitar, no estorba */ }
+    avisa('Se ha recuperado tu partida.');
+    return mejor;
+  }
+
   function carga() {
     pone(TAB, pestana); activa = true;
     let perfil = null;
@@ -105,7 +122,7 @@ export function creaGuardado({ almacen, nube = null, ahora = Date.now, avisa = (
       if (!aparta(crudo)) noPisar = true;
       avisa('Había una partida que no se puede leer. Se ha guardado aparte.');
     }
-    return perfil || nuevoPerfil();
+    return rescata(perfil) || perfil || nuevoPerfil();
   }
 
   function guarda(p) {

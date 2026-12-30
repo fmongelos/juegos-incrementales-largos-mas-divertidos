@@ -1,8 +1,14 @@
 // Aliados: se ven, excavan o recogen (quien='aliado': el motor limita su parte al 35 %).
 // porPaso(ctx, yo, dt, indice). A nivel 5 y 10 se elige una de dos formas (mods).
 const excavadora = {
-  id: 'miga', nombre: 'Miga', color: '#ff8ac4', funcion: 'Excava a tu lado',
+  id: 'miga', nombre: 'Miga', color: '#ff8ac4', funcion: 'Excava y destapa cofres',
   porPaso(ctx, yo, dt, k) {
+    // además abre: de vez en cuando quita la piedra o la cera que guarda un cofre cercano
+    if ((yo.abre = (yo.abre ?? 3) - dt) <= 0) {
+      yo.abre = Math.max(4, 9 - yo.nivel * 0.4);
+      const q = ctx.busca(ctx.J.x, ctx.J.y + 4, 7, (d) => d.cofre);
+      if (q) { const { c, r } = q; let n = 0; for (let y = -1; y <= 1; y++) for (let x = -1; x <= 1; x++) { const id = ctx.leer(c + x, r + y); if ((id === 'dura' || id === 'cera') && ctx.rompe(c + x, r + y, 'aliado')) n++; } if (n) { ctx.cuenta('ayudas'); ctx.texto(c + 0.5, r - 1, '¡' + yo.def.nombre + ' lo destapa!', '#ff8ac4', 19); } }
+    }
     const J = ctx.J, st = ctx.st, a = ctx.V.t * 2.4 * st.aliadoVel + (k * Math.PI * 2) / 3;
     const lejos = 3.2 + (st.rad - 0.8) * 1.4 + st.iman * 0.4;   // siempre fuera de tu boca: si no, no ayuda
     yo.x += (Math.max(0.5, Math.min(ctx.COLS - 0.5, J.x + Math.cos(a) * lejos)) - yo.x) * dt * 5;
@@ -18,9 +24,15 @@ const excavadora = {
 };
 
 const recolectora = {
-  id: 'pelusa', nombre: 'Pelusa', color: '#8df2ff', funcion: 'Trae las gemas cercanas',
+  id: 'pelusa', nombre: 'Pelusa', color: '#8df2ff', funcion: 'Trae gemas y encuentra luz',
   porPaso(ctx, yo, dt) {
     const J = ctx.J, st = ctx.st;
+    // además encuentra: cada cierto rato te acerca una luz o un mineral que ibas a perderte
+    if ((yo.halla = (yo.halla ?? 6) - dt) <= 0) {
+      yo.halla = Math.max(7, 14 - yo.nivel * 0.5);
+      const q = ctx.busca(J.x, J.y + 3, 8 * st.aliadoAlcance, (d) => d.id === 'luz' || d.id === 'mineral');
+      if (q) { const { c, r } = q; ctx.chispas(c + 0.5, r + 0.5, '#8df2ff', 12, 8); ctx.texto(c + 0.5, r - 0.5, '¡' + yo.def.nombre + ' lo trae!', '#8df2ff', 19); ctx.rompe(c, r, 'iman'); ctx.cuenta('ayudas'); }
+    }
     let tx = J.x - 1.8, ty = J.y - 1.2;
     yo.esperando -= dt;
     let meta = null;

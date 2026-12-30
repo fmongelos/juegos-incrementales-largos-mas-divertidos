@@ -56,3 +56,7 @@ Pantalla: `ui/x.js` con `monta(raiz, app, extra)`; `app` da `perfil, datos, abri
 Arte opcional: `personajes.personaje`, `aliados.aliado`, `mundos.enemigo/guardian/corazon/pintaRaiz`.
 
 Pruebas: `npm test`, `npm run economia`, `npm run movil`; `#debug` → `window.__tt`.
+
+## Escenas
+`datos/escenas.js`: seis o más por mundo, dibujadas en 13 columnas; salen tres por viaje y no repiten en el siguiente.
+`e('mi-camara', ['  ddd  ', '  dCd  '], [[2, 0]])` (mapa y bichos). Nada de piedra madre en horizontal: atrapa.

@@ -1,5 +1,5 @@
 // Prueba en móvil simulado: partidas reales con dedo, capturas, guardado y medida de fotograma con CPU x4.
-//   node tools/movil.mjs [carpetaCapturas] [390|320|cpu]   (CHROME=/ruta opcional)
+//   node tools/movil.mjs [carpetaCapturas] [390|320|cpu|ui]   (CHROME=/ruta opcional)
 import http from 'node:http';
 import { readFile, mkdir } from 'node:fs/promises';
 import { createRequire } from 'node:module';
@@ -68,7 +68,7 @@ for (const [w, h] of [[390, 844], [320, 568]].filter(([w]) => QUE === 'todo' || 
   await foto(q, `${t}-04-madriguera`);
   await q.evaluate(() => window.__tt.dar('gemas', 2000));
   await q.evaluate(() => window.__tt.abrir('mejoras')); await foto(q, `${t}-05-mejoras`);
-  await q.locator('.nodo.comprable').first().tap(); await q.locator('.hoja .principal').tap();
+  await q.waitForTimeout(450); await q.locator('.nodo.comprable').first().tap(); await q.waitForTimeout(450); await q.locator('.hoja .principal').tap();
   const g1 = (await estado(q)).gemas;
   await q.reload(); await q.waitForFunction(() => window.__tt);
   console.log(t, 'recarga tras comprar conserva', g1, '->', (await estado(q)).gemas, await q.evaluate(() => window.__tt.estado.perfil.arbol));
@@ -103,6 +103,30 @@ if (QUE === 'todo' || QUE === 'cpu') {
   console.log('CPU x4:', JSON.stringify(m));
   // coste propio (sin esperar al monitor) de un paso + dibujo
   await ctx.close();
+}
+// interfaz: la ruleta termina con movimiento reducido, el doble toque no atraviesa, un solo aviso, sin «[object»
+if (QUE === 'todo' || QUE === 'ui') {
+  const comprueba = (ok, que) => { console.log((ok ? 'bien  ' : 'MAL   ') + que); if (!ok) errores.push(que); };
+  for (const reducedMotion of ['reduce', 'no-preference']) {
+    const { p, ctx } = await movil(390, 844);
+    await p.emulateMedia({ reducedMotion }); await p.reload(); await p.waitForFunction(() => window.__tt);
+    await p.evaluate(() => { const T = window.__tt; T.estado.perfil.ajustes.historia = true; T.estado.perfil.viajes = 14; T.dar('fichas', 3); T.abrir('ruleta'); });
+    await p.waitForTimeout(500); await p.locator('footer .principal').tap();
+    await p.waitForTimeout(reducedMotion === 'reduce' ? 500 : 3200);
+    comprueba(await p.locator('.hoja').count() === 1, `ruleta (${reducedMotion}): sale el premio`);
+    const bien = p.locator('.hoja .principal');
+    if (await bien.count()) {
+      const c = await bien.boundingBox(), fichas = () => p.evaluate(() => window.__tt.estado.perfil.fichas), antes = await fichas();
+      await p.waitForTimeout(450); await p.touchscreen.tap(c.x + c.width / 2, c.y + c.height / 2); await p.waitForTimeout(90); await p.touchscreen.tap(c.x + c.width / 2, c.y + c.height / 2);
+      await p.waitForTimeout(500);
+      comprueba(await fichas() === antes && await p.evaluate(() => window.__tt.estado.pantalla) === 'ruleta', `doble toque en ¡BIEN! (${reducedMotion}): ni gira otra vez ni viaja`);
+    }
+    await p.evaluate(() => { const b = window.__tt; b.abrir('mapa'); });
+    await p.evaluate(() => { window.__tt.abrir('misiones'); }); await p.waitForTimeout(500);
+    await p.locator('.cuerpo button.tarjeta').first().tap(); await p.waitForTimeout(500);
+    comprueba(!(await p.evaluate(() => document.body.innerText.includes('[object'))), 'ficha de misión sin «[object»');
+    await ctx.close();
+  }
 }
 console.log('errores:', errores.length ? [...new Set(errores)].slice(0, 12) : 'ninguno');
 await nav.close(); srv.close();

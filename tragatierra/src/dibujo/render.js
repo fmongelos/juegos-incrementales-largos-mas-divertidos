@@ -9,6 +9,7 @@ import { alCargar } from '../arte/imagenes.js';
 import * as W from '../arte/mundos.js';
 import { personaje } from '../arte/personajes.js';
 import { aliado, huevo } from '../arte/aliados.js';
+import { creaAdornos } from './adornos.js';
 import { personajeEquipado, cofre } from '../arte/equipo.js';
 import { mascota } from '../arte/mascotas.js';
 import { icono } from '../arte/iconos.js';
@@ -18,7 +19,8 @@ const SUELO = new Set(['vacio', 'tierra', 'dura']);
 
 export function creaRender(cv) {
   const g = cv.getContext('2d', { alpha: false });
-  const terreno = creaTerreno((q, c, r, x, y) => fija(q, c, r, x, y)), fx = creaParticulas(), camara = creaCamara();
+  const adornos = creaAdornos();
+  const terreno = creaTerreno((q, c, r, x, y) => fija(q, c, r, x, y), (q, x0, y0, w, h) => adornos.pinta(q, x0, y0, w, h)), fx = creaParticulas(), camara = creaCamara();
   const vista = { W: 0, H: 0, C: 24, CP: 36, ox: 0, dpr: 1, tope: 1.5 };
   let V = null, t = 0, fondo = null, cielo = null, gemas = null, raices = new Map(), golpe = 0, mascotaId = null, equipo = null;
   const cola = [{ x: 0, y: 0 }, { x: 0, y: 0 }, { x: 0, y: 0 }], pet = { x: 7, y: 0 };
@@ -71,7 +73,7 @@ export function creaRender(cv) {
       return { gema: hz(e.gema, false), gorda: hz(e.g2, true) };
     }) };
   }
-  function preparaTodo() { caliente = false; raices = new Map(); horneaFondo(); horneaGemas(); terreno.prepara(V, vista, { fondo, cielo, alto: FH }); }
+  function preparaTodo() { caliente = false; raices = new Map(); horneaFondo(); horneaGemas(); adornos.prepara(V, arteDe(), vista.C, vista.dpr); terreno.prepara(V, vista, { fondo, cielo, alto: FH }); }
 
   let estela = null, reloj = 0, caliente = false; const rastro = [];
   const ESTADOS = ['reposo', 'muerde', 'furia', 'dolor', 'feliz', 'habilidad'];
@@ -122,11 +124,19 @@ export function creaRender(cv) {
 
   // Lo quieto se hornea dentro del terreno; lo que se mueve se estampa cada fotograma.
   const VIVAS = new Set(['luz', 'huevo', 'gas', 'burbuja', 'llave', 'geiser', 'lava', 'corriente', 'agua']);
+  // lo que hace daño lleva la misma marca en todos los mundos: pinchos rojos
+  const PELIGRO = new Set(['estalactita', 'cristal_negro', 'esquirla', 'abeja']);
+  function marca(q, x, y, r) {
+    q.fillStyle = '#ff2f4e'; q.strokeStyle = '#2a0410'; q.lineWidth = 2; q.beginPath();
+    for (let k = 0; k < 20; k++) { const a = (k / 20) * TAU, R = k % 2 ? r * 0.72 : r; q.lineTo(x + Math.cos(a) * R, y + Math.sin(a) * R); }
+    q.closePath(); q.fill(); q.stroke();
+  }
   function fija(q, c, r, x, y) {
     const d = V.reg.tipos[V.g.ver(c, r)], C = vista.C, n = c * 31 + r;
     if (SUELO.has(d.id) || d.cofre || VIVAS.has(d.id)) return;
     if (d.id === 'gema' || d.id === 'gorda') { const gorda = d.id === 'gorda'; W.dibujaGema(q, x, y, C * (gorda ? 0.48 : 0.36), W.MUNDOS[arteDe()].gema[n % 5 === 0 ? 1 : 0], gorda); return; }
     if (d.id === 'raiz') return raiz(q, c, r, x, y);
+    if (PELIGRO.has(d.id)) marca(q, x, y, C * 0.6);
     if (W.CELDAS.includes(d.id)) W.pintaCelda(q, arteDe(), d.id, x, y, C, d.id === 'mineral' ? (((1 - n * 0.53) % 1.6) + 1.6) % 1.6 : 0, n);
     else if (d.pinta) d.pinta(q, x - C / 2, y - C / 2, C, () => false, V.mundo.estratos[V.g.estratoDe(r)]);
   }
@@ -166,6 +176,7 @@ export function creaRender(cv) {
     for (const e of V.ents) {
       const x = X(e.x), y = Y(e.y), r = e.r * C;
       if (y < -r * 2 || y > vista.H + r * 2) continue;
+      if (PELIGRO.has(e.def.id)) marca(g, x, y, r * 1.35);
       if (e.tipo === 'guardian') W.guardian(g, x, y, r * 2.5, t, { mundo: id, estado: e.inv > 0 ? 'herido' : 'activo', vida: e.vida, vidaMax: e.vidaMax });
       else if (W.ENEMIGOS.some((q) => q.id === e.def.id)) W.enemigo(g, x, y, r * 2.3, t, { id: e.def.id, vx: e.vx, botin: e.botin });
       else e.def.dibuja?.(g, x, y, r * 2, t, e);
