@@ -27,7 +27,8 @@ test('las mutaciones y días especiales se abren con los viajes', async () => {
   const p = P.nuevoPerfil();
   assert.equal(P.configViaje(p, datos, { semilla: 1 }).evento, null);
   const antes = P.configViaje(p, datos, { semilla: 1 }).mutaciones.length;
-  p.viajes = 94;
+  const { DESDE } = await import('../src/datos/calendario.js');     // el calendario manda sobre cuándo se abre cada día
+  p.viajes = DESDE.evento.cadena;
   const c = P.configViaje(p, datos, { semilla: 1 });
   assert.equal(c.evento.id, 'cadena');
   assert.ok(c.mutaciones.length > antes);

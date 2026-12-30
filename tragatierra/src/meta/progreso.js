@@ -1,5 +1,5 @@
 import { CONSTELACION, costeEstrella, aura } from '../datos/constelacion.js';
-import { planetaId } from '../datos/planetas.js';
+import { planetaId, SIN_FIN } from '../datos/planetas.js';
 import { DESDE } from '../datos/calendario.js';
 // Economía, desbloqueos y misiones. Sin DOM: la interfaz y los bots usan las mismas funciones.
 import { statsBase, PASO } from '../motor/viaje.js';
@@ -115,7 +115,7 @@ export const alternarSello = (p, datos, id) => accion((q) => {
 
 // El día especial del viaje: el recién abierto toca seguro (dos viajes); luego, uno de cada tres.
 export function eventoDe(p, datos, semilla = p.viajes * 7919) {
-  const abiertos = (datos.EVENTOS || []).map((e) => ({ ...e, desde: DESDE.evento[e.id] ?? e.desde })).filter((e) => e.desde <= p.viajes).sort((a, b) => a.desde - b.desde), ultimo = abiertos.at(-1);
+  const abiertos = (datos.EVENTOS || []).filter((e) => e.desde <= p.viajes).sort((a, b) => a.desde - b.desde), ultimo = abiertos.at(-1);
   if (!ultimo) return null;
   if (p.viajes - ultimo.desde < 2) return ultimo;
   const k = (p.viajes * 2654435761 + (semilla >>> 3)) >>> 0;
@@ -166,7 +166,7 @@ export function configViaje(p, datos, opciones = {}) {
     piezas: extrasViaje(p, datos),
     mascota: p.mascota, viajeMundo: rm?.viajes || 0, record: rm?.record || 0, recordPrevio: rm?.record || 0, presion: p.mundos[mundo.id]?.corazon ? opciones.presion ?? presionDe(p, mundo.id) : 0,
     bonos: bonosDe(p, datos),
-    mutaciones: datos.MUTACIONES.filter((m) => m.id !== p.ruleta.mutacion && (DESDE.mutacion[m.id] || m.desde || 0) <= p.viajes), evoluciones: datos.EVOLUCIONES,
+    mutaciones: datos.MUTACIONES.filter((m) => m.id !== p.ruleta.mutacion && (DESDE.mutacion[m.id] || 0) <= p.viajes), evoluciones: datos.EVOLUCIONES,
     evento: eventoDe(p, datos, opciones.semilla),
     // ayuda al que se atasca: varios viajes sin récord dan ánimo; un guardián que te venció sigue herido
     animo: rm?.corazon ? 0 : Math.min(12, Math.floor((rm?.sinAvance || 0) / 3)
@@ -340,7 +340,7 @@ function listos(p) {
 export function recuperaViaje(p, datos) { return p.enCurso ? aplicaViaje(p, datos, p.enCurso) : null; }
 
 // ---------- planetas sin fin y Constelación ----------
-export const universoAbierto = (p) => !!p.mundos.panal?.corazon;
+export const universoAbierto = (p) => SIN_FIN.activo && !!p.mundos.panal?.corazon;
 export const siguientePlaneta = (p) => planetaId(p.planeta + 1);
 export function constelacion(p) {
   return CONSTELACION.map((n) => {

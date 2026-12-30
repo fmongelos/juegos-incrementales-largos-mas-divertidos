@@ -36,5 +36,5 @@ export function monta(raiz, app) {
     accion: { texto: 'EXPLORAR', onclick: () => app.abrir('universo') },
   });
   escaparate(raiz, app, { titulo: 'Planetas', volver: 'madriguera', monedas: ['gemas', 'mineral'], clase: 'calma-mapa', rehaz, items,
-    extra: siguiente ? [el('p', { class: 'pronto' }, `Pronto: ${ARTE[siguiente].nombre}. ${requiere()}`)] : null });
+    extra: siguiente ? [el('p', { class: 'pronto' }, `Pronto: ${ARTE[siguiente].nombre}${requiere() === 'Llega pronto' ? '' : '. ' + requiere()}`)] : null });
 }

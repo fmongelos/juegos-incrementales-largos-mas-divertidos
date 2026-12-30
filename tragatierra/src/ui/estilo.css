@@ -456,15 +456,15 @@ button.cofre-r>*{margin:0}
 .siguiente .destacado p{max-width:none}
 .pantalla.casa-p header h1{font-size:0}
 
-/* fondos en calma de Arte, sin degradado encima */
-.pantalla.casa-p{background:url(../../img/calma_madriguera.webp) center/cover,#2a1242}
-.pantalla.calma-plaza{background:url(../../img/calma_plaza.webp) center/cover,#2a1242}
-.pantalla.calma-cueva{background:url(../../img/calma_cueva.webp) center/cover,#2a1242}
-.pantalla.calma-mapa{background:url(../../img/calma_mapa.webp) center/cover,#2a1242}
-.pantalla.calma-armeria{background:url(../../img/calma_armeria.webp) center/cover,#2a1242}
-.pantalla.calma-nidal{background:url(../../img/calma_nidal.webp) center/cover,#2a1242}
-.pantalla.calma-museo{background:url(../../img/calma_museo.webp) center/cover,#2a1242}
-.pantalla.calma-tablon{background:url(../../img/calma_tablon.webp) center/cover,#2a1242}
+/* la pintura con sus faroles; el velo oscuro cae solo donde va el texto */
+.pantalla.casa-p{background:linear-gradient(#1d0926c0,#1d092600 130px),linear-gradient(#17062000 75%,#17062080),url(../../img/madriguera.webp) center/cover,#2a1242}
+.pantalla.calma-plaza{background:linear-gradient(#1d0926c0,#1d092600 100px),radial-gradient(ellipse 72% 40% at 50% 52%,#170620b0 45%,#17062040 100%),url(../../img/plaza.webp) center/cover,#2a1242}
+.pantalla.calma-cueva{background:linear-gradient(#1d0926c0,#1d092600 100px),radial-gradient(ellipse 72% 40% at 50% 52%,#170620b0 45%,#17062040 100%),url(../../img/escena_cueva.webp) center/cover,#2a1242}
+.pantalla.calma-mapa{background:linear-gradient(#1d0926c0,#1d092600 100px),radial-gradient(ellipse 72% 40% at 50% 52%,#170620b0 45%,#17062040 100%),url(../../img/escena_mapa.webp) center/cover,#2a1242}
+.pantalla.calma-armeria{background:linear-gradient(#1d0926c0,#1d092600 100px),radial-gradient(ellipse 72% 40% at 50% 52%,#170620b0 45%,#17062040 100%),url(../../img/escena_armeria.webp) center/cover,#2a1242}
+.pantalla.calma-nidal{background:linear-gradient(#1d0926c0,#1d092600 100px),radial-gradient(ellipse 72% 40% at 50% 52%,#170620b0 45%,#17062040 100%),url(../../img/escena_nidal.webp) center/cover,#2a1242}
+.pantalla.calma-museo{background:linear-gradient(#1d0926c0,#1d092600 100px),radial-gradient(ellipse 72% 40% at 50% 52%,#170620b0 45%,#17062040 100%),url(../../img/escena_museo.webp) center/cover,#2a1242}
+.pantalla.calma-tablon{background:linear-gradient(#1d0926c0,#1d092600 100px),radial-gradient(ellipse 72% 40% at 50% 52%,#170620b0 45%,#17062040 100%),url(../../img/escena_tablon.webp) center/cover,#2a1242}
 /* sin huecos: el bloque entero se centra y lo de abajo queda al alcance del pulgar */
 .pantalla:not(.casa-p) .cuerpo>:first-child{margin-top:auto}
 .pantalla:not(.casa-p) .cuerpo>:last-child{margin-bottom:auto}
@@ -502,3 +502,9 @@ button.quieta>span{display:inline-flex;align-items:center;justify-content:center
 .pantalla .subpestanas{padding-right:max(8px,7vw)}
 .pantalla.casa-p button.quieta.meta{margin-right:calc(7vw - 8px)}
 button.esquina[aria-label=Pausa]{left:8px!important;right:auto!important}
+.pantalla .cuerpo h2,.pantalla .cuerpo p,.pantalla .cuerpo small{text-shadow:0 1px 3px #170620,0 0 10px #170620}
+.cuerpo button.quieta .datos{align-items:flex-start;text-align:left}
+.cuerpo button.quieta .datos .precio,.cuerpo button.quieta .datos .parte{justify-content:flex-start;margin-left:0}
+.cuerpo button.quieta .datos>.barra{width:100%;align-self:stretch}
+/* la mano apunta desde abajo al final del rótulo, sin tapar el precio */
+.principal>.manita{right:0;top:58%;bottom:auto;transform:rotate(140deg)}

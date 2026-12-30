@@ -5,6 +5,8 @@ import huerto from './mundos/huerto.js';
 import cristal from './mundos/cristal.js';
 import panal from './mundos/panal.js';
 
+// Cerrado hasta la versión siguiente: con false no se ofrece en ninguna pantalla.
+export const SIN_FIN = { activo: false };
 const HECHOS = [huerto, cristal, panal];
 const numeroDe = (n) => 8 * n + (n % 3);            // el resto entre 8 fija el estilo del mundo base
 export const planetaId = (n) => 'inf' + numeroDe(n);

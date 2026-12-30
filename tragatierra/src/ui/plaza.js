@@ -9,7 +9,7 @@ import { tabla } from '../meta/ruleta.js';
 const T = {
   ruleta: { nombre: 'Ruleta', quien: 'feria', que: 'Gasta fichas y llévate un premio', boton: 'GIRAR' },
   bazar: { nombre: 'Bazar', quien: 'bazar', que: 'Cambia gemas y chatarra por cosas sueltas', boton: 'VER EL BAZAR' },
-  fragua: { nombre: 'Fragua', quien: 'taller', que: 'Cambia gemas por mineral', boton: 'FORJAR' },
+  fragua: { nombre: 'Fragua', quien: 'armeria', que: 'Cambia gemas por mineral', boton: 'FORJAR' },
   sastreria: { nombre: 'Sastrería', quien: 'sastreria', que: 'Cambia el color de tu criatura', boton: 'VER TRAJES' },
 };
 // la ruleta es la rueda con el topo del sombrero verde; el resto, su tendero

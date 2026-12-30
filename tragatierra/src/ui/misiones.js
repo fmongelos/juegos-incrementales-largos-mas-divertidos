@@ -24,16 +24,30 @@ export function premio(app, pr = {}, mundoId) {
 
 let vista = null;   // null = las tres de ahora; 'todas' = la lista del mundo
 
-/** Tres misiones elegidas solas: las que más avanzadas van y no piden algo que aún no tienes. */
+/** Cuánto lleva hecho de la estrella que toca: [fracción, texto de la barra]. */
+function lleva(app, m, i) {
+  const p = app.perfil, s = m.estrellas[i];
+  if (s.total) { const v = p.misiones[m.id]?.total?.[s.cuenta] || 0; return [v / s.meta, `${v}/${s.meta}`]; }
+  if (s.cuenta === 'prof') { const r = Math.min(s.meta, p.mundos[m.mundo]?.record || 0); return [r / s.meta, `récord ${r}/${s.meta} m`]; }
+  const n = (p.misiones[m.id]?.estrellas || []).filter(Boolean).length;
+  return [n / 3, `★ ${n} de 3`];
+}
+/** Tres estrellas sin hacer, a la altura de quien juega: ni regaladas ni imposibles, y antes las que ya van empezadas. */
 export function activas(app) {
   const p = app.perfil, datos = app.datos;
   const sig = (m) => { const e = p.misiones[m.id]?.estrellas || [false, false, false], i = e.findIndex((x) => !x); return i < 0 ? null : { m, i, s: m.estrellas[i] }; };
-  const avance = (x) => (x.s.total ? (p.misiones[x.m.id]?.total?.[x.s.cuenta] || 0) / x.s.meta : 0);
+  const corazon = !!p.mundos[app.mundo().id]?.corazon;
+  const nivel = 1 + Math.min(3, Math.floor(p.viajes / 5)) + (corazon ? 1 : 0);
+  const nota = ({ m, i, s }) => {
+    const hondo = corazon ? Infinity : p.mundos[m.mundo]?.record || 0;
+    const regalada = s.cuenta === 'prof' && !s.si && s.meta <= hondo;
+    return Math.abs(m.dificultad + i - nivel) + (regalada ? 10 : 0) - (s.total ? 2 * Math.min(1, lleva(app, m, i)[0]) : 0);
+  };
   const sinAliados = !Object.keys(p.aliados).length;
   const vale = (x) => x && !(sinAliados && /aliad|mascota/i.test(x.s.texto));
   const l = datos.MISIONES.filter((m) => m.mundo === app.mundo().id).map(sig).filter(vale);
-  l.sort((a, b) => avance(b) - avance(a) || a.i - b.i || a.m.dificultad - b.m.dificultad);
-  return l.slice(0, 3).map((x) => ({ ...x, v: avance(x), va: x.s.total ? p.misiones[x.m.id]?.total?.[x.s.cuenta] || 0 : 0 }));
+  l.sort((a, b) => nota(a) - nota(b) || a.i - b.i);
+  return l.slice(0, 3);
 }
 
 export function monta(raiz, app, pide) {
@@ -53,7 +67,7 @@ export function monta(raiz, app, pide) {
   const fila = (m, i) => {
     const s = i < 0 ? null : m.estrellas[i];
     return boton([dibujoMision(m, Math.max(0, i), 56), el('div', { class: 'datos' }, el('strong', {}, s ? s.texto : m.nombre),
-      s ? (s.total ? barra(va(m, s) / s.meta, `${va(m, s)}/${s.meta}`) : premio(app, s.premio, m.mundo)) : el('small', {}, '¡Completa!'))], () => detalle(m), 'quieta alta');
+      s ? barra(...lleva(app, m, i)) : el('small', {}, '¡Completa!'), s ? premio(app, s.premio, m.mundo) : null)], () => detalle(m), 'quieta alta');
   };
 
   if (vista === 'todas') {
@@ -80,7 +94,7 @@ export function monta(raiz, app, pide) {
     titulo: 'Misiones', clase: 'calma-tablon', monedas: ['gemas', 'fichas'],
     cuerpo: uno ? [
       el('div', { class: 'destacado' }, dibujoMision(uno.m, uno.i, innerHeight < 640 ? 110 : 200), el('h2', {}, uno.s.texto),
-        uno.s.total ? barra(uno.v, `${uno.va}/${uno.s.meta}`) : null, el('div', { class: 'fila' }, el('small', {}, 'Ganas'), premio(app, uno.s.premio, uno.m.mundo))),
+        barra(...lleva(app, uno.m, uno.i)), el('div', { class: 'fila' }, el('small', {}, 'Ganas'), premio(app, uno.s.premio, uno.m.mundo))),
       ...otras.map((x) => fila(x.m, x.i)),
       boton('Ver todas', () => otra('todas'), 'quieta corta'),
     ] : [el('div', { class: 'destacado' }, ic('est_hecho', 120), el('h2', {}, '¡Todas cumplidas aquí!'))],

@@ -42,12 +42,20 @@ export function tiendas(app) {
   return [...TIENDAS.map((id) => ({ id, abierto: !!l.find((x) => x.id === id)?.abierto, falta: l.find((x) => x.id === id)?.falta })),
     { id: 'fragua', abierto: hayFragua(app), falta: 'Junta muchas gemas' }];
 }
-/** El único punto de aviso de la barra: algo que recoger o hacer ya. */
+/** El único punto de aviso de la barra: algo nuevo que hacer desde la última vez que se miró esa pestaña. */
 export function punto(app, aqui) {
-  const p = app.perfil;
-  const toca = {
-    equipo: () => cofresPendientes(p).total > 0 || piezas(p).some((q) => q.hallada && !p.puesto[q.hueco]),
-    plaza: () => p.fichas > 0 && tiendas(app)[0].abierto,
+  const p = app.perfil, vistos = (p.ajustes.puntos ||= {});
+  const serie = (pre, n) => Array.from({ length: Math.min(99, n) }, (_, i) => pre + i);
+  const hay = {
+    equipo: () => [...serie('c', cofresPendientes(p).total), ...piezas(p).filter((q) => q.hallada && !p.puesto[q.hueco]).map((q) => q.id)],
+    plaza: () => (tiendas(app)[0].abierto ? serie('f', p.fichas) : []),
   };
-  return Object.keys(toca).find((id) => id !== aqui && abierta(p, id) && toca[id]()) || null;
+  let dot = null;
+  for (const id in hay) {
+    if (!abierta(p, id)) continue;
+    const ahora = hay[id]();
+    vistos[id] = id === aqui ? ahora : (vistos[id] || []).filter((x) => ahora.includes(x));
+    if (!dot && ahora.some((x) => !vistos[id].includes(x))) dot = id;
+  }
+  return dot;
 }
