@@ -43,7 +43,7 @@ Recorte: 390x844 y 430x932 van entre barra y botón (se pierde ≤1,5 %). 320x56
 
 ## Personajes pintados
 
-`tools/recortar-personajes.py`: Mordi de la portada; los otros siete de C3/C4, con patas, cola, llama, llave y alas sueltas (polígonos en `CONFIG`). `pintados.js` los anima y tiñe los trajes. Coste CPU x4: 0,5–1,2 ms.
+`tools/recortar-personajes.py`: Mordi de la portada; los otros siete de C3/C4, con patas, cola, llama, llave y alas sueltas (polígonos en `CONFIG`). `pintados.js` hornea cada personaje una vez (hoja) y en partida hace como mucho 8 `drawImage`, sin lienzos nuevos; inclina, mira y muerde hacia el rumbo, suavizado por objeto de opciones (pasar siempre el mismo). Fondos de menú: `tools/calmar.py`.
 
 `escenas.tarjetaGuardian(g,mundo,x,y,w,h,t,{nombre,caza})`: cartel de llegada. `guardian(...,{estado})`: activo, herido, furioso, vencido, duerme.
 

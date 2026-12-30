@@ -244,7 +244,7 @@ export function pintaTerreno(g, mundo, o) {
   const W = cols * C, H = filas * C, X = x0 * C, Y = y0 * C;
   g.save(); g.translate(-X, -Y); g.beginPath(); g.rect(X, Y, W, H); g.clip(); g.lineJoin = g.lineCap = 'round';
   const k = contorno(solido, x0 - 1, x0 + cols + 1, y0 - 2, y0 + filas + 1, C);
-  const e0 = estr(y0 + (filas >> 1)), col = M.estratos[e0];
+  const e0 = estr(o.fila ?? y0 + (filas >> 1)), col = M.estratos[e0];
   // sombra que la tierra proyecta dentro del túnel
   g.fillStyle = 'rgba(8,0,18,.42)'; g.save(); g.translate(C * 0.14, C * 0.24); g.fill(k.area); g.restore();
   g.strokeStyle = col[3]; g.lineWidth = Math.max(3, C * 0.22); g.stroke(k.borde);
@@ -266,7 +266,7 @@ export function pintaTerreno(g, mundo, o) {
   if (dura) {
     const d = contorno(dura, x0 - 1, x0 + cols + 1, y0 - 2, y0 + filas + 1, C, true);
     g.strokeStyle = '#1c1624'; g.lineWidth = C * 0.24; g.stroke(d.borde);
-    g.save(); g.clip(d.area); embaldosa(g, textura(id, e0, C, true), X, Y - C, W, H + C * 2); g.strokeStyle = 'rgba(240,225,245,.38)'; g.lineWidth = C * 0.3; g.stroke(d.labio); g.restore();
+    g.save(); g.clip(d.area); embaldosa(g, textura(id, e0, C, true), X, Y - C, W, H + C * 2); g.strokeStyle = 'rgba(240,225,245,.16)'; g.lineWidth = C * 0.3; g.stroke(d.labio); g.restore();
   }
   // relieve de los bordes: penumbra suave, canto claro con filo de luz y techo oscuro
   g.strokeStyle = 'rgba(52,8,52,.2)'; g.lineWidth = C * 0.82; g.stroke(k.borde);
@@ -274,21 +274,22 @@ export function pintaTerreno(g, mundo, o) {
   g.strokeStyle = 'rgba(255,238,205,.4)'; g.lineWidth = C * 0.09; g.stroke(k.borde);
   g.strokeStyle = alfa(col[3], 0.4); g.lineWidth = C * 0.56; g.stroke(k.techo);
   g.restore();
+  const hondo = M.n === 1 && (o.fila ?? y0) >= 4;
   // labio superior
-  g.save(); g.translate(0, C * 0.07);
+  if (!hondo) { g.save(); g.translate(0, C * 0.07);
   g.strokeStyle = col[3]; g.lineWidth = C * 0.36; g.stroke(k.labio);
   g.strokeStyle = col[4]; g.lineWidth = C * 0.2; g.stroke(k.labio);
-  g.restore();
-  adornos(g, M, solido, estr, x0, y0, cols, filas, C);
+  g.restore(); }
+  adornos(g, M, solido, estr, x0, y0, cols, filas, C, hondo);
   g.restore();
 }
 /** Briznas, piedrecillas, gotas... que asoman en suelos y techos. Sin picos: los picos son peligro. */
-function adornos(g, M, solido, estr, x0, y0, cols, filas, C) {
+function adornos(g, M, solido, estr, x0, y0, cols, filas, C, hondo) {
   for (let r = Math.max(0, y0 - 1); r <= y0 + filas; r++) for (let c = x0 - 1; c <= x0 + cols; c++) {
     if (!solido(c, r)) continue;
     const h = hash(c, r, 31), col = M.estratos[estr(r)];
     const x = (c + 0.25 + hash(c, r, 32) * 0.5) * C;
-    if (h < 0.5 && !solido(c, r - 1)) { // sobre el suelo
+    if (h < 0.5 && !solido(c, r - 1) && !hondo) { // sobre el suelo
       const y = r * C + C * 0.1;
       if (M.n === 1) { for (let i = -1; i <= 1; i++) { g.strokeStyle = col[3]; g.lineWidth = C * 0.17; g.beginPath(); g.moveTo(x + i * C * 0.14, y); g.quadraticCurveTo(x + i * C * 0.16, y - C * 0.2, x + i * C * 0.3, y - C * (0.3 - Math.abs(i) * 0.08)); g.stroke(); g.strokeStyle = col[4]; g.lineWidth = C * 0.09; g.stroke(); }
         if (h < 0.1) { disco(g, x, y - C * 0.34, C * 0.14, col[3]); disco(g, x, y - C * 0.34, C * 0.1, '#fff0f8'); disco(g, x, y - C * 0.34, C * 0.04, '#ffc22e'); } }

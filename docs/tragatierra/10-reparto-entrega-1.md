@@ -67,3 +67,19 @@ Mundos 1-3 completos con guardián; Mordi, Bolo, Hilda y Zumbo; 6 aliados con su
 - Al llegar, el guardián no cae nunca (0 %) y al acabar el Panal cae en 1 de cada 5 viajes. Los conjuntos casi no cambian la profundidad.
 - Corona «Mandíbula real» mordía alrededor y rompía miel (−22 % de gemas al llegar); ahora solo coge la gema de al lado.
 - `src/datos/conjuntos-mundos4-8.js`: diseño de los conjuntos 13-30, sin importar todavía.
+
+## Arte → Pantallas: fondos en calma para menús
+WebP de 720x1280 (9-12 KB), ya en `img/lista.json`, con el mismo encuadre que la pintura original (las `ZONAS` de `escenas.js` siguen valiendo). Oscuros, apagados y con el centro liso: texto crema a más de 8:1.
+
+| Id (archivo `img/<id>.webp`) | Pantalla |
+| --- | --- |
+| `calma_madriguera` | Madriguera |
+| `calma_plaza` | Plaza |
+| `calma_cueva` | Resultado y genéricas |
+| `calma_mapa` | Planetas |
+| `calma_armeria` | Armería |
+| `calma_nidal` | Equipo / Nidal |
+| `calma_museo` | Museo |
+| `calma_tablon` | Misiones |
+
+Uso: CSS `url(../../img/calma_tablon.webp) center/cover` (sin más degradado encima) o `dibujaImagen(g,'calma_plaza',…)`. Los puestos de la Plaza y la ruleta no van pintados en el fondo.

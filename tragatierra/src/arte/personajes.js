@@ -501,13 +501,20 @@ export function personaje(g, x, y, tam, t, o = NADA) {
   const crece = e === 'habilidad' ? 1.12 : 1, m = g.getTransform(), dens = hyp(m.a, m.b) || 1;
   const k = Math.max(0.25, Math.round(S * crece * dens * 16) / 16), u = k / dens; // tamaño exacto en píxeles: se estampa sin reescalar
   g.save(); g.translate(x, y); g.scale(u, u);
-  if (o.sombra !== false) capa(g, k, 'sombra', -54, -50, 108, 100, -cos(ang) * 12 + 5, -sen(ang) * 12 + 9, (q) => sombraSuave(q, 0, 0, 52, 48, 0.32));
   const A = AURA[e];
-  if (A) { const color = A[0] || P.claro; capa(g, k, `aura|${color}`, -A[1], -A[1], A[1] * 2, A[1] * 2, 0, 0, (q) => halo(q, 0, 0, A[1], color, A[2])); }
-  // vida sin reescalar: la cabeza sube, baja y tiembla
-  if (e === 'dolor') g.translate(sen(t * 60) * 3, 0);
-  else g.translate(0, e === 'feliz' ? -abs(sen(t * 9)) * 5 : e === 'muerde' ? sen(t * 26) * 1.8 : sen(t * 2.6) * 1.2);
-  muneco(g, id, t, pose(id, t, o, ang, mx, my, tinte(P, e, t, id), S), k);
+  if (atlas(id)) { // pintado: sombra y aura con relleno, no con estampas
+    if (o.sombra !== false) { g.fillStyle = 'rgba(20,4,30,.26)'; g.beginPath(); g.ellipse(-cos(ang) * 10 + 4, -sen(ang) * 10 + 12, 46, 40, 0, 0, TAU); g.fill(); }
+    if (A) { const color = A[0] || P.claro, r = g.createRadialGradient(0, 0, 0, 0, 0, A[1]); r.addColorStop(0.3, alfa(color, A[2])); r.addColorStop(1, alfa(color, 0)); g.fillStyle = r; g.beginPath(); g.arc(0, 0, A[1], 0, TAU); g.fill(); }
+    if (e === 'dolor') g.translate(sen(t * 40) * 2.5, 0);
+    else g.translate(0, e === 'feliz' ? -abs(sen(t * 9)) * 5 : sen(t * (e === 'muerde' ? 9 : 2.6)) * 1.2);
+  } else {
+    if (o.sombra !== false) capa(g, k, 'sombra', -54, -50, 108, 100, -cos(ang) * 12 + 5, -sen(ang) * 12 + 9, (q) => sombraSuave(q, 0, 0, 52, 48, 0.32));
+    if (A) { const color = A[0] || P.claro; capa(g, k, `aura|${color}`, -A[1], -A[1], A[1] * 2, A[1] * 2, 0, 0, (q) => halo(q, 0, 0, A[1], color, A[2])); }
+    // vida sin reescalar: la cabeza sube, baja y tiembla
+    if (e === 'dolor') g.translate(sen(t * 60) * 3, 0);
+    else g.translate(0, e === 'feliz' ? -abs(sen(t * 9)) * 5 : e === 'muerde' ? sen(t * 26) * 1.8 : sen(t * 2.6) * 1.2);
+  }
+  muneco(g, id, t, pose(id, t, o, ang, mx, my, atlas(id) ? P.color : tinte(P, e, t, id), S), k);
   g.restore();
 }
 
