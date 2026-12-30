@@ -24,7 +24,9 @@ export function viajeFalso(p, azar, riesgo) {
   if (azar() < riesgo * 0.2) cofres.push(elige(azar, [['madera', 0.3], ['hierro', 0.55], ['cristal', 0.15]]));
   const gano = n === 30 || n === 70 || n === 140;
   if (gano) cofres.push('corazon');
-  return { mundo, prof: 100, gemas: 2000, mineral: 8, gano, guardianCaido: gano, hallazgos: [], huevos: [], cofres, estrellas: [], cuenta: {} };
+  let chatarra = 0;
+  if (P.esViajeDeCaja(p)) for (let i = cofres.length - 1; i >= 0; i--) if (cofres[i] === 'madera' || cofres[i] === 'hierro') chatarra += cofres.splice(i, 1)[0] === 'hierro' ? 30 : 10;
+  return { chatarra, mundo, prof: 100, gemas: 2000, mineral: 8, gano, guardianCaido: gano, hallazgos: [], huevos: [], cofres, estrellas: [], cuenta: {} };
 }
 
 export function simula({ viajes = 200, semilla = 1, fabrica = FABRICA } = {}) {
@@ -81,7 +83,8 @@ export function cofreMuestra(tipo, n = 20000) {
   // probabilidades sin garantías ni preferencia visibles: reparto de rarezas con todo abierto
   const p = P.nuevoPerfil(); p.semilla = 5; p.mundos = { huerto: { record: 0, corazon: true, viajes: 1, guardian: true }, cristal: { record: 0, corazon: true, viajes: 1 }, panal: { record: 0, corazon: false, viajes: 1 } };
   const c = {}; let t = 0;
-  for (let i = 0; i < n; i++) { p.piezas = {}; p.botin.garantia = [0, 0, 0, 0, 0]; p.cofres = { [tipo]: 1 }; for (const q of B.abrirCofre(p, tipo).piezas.slice(0, 1)) { c[q.rareza] = (c[q.rareza] || 0) + 1; t++; } }
+  for (let i = 0; i < n; i++) { p.piezas = {}; p.botin.garantia = [0, 0, 0, 0, 0]; p.botin.cupo = 6; p.cofres = { [tipo]: 1 }; for (const q of B.abrirCofre(p, tipo).piezas.slice(0, 1)) { c[q.rareza] = (c[q.rareza] || 0) + 1; t++; } }
+  p.piezas = {}; p.botin.cupo = 6;
   return { medido: Object.fromEntries(Object.entries(c).map(([k, v]) => [k, +(100 * v / t).toFixed(1)])), anunciado: B.probabilidades(p, tipo).real };
 }
 

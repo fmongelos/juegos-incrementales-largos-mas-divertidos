@@ -5,7 +5,7 @@ import { FICHA, COFRES, RAREZAS } from '../datos/cofres.js';
 import { ASPECTOS } from '../datos/aspectos.js';
 import { PIEZAS } from '../datos/sistemas.js';
 import { entregaPremio, abona } from './progreso.js';
-import { mundoVisto } from './botin.js';
+import { mundoVisto, hayCupo } from './botin.js';
 import { si, no, accion, azarDe } from './comun.js';
 
 // lo que aún puede salir como especial (nunca algo que ya tengas)
@@ -13,7 +13,8 @@ const piezasLibres = (p) => PIEZAS.filter((q) => !p.piezas[q.id] && q.fuente !==
 const ropaLibre = (p) => ASPECTOS.filter((a) => a.coste && !p.aspectos.tenidos.includes(a.id));
 const libres = (p) => [...piezasLibres(p), ...ropaLibre(p)];
 function especial(p, azar) {
-  const piezas = piezasLibres(p), ropa = ropaLibre(p);
+  const piezas = hayCupo(p) ? piezasLibres(p) : [], ropa = ropaLibre(p);
+  if (!piezas.length && !ropa.length) { entregaPremio(p, DATOS, { cofre: 'cristal' }); return { id: 'cofre-cristal', nombre: 'Cofre de cristal', da: { cofre: 'cristal' } }; }
   if (ropa.length && (!piezas.length || azar() < D.PARTE_ASPECTO)) {
     const a = ropa[azar.ent(ropa.length)];
     entregaPremio(p, DATOS, { aspecto: a.id });
@@ -62,7 +63,6 @@ export const elegirMineral = accion((p, id) => {
 export const girar = accion((p) => {
   if (p.fichas < 1) return no('No tienes fichas: se ganan excavando o cambiando chatarra');
   const azar = azarDe(p), r = p.ruleta, quedan = libres(p);
-  if (r.mineral) abona(p, minerales(p)[0].id, r.mineral), (r.mineral = 0);
   p.fichas--; r.giros++;
   let x = azar() * 100, i = 0;
   while (i < D.SECTORES.length - 1 && x >= D.SECTORES[i].base) x -= D.SECTORES[i++].base;
@@ -76,7 +76,7 @@ export const girar = accion((p) => {
     p.gemas += n; premio = { tipo: 'gemas', cantidad: n };
   } else if (sector === 'mineral') {
     const l = minerales(p);
-    if (l.length > 1) r.mineral = D.MINERAL; else abona(p, l[0].id, D.MINERAL);
+    if (l.length > 1) r.mineral += D.MINERAL; else abona(p, l[0].id, D.MINERAL);
     premio = { tipo: 'mineral', cantidad: D.MINERAL, elegir: l.length > 1, mineral: l.length > 1 ? null : l[0].id };
   } else if (sector === 'mutacion') {
     const m = DATOS.MUTACIONES[azar.ent(DATOS.MUTACIONES.length)];

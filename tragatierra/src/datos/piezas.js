@@ -77,7 +77,7 @@ const TABLA = {
     p('Dado de barro', 'Las mutaciones llegan antes', 'Se ofrece una opción menos', M((st, f) => { st.mutaMeta *= 1 - 0.01 * f; st.opciones -= 1; })),
   ],
   madriguero: [
-    p('Dientes de leche', 'Muerde la tierra blanda más deprisa', 'La piedra te cuesta más', M((st, f) => { st.fuerza *= 1 + 0.05 * f; st.roca /= 1 + 0.01 * f; st.dura /= 1 + 0.01 * f; })),
+    p('Dientes de leche', 'Tu bocado es bien más ancho', 'La piedra te cuesta algo más', M((st, f) => { st.rad *= 1 + 0.12 * f; st.roca /= 1 + 0.01 * f; st.dura /= 1 + 0.01 * f; })),
     p('Babero grueso', 'El primer golpe del viaje no hace daño', 'Giras algo más lento', M((st) => { st.escudo += 1; st.giro *= 0.97; })),
     p('Farolillo de cuna', 'Cada estrato nuevo te devuelve energía', 'La barra empieza algo más corta', M((st) => { st.energia = Math.round(st.energia * 0.99); }), { alEstrato(ctx, yo) { ctx.energia(0.8 * k(yo)); } }),
     p('Botón de abrigo', 'Cuando te queda poca energía, avisa y gastas menos', 'La barra es algo menor', M((st) => { st.energia = Math.round(st.energia * 0.99); }), paso((ctx, yo, dt) => {

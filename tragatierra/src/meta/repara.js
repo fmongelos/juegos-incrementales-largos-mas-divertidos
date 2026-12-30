@@ -60,7 +60,7 @@ function reglas(base) {
   const de = (k) => () => base[k];
   const sub = (k, r) => [ficha(Object.fromEntries(Object.entries(r).map(([c, regla]) => [c, [regla, () => base[k][c]]]))), de(k)];
   return {
-    viajes: [cuenta, cero], ganado: [num, cero], gemas: [num, cero], fichas: [num, cero], chatarra: [num, cero], planeta: [num, cero],
+    viajes: [cuenta, cero], estelar: [num, cero], ganado: [num, cero], gemas: [num, cero], fichas: [num, cero], chatarra: [num, cero], planeta: [num, cero],
     semilla: [(v) => (Number.isInteger(v) && v >= 0 && v < 2 ** 32 ? v : undefined), cero], tiradas: [cuenta, cero],
     minerales: [mapa(num), dic], cofres: [mapa(cuenta), dic], constelacion: [mapa(num), dic], arbol: [mapa(num), dic], fragua: [mapa(num), dic], totales: [mapa(num), dic], cola: [textos, lista],
     atajos: [mapa(bool), dic], presion: [mapa(entero(0, 5)), dic], puesto: [mapa(texto), dic], piezas: [mapa(pieza), dic], mascotas: [mapa(mascota), dic],
@@ -69,7 +69,7 @@ function reglas(base) {
     huevos: [huevos, lista], enCurso: [enCurso, nada],
     mascota: [textoONada, nada], personaje: [texto, de('personaje')], mundo: [texto, de('mundo')], atajoActivo: [bool, de('atajoActivo')],
     ajustes: [objeto, de('ajustes')],
-    botin: sub('botin', { garantia, sinNueva: cuenta, porDefecto: texto, objetivo: textoONada }),
+    botin: sub('botin', { garantia, ultimoCofre: cuenta, cupo: (v) => (Number.isInteger(v) ? Math.min(6, Math.max(-3, v)) : undefined), sinNueva: cuenta, porDefecto: texto, objetivo: textoONada }),
     ruleta: sub('ruleta', { giros: cuenta, sinEspecial: cuenta, compradas: cuenta, viajes: cuenta, ganados: textos, mutacion: textoONada, mineral: num }),
     aspectos: sub('aspectos', { tenidos: textos, puestos: mapa(texto) }),
     bazar: sub('bazar', { ronda: cuenta, comprado: textos }),

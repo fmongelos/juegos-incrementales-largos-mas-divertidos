@@ -90,3 +90,8 @@ Uso: CSS `url(../../img/calma_tablon.webp) center/cover` (sin más degradado enc
 - `botin.mejorPara(p, hueco)` → `{id, nombre, porque (≤5 palabras), puesta}` o null. `botin.recomendado(p)` → `{puesto, accion:'abrir'|'equipar'|'fundir'|'girar'|'fabricar'|'subir'|'comprar', id, texto}` o null.
 - Ritmo: ~1 pieza nueva cada 3 viajes; sin ella en 5, el siguiente cofre la trae. Primer cofre (viaje 2 como tarde): `madriguero-dientes` (boca más ancha), para enseñar a equipar. Encargos: viajes 5, 9, 13…
 - Fabricar pide 2 piezas del conjunto; la 4.ª no se fabrica. Granjero y Despensa son ahora de las Grutas.
+- **Cofre o caja se decide antes de salir** (`configViaje().caja`, `progreso.esViajeDeCaja(p)`): hasta 24 piezas, tras un viaje con cofre de madera o hierro, los 3 siguientes ponen en su lugar `caja_madera` (10) / `caja_hierro` (30 de chatarra), también en la cámara del Huerto. Todo lo que parece cofre abre como cofre. No hay desguace.
+  - Motor: la caja se abre en el sitio, suma `resumen().chatarra` y emite `bus 'caja' (n, x, y)`; `informe.chatarra` la recoge. No cuenta para «abre cofres».
+  - Pantallas: estallido corto al oír `caja`, y «+N chatarra» en el resultado si hay `informe.chatarra`.
+  - **Arte: falta el dibujo «caja de chatarra»** (cajón de listones abierto con tuercas y muelles; sin tapa abombada, candado ni brillo dorado, para que no se confunda con un cofre), dos variantes: madera y hierro. Ahora hay un provisional en `motor/celdas.js` (`pintaCaja`).
+- Las repetidas se funden solas por defecto; si aún no suben, `o.progreso = {tienes, piden}` («1 de 2»).

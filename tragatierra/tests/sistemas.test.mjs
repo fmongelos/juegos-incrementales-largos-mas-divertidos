@@ -84,7 +84,7 @@ test('mejoras parciales con 2 y 3, completa con 4, sumadas y con tope', () => {
 test('doble toque: ni se cobra ni se entrega dos veces', () => {
   const p = abierto({ chatarra: 5000, gemas: 1e6, minerales: { ambar: 999 }, cofres: { madera: 1 } });
   assert.ok(B.abrirCofre(p).ok); assert.ok(!B.abrirCofre(p).ok);
-  p.piezas = {};
+  p.piezas = { 'topo-coraza': { nivel: 1, copias: 1 }, 'topo-linterna': { nivel: 1, copias: 1 } };
   assert.ok(B.fabricar(p, 'topo-dientes').ok); const c = p.chatarra;
   assert.ok(!B.fabricar(p, 'topo-dientes').ok); assert.ok(!B.reciclar(p, 'topo-dientes').ok); assert.equal(p.chatarra, c);
   const o = Baz.lista(p)[0]; assert.ok(Baz.comprar(p, o.id).ok); const g = p.gemas; assert.ok(!Baz.comprar(p, o.id).ok); assert.equal(p.gemas, g);
@@ -106,10 +106,45 @@ test('el amuleto de la Corona solo lo da el guardián del Panal', () => {
   P.aplicaViaje(p, datos, { mundo: 'panal', prof: 540, gemas: 1, mineral: 0, gano: true, guardianCaido: true, cofres: ['corazon'], hallazgos: [], huevos: [], estrellas: [], cuenta: {} });
   assert.ok(p.piezas['corona-amuleto']);
 });
-test('la cuarta pieza cuesta un 25 % menos', () => {
-  const p = abierto(), c = B.costeFabricar(p, 'topo-amuleto').chatarra;
-  for (const h of ['dientes', 'coraza', 'linterna']) p.piezas['topo-' + h] = { nivel: 1, copias: 1 };
-  assert.equal(B.costeFabricar(p, 'topo-amuleto').chatarra, c * 0.75);
+test('fabricar pide dos piezas del conjunto y nunca da la cuarta', () => {
+  const p = abierto({ chatarra: 9999 }), puede = () => B.costeFabricar(p, 'topo-amuleto').puede;
+  assert.ok(!puede());
+  p.piezas['topo-dientes'] = { nivel: 1, copias: 1 }; assert.ok(!puede());
+  p.piezas['topo-coraza'] = { nivel: 1, copias: 1 }; assert.ok(puede());
+  p.piezas['topo-linterna'] = { nivel: 1, copias: 1 }; assert.ok(!puede() && !B.fabricar(p, 'topo-amuleto').ok);
+});
+
+test('primer cofre en el viaje 2 con la pieza de boca ancha', () => {
+  const p = P.nuevoPerfil(), r = { mundo: 'huerto', prof: 40, gemas: 1, mineral: 0, cofres: [], hallazgos: [], huevos: [], estrellas: [], cuenta: {} };
+  P.aplicaViaje(p, datos, r); P.aplicaViaje(p, datos, r);
+  assert.equal(p.cofres.madera, 1);
+  assert.equal(B.abrirCofre(p).piezas[0].id, 'madriguero-dientes');
+  assert.ok(B.cifras(PIEZAS.find((q) => q.id === 'madriguero-dientes')).da.some((t) => /Boca \+1[0-9]/.test(t)));
+  assert.equal(B.mejorPara(p, 'dientes').id, 'madriguero-dientes'); assert.equal(B.recomendado(p).accion, 'equipar');
+});
+
+test('ritmo: ni se vuelca la colección con ahorros ni pasan más de 6 viajes sin pieza', () => {
+  const p = abierto({ chatarra: 1e6, fichas: 500, cofres: { corazon: 100 } });
+  B.abrirTodos(p); while (p.fichas > 0) R.girar(p);
+  for (const q of PIEZAS) B.fabricar(p, q.id);
+  assert.ok(Object.keys(p.piezas).length <= 16, Object.keys(p.piezas).length);
+  const q = P.nuevoPerfil(); q.semilla = 4;
+  const r = { mundo: 'huerto', prof: 60, gemas: 1, mineral: 0, cofres: [], hallazgos: [], huevos: [], estrellas: [], cuenta: {} };
+  let seco = 0, peor = 0, n = 0;
+  for (let v = 1; v <= 30; v++) {
+    P.aplicaViaje(q, datos, r); B.abrirTodos(q);
+    const m = Object.keys(q.piezas).length; seco = m > n ? 0 : seco + 1; peor = Math.max(peor, seco); n = m;
+  }
+  assert.ok(peor <= 6 && n >= 8 && n <= 14, `${n} ${peor}`);
+});
+
+test('con la colección templada el cofre da polvo estelar, mineral o aspecto', () => {
+  const p = abierto({ piezas: Object.fromEntries(PIEZAS.map((q) => [q.id, { nivel: 4, copias: 1 }])), cofres: { corazon: 40 } }), tipos = new Set();
+  const antes = p.chatarra;
+  for (const q of B.abrirTodos(p).piezas) { tipos.add(q.premio.tipo); assert.equal(q.accion, q.premio.tipo); }
+  assert.deepEqual([...tipos].sort(), ['aspecto', 'estelar', 'mineral']);
+  assert.ok(p.estelar > 40 * 30 && p.ruleta.mineral > 0 && p.chatarra === antes);
+  assert.equal(deserializa(serializa(p)).estelar, p.estelar);
 });
 
 test('ruleta: 100 000 giros dan las frecuencias anunciadas y nunca 10 sin especial', () => {
@@ -120,7 +155,7 @@ test('ruleta: 100 000 giros dan las frecuencias anunciadas y nunca 10 sin especi
 
 test('los especiales no se repiten, dan lo que falta y agotados pasan a gemas', () => {
   const p = abierto(), vistos = [];
-  for (let i = 0; i < 1500; i++) { p.fichas = 1; const r = R.girar(p); if (r.sector === 'especial') vistos.push(r.premio.id); }
+  for (let i = 0; i < 1500; i++) { p.fichas = 1; p.botin.cupo = 6; const r = R.girar(p); if (r.sector === 'especial' && !r.premio.da.cofre) vistos.push(r.premio.id); }
   assert.equal(new Set(vistos).size, vistos.length);
   assert.equal(vistos.length, PIEZAS.filter((q) => !['mision', 'jefe'].includes(q.fuente)).length + Asp.lista(p).filter((a) => a.coste).length);
   assert.ok(Object.values(p.piezas).every((q) => q.copias === 1));
@@ -317,4 +352,22 @@ test('el plus de mineral de la Presión exige el corazón y los retos pagan mine
   q.mundos.huerto.record = 300;
   assert.equal(P.aplicaViaje(q, datos, { ...r, prof: 20 }).retoFichas, undefined);
   assert.ok(P.retos(q, datos).every((s) => s.paga && s.premio === undefined));
+});
+
+test('viaje sin cofre de pieza: cajas de chatarra decididas antes de salir; lo que parece cofre abre como cofre', () => {
+  const p = P.nuevoPerfil(); p.viajes = 5; p.botin.ultimoCofre = 5;
+  assert.ok(P.configViaje(p, datos, { semilla: 1 }).caja);
+  for (const caja of [true, false]) {
+    const vistos = new Set();
+    for (let s = 1; s <= 12; s++) {
+      if (!caja) p.botin.ultimoCofre = 0; else p.botin.ultimoCofre = 5;
+      const V = creaViaje(P.configViaje(p, datos, { semilla: s }));
+      for (let i = 0; i < 3000 && V.fase !== 'fin'; i++) { if (V.fase === 'mutacion') V.elige(0); V.J.y = Math.max(V.J.y, i / 20); V.J.e = V.J.emax; V.paso(PASO); }
+      for (let r = 0; r < V.g.filas; r++) for (let c = 0; c < 15; c++) { const id = V.reg.tipos[V.g.ver(c, r)]?.id || ''; if (/^(cofre|caja)_/.test(id)) vistos.add(id); }
+    }
+    assert.ok(vistos.size > 0);
+    assert.ok([...vistos].every((id) => (caja ? !/cofre_(madera|hierro)/.test(id) : !id.startsWith('caja_'))), [...vistos].join());
+  }
+  const antes = p.chatarra, informe = P.aplicaViaje(p, datos, { mundo: 'huerto', prof: 40, gemas: 1, mineral: 0, chatarra: 30, cofres: [], hallazgos: [], huevos: [], estrellas: [], cuenta: {} });
+  assert.equal(p.chatarra, antes + 30); assert.equal(informe.chatarra, 30);
 });

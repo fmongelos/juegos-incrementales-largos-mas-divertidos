@@ -3,7 +3,8 @@ import DATOS from '../datos/index.js';
 import { CONJUNTOS, PIEZAS, NOMBRE_BONO, halladasDe, bonosSistemas } from '../datos/sistemas.js';
 import { statsBase } from '../motor/viaje.js';
 import * as C from '../datos/cofres.js';
-import { ganaPieza, mundoAbierto } from './progreso.js';
+import { ganaPieza, mundoAbierto, catalogo, puestos, entregaPremio, saldo } from './progreso.js';
+import { ASPECTOS } from '../datos/aspectos.js';
 import { si, no, accion, azarDe } from './comun.js';
 
 const R = C.RAREZAS;
@@ -20,7 +21,15 @@ function sale(p, q, tipo) {
   if (!mundoVisto(p, q.mundo) || q.fuente === 'mision' || q.fuente === 'jefe') return false;
   return q.fuente !== 'guardian' || tipo === 'corazon' || (tipo === 'cristal' && !!p.mundos[q.mundo]?.guardian);
 }
-const fondo = (p, tipo) => R.map((r) => PIEZAS.filter((q) => q.rareza === r && sale(p, q, tipo)));
+const fondoEntero = (p, tipo) => R.map((r) => PIEZAS.filter((q) => q.rareza === r && sale(p, q, tipo)));
+// Sin cupo de colección (y sin sequía), el cofre solo trae repetidas: así las probabilidades anunciadas siguen siendo las reales.
+export const hayCupo = (p) => p.botin.cupo >= C.RITMO || p.botin.sinNueva >= C.SEQUIA[0];
+function fondo(p, tipo) {
+  const todo = fondoEntero(p, tipo);
+  if (hayCupo(p)) return todo;
+  const mias = todo.map((l) => l.filter((q) => p.piezas[q.id]));
+  return mias.some((l) => l.length) ? mias : todo;
+}
 // rareza pedida -> rareza posible: la inferior más cercana y, si no hay, la superior
 function posible(f, i) {
   for (let j = i; j >= 0; j--) if (f[j].length) return j;
@@ -72,12 +81,15 @@ export const fijarObjetivo = accion((p, id) => {
 
 // Sortea una pieza del cofre. Devuelve null si no hay ninguna posible.
 function sortea(p, tipo, azar) {
-  const f = fondo(p, tipo), d = C.COFRES[tipo], g = p.botin.garantia;
+  const d = C.COFRES[tipo], g = p.botin.garantia, entero = fondoEntero(p, tipo);
+  let f = fondo(p, tipo);
   let x = azar() * 100, i = 0;
   while (i < 4 && x >= d.prob[i]) x -= d.prob[i++];
   let forzada = false;
-  for (let j = 4; j > i; j--) if (C.GARANTIA[j] && g[j] + 1 >= C.GARANTIA[j] && f[j].length && d.prob[j] > 0) { i = j; forzada = true; break; }
-  i = posible(f, i);
+  const pedida = i;
+  i = Math.max(0, posible(f, i));
+  for (let j = 4; j > i; j--) if (C.GARANTIA[j] && g[j] + 1 >= C.GARANTIA[j] && entero[j].length && d.prob[j] > 0) { i = j; forzada = true; if (!f[j].length) f = entero; break; }
+  i = posible(f, forzada ? i : pedida);
   if (i < 0) return null;
   // rareza sin huecos: a veces sube a la siguiente con huecos
   if (!faltan(p, f[i]).length && azar() < C.SUBE_SI_COMPLETA) for (let j = i + 1; j < 5; j++) if (d.prob[j] > 0 && faltan(p, f[j]).length) { i = j; break; }
@@ -110,28 +122,47 @@ const fundible = (p, id) => { const n = copiasPara(p, id); return n > 0 && p.pie
 function funde(p, id) { const c = p.piezas[id]; c.copias -= C.COPIAS[c.nivel - 1]; c.nivel++; }
 function recicla(p, id) { const c = p.piezas[id], n = valorRepetida(p, pieza(id)); c.copias--; p.chatarra += n; return n; }
 
+const templada = (p, id) => nivelDe(p, id) >= C.NIVEL_PIEZA;
+const todoTemplado = (p) => PIEZAS.every((q) => templada(p, q.id));
+// Lo que da la repetida de una pieza ya templada: nunca algo que sobre.
+function premioTemplada(p, rareza, azar) {
+  const i = R.indexOf(rareza), x = azar();
+  const ropa = ASPECTOS.filter((a) => a.coste && !p.aspectos.tenidos.includes(a.id));
+  if (ropa.length && x < C.PARTE_ASPECTO_TEMPLADA) { const a = ropa[azar.ent(ropa.length)]; entregaPremio(p, DATOS, { aspecto: a.id }); return { tipo: 'aspecto', id: a.id, nombre: a.nombre }; }
+  if (x > 1 - C.PARTE_MINERAL_TEMPLADA) { p.ruleta.mineral += C.MINERAL_TEMPLADA[i]; return { tipo: 'mineral', cantidad: C.MINERAL_TEMPLADA[i], elegir: true }; }
+  p.estelar += C.ESTELAR[i];
+  return { tipo: 'estelar', cantidad: C.ESTELAR[i] };
+}
+
 function abre(p, tipo) {
   const d = C.COFRES[tipo];
   p.cofres[tipo]--; if (!p.cofres[tipo]) delete p.cofres[tipo];
+  const primero = !p.totales.abiertos;
   p.totales.abiertos = (p.totales.abiertos || 0) + 1;
-  p.chatarra += d.chatarra;
+  const estelar = todoTemplado(p) ? d.chatarra : 0;       // con todo templado, la chatarra no sirve: es polvo estelar
+  p.estelar += estelar; p.chatarra += d.chatarra - estelar;
   const azar = azarDe(p), piezas = [];
   for (let n = 0; n < d.piezas; n++) {
-    const s = sortea(p, tipo, azar);
+    let s;
+    if (primero && !n && !p.piezas[C.PRIMERA]) { s = { q: pieza(C.PRIMERA), garantia: true }; for (let j = 1; j < 5; j++) p.botin.garantia[j]++; }
+    else s = sortea(p, tipo, azar);
     if (!s) break;
     const { q } = s, antes = halladasDe(p, q.conjunto), nueva = ganaPieza(p, q.id);
     const o = { id: q.id, uid: q.id, nombre: q.nombre, conjunto: q.conjunto, hueco: q.hueco, rareza: q.rareza, nueva, repetida: !nueva, porGarantia: s.garantia, accion: null, chatarra: 0, completa: null };
     if (nueva) { if (antes === 3) o.completa = q.conjunto; }
-    else {
-      const templada = nivelDe(p, q.id) >= C.NIVEL_PIEZA, modo = p.botin.porDefecto;   // templada: nada que fundir, va a chatarra
+    else if (templada(p, q.id)) {
+      p.piezas[q.id].copias--; o.premio = premioTemplada(p, q.rareza, azar); o.accion = o.premio.tipo;
+    } else {
+      const modo = p.botin.porDefecto;
       if (modo === 'fundir' && fundible(p, q.id)) { funde(p, q.id); o.accion = 'fundida'; }
-      else if (!p.piezas[q.id].marcada && (templada || modo === 'chatarra' || (modo === 'fundir' && !copiasPara(p, q.id)))) { o.chatarra = recicla(p, q.id); o.accion = 'chatarra'; }
+      else if (!p.piezas[q.id].marcada && (modo === 'chatarra' || (modo === 'fundir' && !copiasPara(p, q.id)))) { o.chatarra = recicla(p, q.id); o.accion = 'chatarra'; }
     }
+    if (!nueva && !o.accion) o.progreso = { tienes: p.piezas[q.id].copias - 1, piden: copiasPara(p, q.id) };   // «1 de 2 para templar»
     o.puedeFundir = !nueva && !o.accion && fundible(p, q.id);
     o.valeChatarra = valorRepetida(p, q); o.nivel = nivelDe(p, q.id); o.copiasParaSubir = copiasPara(p, q.id);
     piezas.push(o);
   }
-  return { tipo, chatarra: d.chatarra, piezas };
+  return { tipo, chatarra: d.chatarra - estelar, estelar, piezas };
 }
 
 export function cofresPendientes(p) {
@@ -241,8 +272,10 @@ export function costeFabricar(p, id) {
   if (!q) return { chatarra: 0, puede: false, motivo: 'No existe' };
   const i = R.indexOf(q.rareza), cuarta = halladasDe(p, q.conjunto) === 3 && !p.piezas[id];
   const ultimas = !p.piezas[id] && enRectaFinal(p, C.FINAL.fabricar) && sale(p, q, 'corazon');
-  const chatarra = Math.round(C.FABRICAR[i] * (1 - (ultimas ? C.FINAL.descuento : cuarta ? C.DESCUENTO_CUARTA : 0)));
-  const cerrada = !mundoVisto(p, q.mundo) ? `Antes: abre ${NOMBRE_MUNDO[q.mundo]}` : (q.fuente === 'guardian' || q.fuente === 'jefe') && !p.mundos[q.mundo]?.guardian ? 'Antes: vence al guardián de ' + NOMBRE_MUNDO[q.mundo] : q.fuente === 'mision' && p.viajes < 60 ? 'Llega con los encargos (se puede fabricar desde el viaje 60)' : '';
+  const chatarra = Math.round(C.FABRICAR[i] * (1 - (ultimas ? C.FINAL.descuento : 0)));
+  const tengo = halladasDe(p, q.conjunto);
+  const regla = tengo < C.PIEZAS_PARA_FABRICAR ? 'Antes: halla 2 de este conjunto' : tengo > C.PIEZAS_PARA_FABRICAR ? 'La última sale de un cofre o de su encargo' : '';
+  const cerrada = !mundoVisto(p, q.mundo) ? `Antes: abre ${NOMBRE_MUNDO[q.mundo]}` : (q.fuente === 'guardian' || q.fuente === 'jefe') && !p.mundos[q.mundo]?.guardian ? 'Antes: vence al guardián de ' + NOMBRE_MUNDO[q.mundo] : q.fuente === 'mision' && p.viajes < 60 ? 'Llega con los encargos (se puede fabricar desde el viaje 60)' : regla;
   const motivo = p.piezas[id] ? 'Ya la tienes' : cerrada || (p.chatarra < chatarra ? `Faltan ${chatarra - p.chatarra} de chatarra` : '');
   return { chatarra, cuarta, ultimas, puede: !motivo, motivo };
 }
@@ -267,3 +300,44 @@ export const subir = accion((p, id) => {
   p.chatarra -= c.chatarra; p.piezas[id].nivel++;
   return si({ id, nivel: p.piezas[id].nivel, chatarra: c.chatarra });
 });
+
+// ---------- «lo mejor primero» ----------
+const ORDEN_RAREZA = (id) => R.indexOf(pieza(id).rareza);
+// La mejor pieza tuya para un hueco, contando con lo que llevas en los demás: {id, porque (≤5 palabras), puesta} o null.
+export function mejorPara(p, hueco) {
+  const otras = Object.entries(p.puesto).filter(([h]) => h !== hueco).map(([, id]) => id);
+  const juntas = (id) => 1 + otras.filter((o) => pieza(o)?.conjunto === pieza(id).conjunto).length;
+  const salto = (n) => (n === 4 ? 2 : n === 2 ? 1 : 0);
+  const nota = (id) => salto(juntas(id)) * 1000 + juntas(id) * 100 + ORDEN_RAREZA(id) * 10 + nivelDe(p, id) + (p.puesto[hueco] === id ? 0.5 : 0);
+  const mias = PIEZAS.filter((q) => q.hueco === hueco && p.piezas[q.id]).map((q) => q.id).sort((a, b) => nota(b) - nota(a));
+  const id = mias[0];
+  if (!id) return null;
+  const n = juntas(id);
+  const porque = n === 4 ? 'Completa tu conjunto puesto' : n === 2 ? 'Activa el efecto doble' : mias.length === 1 ? 'La única que tienes'
+    : ORDEN_RAREZA(id) > ORDEN_RAREZA(mias[1]) ? 'Tu pieza más rara' : nivelDe(p, id) > nivelDe(p, mias[1]) ? 'Tu pieza más templada' : n > 1 ? 'Acompaña a tu conjunto' : 'Buena para este hueco';
+  return { id, nombre: pieza(id).nombre, porque, puesta: p.puesto[hueco] === id };
+}
+
+// Lo único que más conviene hacer ahora en las tiendas: {puesto, accion, id, texto} o null.
+export function recomendado(p) {
+  const abierto = new Set(puestos(p).filter((s) => s.abierto).map((s) => s.id));
+  const r = (puesto, accion, id, texto) => ({ puesto, accion, id, texto });
+  if (abierto.has('armeria')) {
+    const t = siguiente(p);
+    if (t) return r('armeria', 'abrir', t, 'Abre tu cofre');
+    for (const h of ['dientes', 'coraza', 'linterna', 'amuleto']) if (!p.puesto[h]) { const m = mejorPara(p, h); if (m) return r('armeria', 'equipar', m.id, 'Ponte esta pieza'); }
+    for (const h in p.puesto) { const m = mejorPara(p, h); if (m && !m.puesta && m.porque !== 'Buena para este hueco') return r('armeria', 'equipar', m.id, m.porque); }
+    const f = Object.keys(p.piezas).find((id) => pieza(id) && fundible(p, id));
+    if (f) return r('armeria', 'fundir', f, 'Funde tu repetida');
+  }
+  if (abierto.has('ruleta') && p.fichas > 0) return r('ruleta', 'girar', null, 'Gira la ruleta');
+  if (abierto.has('armeria')) {
+    const q = PIEZAS.find((x) => !p.piezas[x.id] && costeFabricar(p, x.id).puede);
+    if (q) return r('armeria', 'fabricar', q.id, 'Fabrica una pieza');
+    const s = Object.values(p.puesto).find((id) => costeSubir(p, id).puede);
+    if (s) return r('armeria', 'subir', s, 'Mejora una pieza puesta');
+  }
+  const precio = (a) => Object.entries(a.coste).reduce((n, [k, v]) => n + v / Math.max(1, saldo(p, k)), 0);
+  const a = catalogo(p, DATOS).filter((x) => x.estado === 'comprable').sort((x, y) => precio(x) - precio(y))[0];
+  return a ? r(a.tipo === 'aliado' ? 'nidal' : 'taller', 'comprar', a.id, 'Compra esta mejora') : null;
+}
