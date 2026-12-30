@@ -37,7 +37,7 @@ export function monta(raiz, app) {
   };
 
   const cuerpo = marco(raiz, app, {
-    titulo: 'Planetas',
+    titulo: 'Planetas', clase: 'f-mapa',
     cuerpo: [
       ...ORDEN_MUNDOS.map((id, i) => {
         const m = datos.MUNDOS.find((x) => x.id === id), abierto = m && P.mundoAbierto(p, datos, id), rm = p.mundos[id], [t, av] = abierto ? [] : falta(m);

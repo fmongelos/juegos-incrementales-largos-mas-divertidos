@@ -14,7 +14,9 @@ const abeja = {
   porPaso(ctx, e, dt) {
     const t = ctx.V.rastro;
     if ((e.vida -= dt) <= 0) { e.vivo = false; ctx.cuenta('esquivadas'); return; }
-    if (ctx.leer(Math.floor(e.x), Math.floor(e.y)) === 'miel') {
+    const enMiel = ctx.leer(Math.floor(e.x), Math.floor(e.y)) === 'miel';
+    e.pringue = enMiel ? (e.pringue || 0) + dt : 0;                        // un charco pequeño solo la frena; uno hondo la pega
+    if (e.pegada || e.pringue > 1.2) {
       if (!e.pegada) {   // trampa: una abeja pegada paga y devuelve tiempo
         ctx.cuenta('atrapadas'); ctx.tiempo(1); ctx.mineral(1, e.x, e.y - 1.5, 'regla'); ctx.gana(14, Math.floor(e.x), Math.floor(e.y), '#ffd23a'); ctx.texto(e.x, e.y - 1, '¡pegada! +1 s', '#ffd23a', 19);
       }
@@ -25,7 +27,7 @@ const abeja = {
     while (i > 0 && (t[i].x - e.x) ** 2 + (t[i].y - e.y) ** 2 > 1.4) i--;
     const meta = i > 0 ? t[Math.min(t.length - 1, i + 1)] : t[0];
     const tx = i >= t.length - 2 ? ctx.J.x : meta.x, ty = i >= t.length - 2 ? ctx.J.y : meta.y;
-    const dx = tx - e.x, dy = ty - e.y, d = Math.hypot(dx, dy) || 1, v = 4.6 * dt;
+    const dx = tx - e.x, dy = ty - e.y, d = Math.hypot(dx, dy) || 1, v = (enMiel ? 2.6 : 5) * dt;
     e.vx = dx / d; e.vy = dy / d;
     if (d > v) { e.x += e.vx * v; e.y += e.vy * v; } else { e.x = tx; e.y = ty; }
   },
@@ -110,7 +112,7 @@ export default {
   enemigos: [abeja],
   guardian: reina,
   regla: {
-    alGema(ctx, yo, c, r, base) { if (ctx.V.azucar > 0) ctx.gana(base * (ctx.V.dulce || 1) * 0.8, c, r, '#ffd23a'); },     // con azúcar en el cuerpo, cada gema paga de más
+    alGema(ctx, yo, c, r, base) { if (ctx.V.azucar > 0) ctx.gana(base * (ctx.V.dulce || 1) * 1.6, c, r, '#ffd23a'); },     // con azúcar en el cuerpo, cada gema paga de más
     alRomper(ctx, yo, c, r, id) { if (id === 'cera') (ctx.V.ceras ||= []).push({ c, r, t: ctx.V.t + 5 }); },
     porPaso(ctx, yo, dt) {
       const J = ctx.J, c = Math.floor(J.x), r = Math.floor(J.y), V = ctx.V;

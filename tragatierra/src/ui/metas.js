@@ -38,3 +38,16 @@ export function abiertos(app) {
   const p = app.perfil;
   return [...P.puestos(p).filter((s) => s.abierto).map((s) => 'puesto:' + s.id), ...app.datos.MUNDOS.filter((m) => P.mundoAbierto(p, app.datos, m.id)).map((m) => 'mundo:' + m.id)];
 }
+
+/** La pieza que se persigue (la fijada o la más cercana a cerrar conjunto) y cuánto falta. */
+export function buscadaPieza(app) {
+  const p = app.perfil, g = B.garantias(p), o = g.objetivo;
+  if (!o) return null;
+  const c = B.conjuntos(p).find((x) => x.id === o.conjunto), n = o.seguroEn ?? g.sequia?.faltan;
+  const viajes = (k) => (k <= 0 ? 'en tu próximo cofre' : k === 1 ? 'falta 1 viaje' : `faltan ${k} viajes`);
+  return boton([pic(56, 56, (ctx) => dibujaEquipo(ctx, 28, 28, 52, 1, { conjunto: o.conjunto, hueco: o.hueco, rareza: o.rareza })),
+    el('div', { class: 'datos' }, el('small', {}, o.fijada ? 'La pieza que buscas' : 'La más cercana'), el('strong', {}, o.nombre),
+      c ? el('small', {}, `${c.nombre}: faltan ${4 - c.tengo}`) : null,
+      n === undefined || n === null ? null : el('small', {}, o.seguroEn !== null ? `Segura: ${viajes(n)}` : `Pieza nueva segura: ${viajes(n)}`))],
+  () => app.abrir('armeria', { pestana: 'album' }), 'tarjeta gema buscada');
+}

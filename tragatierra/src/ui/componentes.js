@@ -62,7 +62,7 @@ export function monedas(app, claves) {
   return el('div', { class: 'monedas' }, (claves || ['gemas', m, 'fichas']).slice(0, 3).map((k) => chip(app.datos, k === 'mineral' ? m : k, saldo(p, k === 'mineral' ? m : k))));
 }
 export function precio(app, coste, falta) {
-  return el('span', { class: 'precio' }, Object.entries(coste || {}).filter(([, n]) => n).map(([k, n]) => el('span', { class: 'parte' + (falta?.[k] ? ' falta' : '') }, ic(iconoMoneda(app.datos, k), 20, nombreMoneda(app.datos, k)), fmt(n))));
+  return el('span', { class: 'precio' }, Object.entries(coste || {}).filter(([, n]) => n).map(([k, n]) => el('span', { class: 'parte' + (falta?.[k] ? ' falta' : '') }, ic(iconoMoneda(app.datos, k), 20, nombreMoneda(app.datos, k)), fmt(n), k === 'gemas' || k === 'fichas' || k === 'chatarra' ? null : el('i', {}, nombreMoneda(app.datos, k)))));
 }
 
 export function barra(v, texto, clase = '') {

@@ -1,4 +1,5 @@
 // Armería: cuatro huecos sobre el personaje, la mochila, el álbum de conjuntos y la forja.
+import { buscadaPieza } from './metas.js';
 import { el, boton, marco, pic, ic, hoja, barra, chip } from './componentes.js';
 import { equipoPuesto } from './sistemas.js';
 import { dibujaEquipo, retratoEquipado, NOMBRE_HUECO, RAREZAS } from '../arte/equipo.js';
@@ -34,6 +35,7 @@ export function monta(raiz, app, extra) {
     hoja(raiz, [icoPieza(q, 104), el('h2', {}, q.nombre), rareza(q.rareza), el('p', {}, q.desc), el('p', { class: 'nota' }, 'A cambio: ' + q.contra),
       c.cuarta ? el('div', { class: 'chip' }, 'Última del conjunto: un 25 % menos') : null,
       el('div', { class: 'fila' }, chip(app.datos, 'chatarra', c.chatarra)), c.motivo ? el('p', { class: 'nota' }, c.motivo) : null,
+      boton(p.botin.objetivo === q.id ? 'Dejar de buscarla' : 'Buscar esta pieza', () => { if (hecho(B.fijarObjetivo(p, q.id), 'clic')) fabrica(q); }, 'verde'),
     ], boton('FABRICAR', () => { if (hecho(B.fabricar(p, q.id), 'premio')) raiz.querySelector('.velo')?.remove(); }, 'principal' + (c.puede ? '' : ' apagado')));
   };
 
@@ -57,6 +59,7 @@ export function monta(raiz, app, extra) {
         el('div', { class: 'col' }, ['dientes', 'coraza'].map(ranura)),
         pic(150, 150, (g, w, h, t) => retratoEquipado(g, 75, 78, 118, t, { id: p.personaje, equipo: eq }), { vivo: true }),
         el('div', { class: 'col' }, ['linterna', 'amuleto'].map(ranura))),
+      buscadaPieza(app),
       el('div', { class: 'seccion' }, el('h2', {}, 'Mochila'), `${mias.length}/${todas.length}`,
         mias.some((q) => q.repetidas) ? boton('Reciclar repetidas', () => hecho(B.reciclarRepetidas(p))) : null),
       mias.length ? el('div', { class: 'rejilla' }, mias.sort((a, b) => R.indexOf(b.rareza) - R.indexOf(a.rareza)).map((q) =>
@@ -65,7 +68,7 @@ export function monta(raiz, app, extra) {
     ];
   } else if (pestana === 'album') {
     const l = B.conjuntos(p).sort((a, b) => b.tengo - a.tengo || b.disponible - a.disponible);
-    cuerpo = [el('p', { class: 'nota' }, 'Completar un conjunto te mejora para siempre, lo lleves o no.'),
+    cuerpo = [el('p', { class: 'nota' }, 'Completar un conjunto te mejora para siempre, lo lleves o no.'), buscadaPieza(app),
       ...l.map((c) => el('div', { class: 'tarjeta columna-t conjunto ' + (c.completo ? 'oro' : c.tengo ? 'madera' : 'apag'), onclick: () => conjunto(c.id) },
         el('div', { class: 'fila-t' }, el('strong', { class: 'datos una' }, c.nombre), el('strong', {}, `${c.tengo}/4`)),
         cuatro(c, todas), barra(c.tengo / 4),
@@ -82,7 +85,7 @@ export function monta(raiz, app, extra) {
   }
 
   marco(raiz, app, {
-    titulo: 'Armería', volver: 'plaza', monedas: ['gemas', 'chatarra'], cuerpo,
+    titulo: 'Armería', clase: 'f-armeria', volver: 'plaza', monedas: ['gemas', 'chatarra'], cuerpo,
     principal: pend.total ? { texto: pend.total === 1 ? 'ABRIR COFRE' : `ABRIR COFRES (${pend.total})`, icono: 'mision_cofre', onclick: () => app.abrir('cofre') } : null,
     pestanas: el('div', { class: 'pestanas', role: 'tablist' }, [['equipo', 'Equipo', 'caparazon'], ['album', 'Álbum', 'estrellaPremio'], ['forja', 'Forja', 'chatarra']].map(([id, t, i]) =>
       el('button', { type: 'button', role: 'tab', 'aria-selected': String(pestana === id), onclick: () => { pestana = id; raiz.dataset.pantalla = ''; rehaz(); } }, ic(i, 28), el('span', {}, t)))),

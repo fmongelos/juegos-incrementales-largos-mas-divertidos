@@ -68,7 +68,7 @@ const TABLA = {
   ],
   despensa: [
     p('Cuchara', 'Cada gema gorda arrastra a sus vecinas', 'La piedra te cuesta más', M((st) => { st.roca *= 0.8; }), { alGema(ctx, yo, c, r, base) { if (base > 1) racimo(ctx, yo, c, r, Math.round(k(yo))); } }),
-    p('Caparazón', 'Bajando en recto ruedas más deprisa', 'Subiendo vas más lento', null, paso((ctx, yo) => { const s = Math.sin(ctx.J.ang); if (s > 0.9) ctx.acelera(1 + 0.05 * k(yo)); else if (s < -0.3) ctx.acelera(0.8); })),
+    p('Caparazón', 'Bajando en recto ruedas más deprisa', 'Subiendo vas más lento', null, paso((ctx, yo) => { const s = Math.sin(ctx.J.ang); if (s > 0.9) ctx.acelera(1 + 0.01 * k(yo)); else if (s < -0.3) ctx.acelera(0.8); })),
     p('Luciérnaga', 'Recoge sola la luz que tengas cerca', 'Las luces dan algo menos de energía', M((st) => { st.luz *= 0.92; }), paso((ctx, yo, dt) => {
       if ((yo.t = (yo.t || 0) - dt) > 0) return;
       yo.t = 3; const m = ctx.busca(ctx.J.x, ctx.J.y, 2 * k(yo), (c) => c.id === 'luz');
@@ -107,7 +107,7 @@ const TABLA = {
     p('Diapasón', 'Cada cuarta gema seguida quiebra la de al lado', 'Perder la racha pesa más: dura algo menos', M((st) => { st.combo *= 0.9; }), { alGema(ctx, yo, c, r) { if (ctx.J.combo % 8 === 0) racimo(ctx, yo, c, r, Math.round(k(yo))); } }),
   ],
   costurera: [
-    p('Aguja', 'Vas más rápido', 'Túnel fino: recoge menos', M((st, f) => { st.vel *= 1 + 0.05 * f; st.rad *= 0.86; })),
+    p('Aguja', 'Vas más rápido', 'Túnel fino: recoge menos', M((st, f) => { st.vel *= 1 + 0.03 * f; st.rad *= 0.86; })),
     p('Gelatina', 'Las rocas que caen te hacen menos daño', 'Rebotas: giras peor', M((st, f) => { st.golpeRoca *= 1 - 0.25 * f; st.giro *= 0.9; })),
     p('Lupa', 'Al detenerte marcas las gemas gordas ocultas', 'En marcha no ves nada de más', null, paso((ctx, yo, dt) => {
       if (quietoDedo(ctx, yo, dt) < 0.5) return;

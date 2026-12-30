@@ -24,7 +24,7 @@ export function monta(raiz, app, i) {
   const cuenta = () => { if (!gem.isConnected) return; gem.textContent = sube(i.gemas); min.textContent = sube(i.mineral); if (performance.now() - t0 < 950) requestAnimationFrame(cuenta); else { gem.textContent = i.gemas; min.textContent = i.mineral; } };
 
   const cuerpo = [
-    el('div', { class: 'totales' }, el('div', {}, ic('gema', 40, 'gemas'), gem), el('div', {}, ic(({ huerto: 'ambar', cristal: 'cuarzo', panal: 'cera' })[mundo.id] || 'ambar', 40, mundo.mineral.nombre), min), el('div', {}, ic('mision_bajar', 40, 'profundidad'), el('b', {}, i.prof + ' m'))),
+    el('div', { class: 'totales' }, el('div', {}, ic('gema', 40, 'gemas'), gem, el('small', {}, 'gemas')), el('div', {}, ic(({ huerto: 'ambar', cristal: 'cuarzo', panal: 'cera' })[mundo.id] || 'ambar', 40, mundo.mineral.nombre), min, el('small', {}, mundo.mineral.nombre.toLowerCase())), el('div', {}, ic('mision_bajar', 40, 'profundidad'), el('b', {}, i.prof + ' m'), el('small', {}, 'hondo'))),
   ];
   if (i.regalo) cuerpo.push(el('div', { class: 'tarjeta oro aparece' }, ic('estrellaPremio', 36), el('div', { class: 'datos' }, `Regalo de bienvenida: +${i.regalo} gemas`)));
   for (const s of i.estrellas) cuerpo.push(el('div', { class: 'tarjeta oro aparece' }, ic('estrellaPremio', 40), el('div', { class: 'datos' }, el('strong', {}, s.nombre), el('small', {}, s.texto), premio(app, s.premio, mundo.id))));

@@ -26,3 +26,5 @@ Dejar aquí qué se hizo, qué se midió, qué falla y qué sigue. Resumen breve
 - Contenido, Sistemas, Arte y Pantallas reanudados tras el corte por límite de uso.
 - Ilustraciones recibidas: A1 a A4. Pendientes: A5 a D4, las trae el usuario por la mañana.
 - Después: unir, medir y empezar el loop 1 con probadores nuevos.
+- Adelanto 0.2 en el mismo enlace: personajes según las ilustraciones, portada con logotipo, historia tras el primer viaje, Plaza pintada, Presión y retos. Recorrido a 390 y 320 px sin errores; una partida de la 0.1 carga intacta (`tools/compatibilidad.mjs`).
+- Pendiente antes del loop 1: equilibrio de Contenido (cambia el motor), prueba 49 (el conjunto Granjero resta un 7,2 %), personaje más grande en partida, Plaza menos apretada, medir trabajo por fotograma.

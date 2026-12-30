@@ -296,3 +296,24 @@ button.peq{font-size:.88rem;border-width:10px}
 .tarjeta strong{font-size:.95rem}
 }
 @media (max-width:360px){.madriguera h1{font-size:.76rem}}
+/* historia y fondos pintados */
+.relato{position:absolute;left:14px;right:14px;text-align:center;font:400 1.15rem/1.35 var(--tit);background:#14052ae0;border:3px solid var(--tinta);border-radius:16px;padding:12px;box-shadow:0 0 0 2px #ffffff30}
+.portada .acciones{position:absolute;left:8px;right:8px;bottom:calc(10px + var(--sa));display:flex;gap:8px}
+.historia .acciones button{position:static;min-height:64px}
+.historia .acciones .saltar{flex:0 0 100px}
+.historia .acciones .principal{flex:1}
+.pantalla.f-mapa{background:linear-gradient(#14052a66,#14052a99),url(../../img/escena_mapa.webp) center/cover,#2a1242}
+.pantalla.f-armeria{background:linear-gradient(#14052a80,#14052acc),url(../../img/escena_armeria.webp) center/cover,#2a1242}
+/* franja oscura bajo el marcador: las gemas no se confunden con los contadores */
+.hud::before{content:'';position:absolute;left:0;right:0;top:0;height:calc(128px + var(--sr));background:linear-gradient(#14052af2 35%,#14052aa6 68%,#14052a00)}
+/* presión y retos */
+.niveles{display:grid;grid-template-columns:repeat(6,1fr);gap:3px}
+.niveles button{min-width:0;min-height:48px;padding:0;border-width:8px}
+.cuanto{display:flex;flex-direction:column;gap:4px;font-size:.98rem;line-height:1.25}
+.cuanto span{display:flex;gap:6px;align-items:center}
+.cuanto .riesgo{color:#ffb3b3}
+.cuanto .gana{color:#ffe14d}
+.premio-reto{display:flex;flex-direction:column;align-items:center}
+.buscada .datos small{display:block}
+.precio i{font-style:normal;font-size:.8em}
+.precio i{font-style:normal;font-size:.8em}

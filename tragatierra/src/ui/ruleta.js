@@ -37,7 +37,7 @@ export function monta(raiz, app) {
   function acaba() {
     const g = giro; giro = null; ang = g.hasta; app.suena('premio');
     const pr = g.r.premio;
-    const texto = pr.tipo === 'gemas' ? `${pr.cantidad} gemas` : pr.tipo === 'mineral' ? `${pr.cantidad} de mineral` : pr.tipo === 'mutacion' ? pr.nombre : pr.nombre;
+    const texto = pr.tipo === 'gemas' ? `${pr.cantidad} gemas` : pr.tipo === 'mineral' ? `${pr.cantidad} de ${pr.elegir ? 'mineral' : R.opcionesMineral(p)[0].nombre.toLowerCase()}` : pr.tipo === 'mutacion' ? pr.nombre : pr.nombre;
     const elegir = pr.tipo === 'mineral' && pr.elegir;
     hoja(raiz, [ic(ICONO[pr.tipo], 100), el('h2', {}, '¡' + texto + '!'),
       el('p', {}, pr.tipo === 'mutacion' ? 'Empiezas el próximo viaje con ella: ' + pr.desc : pr.tipo === 'especial' ? 'Premio único: no se repite.' : elegir ? '¿Qué mineral quieres?' : 'Ya está en tu bolsa.'),
