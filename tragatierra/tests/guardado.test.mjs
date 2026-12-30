@@ -22,9 +22,11 @@ test('una partida ilegible se aparta, no se destruye', () => {
   assert.equal(a.getItem('tragatierra.ilegible'), '{"v":99}');
   assert.equal(avisos.length, 1);
 });
-test('tipos malos no cargan; campos ausentes se completan', () => {
-  assert.equal(deserializa(JSON.stringify(con({ gemas: -1 }))), null);
-  assert.equal(deserializa(JSON.stringify(con({ gemas: 'x' }))), null);
+test('un campo malo se arregla y se anota; campos ausentes se completan', () => {
+  const avisos = [];
+  assert.equal(deserializa(JSON.stringify(con({ gemas: -1, viajes: 7 })), avisos).gemas, 0);
+  assert.deepEqual(avisos, ['gemas']);
+  assert.equal(deserializa(JSON.stringify(con({ gemas: 'x', viajes: 7 }))).viajes, 7);
   assert.equal(deserializa('{"v":1,"gemas":3}').viajes, 0);
 });
 test('solo guarda la última pestaña', () => {

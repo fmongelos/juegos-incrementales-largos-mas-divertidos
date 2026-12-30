@@ -1,17 +1,13 @@
 // Guardado local + nube, con las garantías de docs/loops/1-calidad.md. Sin DOM: el almacén y la nube se inyectan.
-import { VERSION, nuevoPerfil } from './progreso.js';
+import { nuevoPerfil } from './progreso.js';
+import { repara } from './repara.js';
 
 export const CLAVE = 'tragatierra.save';
-const COPIA = CLAVE + '.bak', MALA = 'tragatierra.ilegible', APARTADA = 'tragatierra.apartada', DEV = 'tragatierra.dev', TAB = 'tragatierra.tab';
+const COPIA = CLAVE + '.bak', MALA = 'tragatierra.ilegible', APARTADA = 'tragatierra.apartada', REPARADA = 'tragatierra.reparada', DEV = 'tragatierra.dev', TAB = 'tragatierra.tab';
 
 let guardaActual = null;
 // Las acciones de src/meta guardan por aquí; lo conecta creaGuardado.
 export const persiste = (p) => (guardaActual ? guardaActual(p) : false);
-
-const esObj = (x) => x !== null && typeof x === 'object' && !Array.isArray(x);
-const num = (x) => typeof x === 'number' && x >= 0 && x <= 1e300;
-const mapa = (o, f) => esObj(o) && Object.values(o).every(f);
-const textos = (a) => Array.isArray(a) && a.every((x) => typeof x === 'string');
 
 // v(n) -> v(n+1)
 const MIGRACIONES = {
@@ -19,41 +15,10 @@ const MIGRACIONES = {
   1: (p) => ({ ...p, v: 2 }),
 };
 
-const entero = (x) => Number.isInteger(x) && x >= 0 && x <= 1e9;
-function validoSistemas(p) {
-  const r = p.ruleta, b = p.botin;
-  return Number.isInteger(p.semilla) && p.semilla >= 0 && p.semilla < 2 ** 32 && entero(p.tiradas) && esObj(b) && Array.isArray(b.garantia) && b.garantia.length === 5 && b.garantia.every(entero) && entero(b.sinNueva) && (b.objetivo === null || typeof b.objetivo === 'string') && typeof b.porDefecto === 'string'
-    && mapa(p.piezas, (q) => entero(q.nivel) && q.nivel >= 1 && q.nivel <= 4 && entero(q.copias) && q.copias >= 1) && mapa(p.cofres, entero)
-    && esObj(r) && ['giros', 'sinEspecial', 'compradas', 'viajes'].every((k) => entero(r[k])) && textos(r.ganados) && (r.mutacion === null || typeof r.mutacion === 'string') && (r.mineral === 0 || entero(r.mineral))
-    && mapa(p.mascotas, (m) => esObj(m) && entero(m.caricias)) && (p.mascota === null || typeof p.mascota === 'string')
-    && esObj(p.aspectos) && textos(p.aspectos.tenidos) && mapa(p.aspectos.puestos, (v) => typeof v === 'string')
-    && esObj(p.bazar) && entero(p.bazar.ronda) && textos(p.bazar.comprado) && textos(p.museo) && mapa(p.totales, num);
-}
-
-function valido(p) {
-  return validoSistemas(p) && ['viajes', 'ganado', 'gemas', 'fichas', 'chatarra', 'planeta'].every((k) => num(p[k])) && mapa(p.minerales, num)
-    && mapa(p.piezas, (q) => esObj(q) && num(q.nivel) && num(q.copias)) && mapa(p.puesto, (v) => typeof v === 'string') && mapa(p.cofres, num) && mapa(p.constelacion, num) && esObj(p.mascotas) && mapa(p.arbol, num) && mapa(p.atajos, (v) => typeof v === 'boolean')
-    && mapa(p.personajes, (r) => esObj(r) && num(r.nivel) && textos(r.talentos))
-    && mapa(p.aliados, (r) => esObj(r) && num(r.nivel) && esObj(r.formas))
-    && mapa(p.presion, (n) => Number.isInteger(n) && n >= 0 && n <= 5) && textos(p.equipo) && textos(p.fijadas) && textos(p.album) && textos(p.logros) && textos(p.sellos)
-    && Array.isArray(p.huevos) && p.huevos.every((h) => esObj(h) && typeof h.id === 'string' && num(h.desde))
-    && mapa(p.misiones, (m) => esObj(m) && Array.isArray(m.estrellas) && mapa(m.total, num))
-    && mapa(p.mundos, (m) => esObj(m) && num(m.record))
-    && typeof p.personaje === 'string' && esObj(p.personajes[p.personaje]) && typeof p.mundo === 'string' && esObj(p.ajustes)
-    && (p.enCurso === null || (esObj(p.enCurso) && ['gemas', 'mineral', 'prof', 'dur'].every((k) => num(p.enCurso[k])) && esObj(p.enCurso.cuenta) && ['estrellas', 'huevos', 'hallazgos'].every((k) => Array.isArray(p.enCurso[k]))));
-}
-
 export const serializa = (p) => JSON.stringify(p);
-export function deserializa(texto) {
-  try {
-    let p = JSON.parse(texto);
-    if (!esObj(p) || !Number.isInteger(p.v) || p.v < 1 || p.v > VERSION) return null;
-    while (p.v < VERSION) p = MIGRACIONES[p.v](p);
-    const base = nuevoPerfil();
-    p = { ...base, ...p };                     // los campos que falten se completan
-    for (const k of ['botin', 'ruleta', 'aspectos', 'bazar']) if (esObj(p[k])) p[k] = { ...base[k], ...p[k] };
-    return valido(p) ? p : null;
-  } catch { return null; }
+/** Texto -> perfil, o null si no es JSON o no es una partida. Lo arreglado queda apuntado en `avisos`. */
+export function deserializa(texto, avisos = []) {
+  try { return repara(JSON.parse(texto), MIGRACIONES, avisos); } catch { return null; }
 }
 export const progresoDe = (p) => p.viajes * 1e9 + p.ganado;
 
@@ -79,7 +44,7 @@ export function parejaNube(claude, espera = 15000) {
   };
 }
 
-export function creaGuardado({ almacen, nube = null, ahora = Date.now, avisa = () => {}, conflicto = null, pasiva = () => {}, pestana = Math.random().toString(36).slice(2) }) {
+export function creaGuardado({ almacen, nube = null, ahora = Date.now, avisa = () => {}, conflicto = null, pasiva = () => {}, anota = (t) => console.warn(t), pestana = Math.random().toString(36).slice(2) }) {
   const lee = (k) => { try { return almacen.getItem(k); } catch { return null; } };
   const pone = (k, v) => { try { almacen.setItem(k, v); return true; } catch { return false; } };
   const dev = lee(DEV) || (pone(DEV, pestana), pestana);
@@ -88,7 +53,18 @@ export function creaGuardado({ almacen, nube = null, ahora = Date.now, avisa = (
   const n = { lista: false, ocupada: false, ultima: -1e15, text: null, estado: 'local' };
 
   const registro = (p) => ({ text: serializa(p), savedAt: ahora(), progress: progresoDe(p) });
-  const abre = (crudo) => { try { const r = JSON.parse(crudo); const p = deserializa(r.text); return p ? { r, p } : null; } catch { return null; } };
+  const abre = (crudo) => { try { const r = JSON.parse(crudo), avisos = []; const p = deserializa(r.text, avisos); return p ? { r, p, avisos } : null; } catch { return null; } };
+  // Si hubo que arreglar algo, el original se conserva tal cual y queda anotado qué se tocó.
+  const reparado = (crudo, avisos) => { if (avisos.length) { pone(REPARADA, crudo); anota('Partida reparada: ' + avisos.join(', ')); } };
+  // Antes de sustituir una partida por otra distinta o menos avanzada (pegar un código, elegir la nube) se guarda la anterior.
+  function respalda(p) {
+    const crudo = lee(CLAVE), x = crudo === null ? null : abre(crudo);
+    if (!x) return;
+    if (progresoDe(p) >= progresoDe(x.p) && (!x.p.semilla || p.semilla === x.p.semilla)) return;
+    const k = [APARTADA, APARTADA + '.2', APARTADA + '.3'];
+    for (let i = 2; i > 0; i--) { const v = lee(k[i - 1]); if (v !== null) pone(k[i], v); }
+    pone(k[0], crudo);
+  }
   function aparta(crudo) {
     for (let i = 0; i < 20; i++) { const k = i ? `${MALA}.${i + 1}` : MALA, v = lee(k); if (v === crudo) return true; if (v === null) return pone(k, crudo); }
     return false;
@@ -118,7 +94,7 @@ export function creaGuardado({ almacen, nube = null, ahora = Date.now, avisa = (
       const crudo = lee(k);
       if (crudo === null) continue;
       const x = abre(crudo);
-      if (x) { perfil = x.p; break; }
+      if (x) { perfil = x.p; reparado(crudo, x.avisos); break; }
       if (!aparta(crudo)) noPisar = true;
       avisa('Había una partida que no se puede leer. Se ha guardado aparte.');
     }
@@ -134,6 +110,7 @@ export function creaGuardado({ almacen, nube = null, ahora = Date.now, avisa = (
       if (viejo) { if (abre(viejo)) pone(COPIA, viejo); else if (!aparta(viejo)) noPisar = true; }
       ultimaCopia = ahora();
     }
+    respalda(p);
     const ok = !noPisar && pone(CLAVE, JSON.stringify(registro(p)));
     if (!ok && !fallo) avisa('No se puede guardar en este dispositivo.');
     fallo = !ok;
@@ -157,8 +134,9 @@ export function creaGuardado({ almacen, nube = null, ahora = Date.now, avisa = (
     if (r === false) { nubeFalla(); return null; }
     let nuevo = null;
     if (r) {
-      const suyo = deserializa(r.text);
+      const avisos = [], suyo = deserializa(r.text, avisos);
       if (!suyo) { n.estado = 'ilegible'; return null; }          // no se toca
+      reparado(r.text, avisos);
       if (r.text === serializa(local)) n.text = r.text;
       else if (local.viajes === 0) { n.text = r.text; nuevo = suyo; }
       else if (r.dev === dev && progresoDe(local) >= progresoDe(suyo)) n.text = r.text;
@@ -177,7 +155,8 @@ export function creaGuardado({ almacen, nube = null, ahora = Date.now, avisa = (
       if (r === undefined) return null;
       if (r === false) { nubeFalla(); return null; }
       if (r && r.text !== n.text) {
-        const suyo = deserializa(r.text);
+        const avisos = [], suyo = deserializa(r.text, avisos);
+        reparado(r.text, avisos);
         if (!suyo) { n.lista = false; n.estado = 'ilegible'; return null; }
         if (r.dev !== dev || progresoDe(suyo) > progresoDe(p)) return await pregunta(p, r, suyo);
       }

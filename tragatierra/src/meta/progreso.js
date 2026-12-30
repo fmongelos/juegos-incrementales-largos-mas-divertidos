@@ -18,7 +18,7 @@ export const nuevoPerfil = () => ({
   personajes: { mordi: { nivel: 1, talentos: [] } }, personaje: 'mordi',
   aliados: {}, equipo: [], huevos: [{ id: 'miga', desde: 16, viaje: 3 }],   // primer aliado asegurado en el tercer viaje
   misiones: {}, fijadas: [], mundos: {}, mundo: 'huerto', atajos: {}, atajoActivo: true, album: [], logros: [], sellos: [],
-  ajustes: { mudo: false, relativo: false }, presion: {}, enCurso: null,
+  ajustes: { mudo: false, relativo: false }, presion: {}, enCurso: null, cola: [],   // cola: sistemas listos que aún no se han presentado
 });
 
 const por = (lista, id) => lista.find((x) => x.id === id);
@@ -144,6 +144,7 @@ export function aplicaViaje(p, datos, r) {
   if (!r) return null;
   const mundo = mundoDe(datos, r.mundo) || datos.MUNDOS[0], rm = registroMundo(p, mundo.id);
   const informe = { gemas: r.gemas, mineral: r.mineral, prof: r.prof, record: r.prof > rm.record, antes: rm.record, gano: r.gano, estrellas: [], nuevos: [] };
+  const antes = cumplidos(p);
   const primerGuardian = r.guardianCaido && !rm.guardian, yaDespierto = rm.corazon, secretosAntes = p.album.length;
   p.viajes++; rm.viajes++; p.gemas += r.gemas; p.ganado += r.gemas;
   p.minerales[mundo.mineral.id] = (p.minerales[mundo.mineral.id] || 0) + r.mineral;
@@ -176,6 +177,7 @@ export function aplicaViaje(p, datos, r) {
     const min = Math.min(...catalogo(p, datos).filter((a) => a.estado !== 'max' && !a.condicion && Object.keys(a.coste).length === 1).map((a) => a.coste.gemas));
     if (p.gemas < min) { informe.regalo = min - p.gemas; p.ganado += informe.regalo; p.gemas = min; }
   }
+  presenta(p, antes, informe);
   return informe;
 }
 
@@ -202,7 +204,23 @@ function despuesDelViaje(p, datos, r, rm, informe, { primerGuardian, yaDespierto
 }
 
 // Puestos de la Plaza, en orden de apertura. Todos se ven desde el principio.
+// Cada viaje presenta como mucho un sistema nuevo: el resto espera en p.cola, en este orden.
+const ORDEN_SISTEMAS = ['armeria', 'nidal', 'ruleta', 'mascotas', 'bazar', 'sastreria'];
+export const colaSistemas = (p) => p.cola.slice();
 export function puestos(p) {
+  return listos(p).map((s) => {
+    const i = p.cola.indexOf(s.id);
+    return i < 0 ? s : { ...s, abierto: false, falta: i ? `Se abre dentro de ${i + 1} viajes` : 'Se abre tras tu próximo viaje', avance: 0.99, aviso: '' };
+  });
+}
+// Lo que ya cumple su condición, se haya presentado o no.
+const cumplidos = (p) => listos(p).filter((s) => s.abierto).map((s) => s.id);
+function presenta(p, antes, informe) {
+  const nuevos = cumplidos(p).filter((id) => !antes.includes(id) && !p.cola.includes(id));
+  p.cola = [...p.cola, ...nuevos].sort((a, b) => ORDEN_SISTEMAS.indexOf(a) - ORDEN_SISTEMAS.indexOf(b));
+  if (p.cola.length) informe.sistema = p.cola.shift();
+}
+function listos(p) {
   const hay = (o) => Object.values(o).reduce((s, n) => s + n, 0), corazon = (id) => !!p.mundos[id]?.corazon;
   const cofres = hay(p.cofres), piezas = Object.keys(p.piezas).length;
   const l = (id, abierto, falta, avance, aviso = '') => ({ id, abierto, falta: abierto ? '' : falta, avance: abierto ? 1 : Math.max(0, Math.min(0.99, avance)), aviso: abierto ? aviso : '' });

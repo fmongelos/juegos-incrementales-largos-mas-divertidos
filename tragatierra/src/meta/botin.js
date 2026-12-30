@@ -1,6 +1,7 @@
 // Cofres, piezas, conjuntos, chatarra. Contrato de docs/tragatierra/10-reparto-entrega-1.md. `uid` de una pieza = su id.
 import DATOS from '../datos/index.js';
 import { CONJUNTOS, PIEZAS, NOMBRE_BONO, halladasDe, bonosSistemas } from '../datos/sistemas.js';
+import { statsBase } from '../motor/viaje.js';
 import * as C from '../datos/cofres.js';
 import { ganaPieza, mundoAbierto } from './progreso.js';
 import { si, no, accion, azarDe } from './comun.js';
@@ -150,10 +151,27 @@ export const abrirTodos = accion((p) => {
   return cofres.length ? si({ cofres, piezas: cofres.flatMap((c) => c.piezas), chatarra: cofres.reduce((s, c) => s + c.chatarra, 0), quedan: cofresPendientes(p).total }) : no('No quedan cofres por abrir');
 });
 
+// Lo que hace cada pieza en cifras, sacado de sus propios cambios: [etiqueta, tipo, ¿más es mejor?]
+const CIFRAS = { energia: ['Energía', '%'], vel: ['Velocidad', '%'], rad: ['Boca', '%'], fuerza: ['Mordisco', '%'], dura: ['Tierra dura', '%'], roca: ['Roca', '%'],
+  combo: ['Racha', '%'], giro: ['Giro', '%'], luz: ['Energía de las luces', '%'], carga: ['Carga de habilidad', '%'], aliadoFuerza: ['Fuerza de aliados', '%'], aliadoAlcance: ['Alcance de aliados', '%'],
+  golpe: ['Daño de golpes', '%', false], golpeRoca: ['Daño de rocas', '%', false], mutaMeta: ['Barra de mutación', '%', false], iman: ['Imán', ' m'], opciones: ['Opciones de mutación', ''] };
+export function cifras(q, nivel = 1) {
+  const da = [], quita = [];
+  if (!q.mods) return { da, quita };
+  const antes = statsBase(), st = { ...antes };
+  q.mods(st, nivel);
+  for (const [k, [nombre, u, masEsMejor = true]] of Object.entries(CIFRAS)) {
+    const d = u === '%' ? 100 * (st[k] / antes[k] - 1) : st[k] - antes[k];
+    if (Math.abs(d) < 0.05) continue;
+    (d > 0 === masEsMejor ? da : quita).push(`${nombre} ${d > 0 ? '+' : '−'}${String(Math.round(Math.abs(d) * 10) / 10).replace('.', ',')}${u === '%' ? ' %' : u}`);
+  }
+  return { da, quita };
+}
+const conCifras = (t, l) => (l.length ? `${t} (${l.join(', ')})` : t);
 export function piezas(p) {
   return PIEZAS.map((q) => {
-    const c = p.piezas[q.id];
-    return { id: q.id, uid: q.id, conjunto: q.conjunto, hueco: q.hueco, rareza: q.rareza, nombre: q.nombre, desc: q.desc, contra: q.contra,
+    const c = p.piezas[q.id], n = cifras(q, c?.nivel || 1);
+    return { id: q.id, uid: q.id, conjunto: q.conjunto, hueco: q.hueco, rareza: q.rareza, nombre: q.nombre, desc: conCifras(q.desc, n.da), contra: conCifras(q.contra, n.quita),
       hallada: !!c, copias: c?.copias || 0, repetidas: c ? c.copias - 1 : 0, nivel: c?.nivel || 0, marcada: !!c?.marcada, puesta: p.puesto[q.hueco] === q.id,
       valeChatarra: valorRepetida(p, q), copiasParaSubir: c ? copiasPara(p, q.id) : 0, puedeFundir: !!c && fundible(p, q.id), donde: donde(conjunto(q.conjunto)), disponible: mundoVisto(p, q.mundo) };
   });

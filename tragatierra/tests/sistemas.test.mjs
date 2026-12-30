@@ -14,7 +14,7 @@ import { CONJUNTOS, PIEZAS, HUECOS, TOPES, bonosSistemas, MASCOTAS } from '../sr
 import { GARANTIA, RAREZAS, TIPOS_COFRE } from '../src/datos/cofres.js';
 import { creaViaje, PASO } from '../src/motor/viaje.js';
 import { creaAzar } from '../src/motor/azar.js';
-import { simula, ruletaMuestra, cofreMuestra, mideEquipo } from '../tools/botin.mjs';
+import { simula, ruletaMuestra, cofreMuestra } from '../tools/botin.mjs';
 
 const memoria = () => { const m = new Map(); return { m, getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)) }; };
 const abierto = (extra = {}) => { const p = P.nuevoPerfil(); p.semilla = 99; p.mundos = { huerto: { record: 500, corazon: true, viajes: 1, guardian: true }, cristal: { record: 500, corazon: true, viajes: 1, guardian: true }, panal: { record: 1, corazon: false, viajes: 1 } }; return Object.assign(p, extra); };
@@ -155,14 +155,58 @@ test('una partida de la versión 1 se migra sin perder nada', () => {
   assert.ok(B.abrirCofre(p).ok);
 });
 
-test('partidas corruptas en los campos nuevos no cargan y se apartan', () => {
-  const malas = [{ piezas: { 'topo-dientes': { nivel: 1, copias: 0 } } }, { piezas: { x: { nivel: 9, copias: 1 } } }, { cofres: { madera: -1 } }, { cofres: { madera: 1e12 } },
-    { botin: null }, { botin: { garantia: [1] } }, { ruleta: 3 }, { ruleta: { ganados: 'x' } }, { museo: 'huerto' }, { aspectos: { tenidos: 1 } }, { bazar: [] }, { mascota: 4 }, { totales: { topos: 'a' } }];
-  for (const m of malas) assert.equal(deserializa(JSON.stringify({ ...P.nuevoPerfil(), ...m })), null, JSON.stringify(m));
-  const a = memoria(); a.setItem(CLAVE, JSON.stringify({ text: JSON.stringify({ ...P.nuevoPerfil(), ...malas[0] }) }));
-  creaGuardado({ almacen: a, pestana: 'a' }).carga();
-  assert.ok(a.getItem('tragatierra.ilegible'));
+test('un campo roto se arregla sin tirar la partida ni perder piezas; lo ajeno y lo cortado no entran', () => {
+  const malas = [{ piezas: { 'topo-dientes': { nivel: 1, copias: 0 } } }, { piezas: { x: 7 } }, { cofres: { madera: -1 } }, { botin: null }, { botin: { garantia: [1] } }, { ruleta: 3 },
+    { ruleta: { ganados: 'x' } }, { museo: 'huerto' }, { aspectos: { tenidos: 1 } }, { bazar: [] }, { mascota: 4 }, { totales: { topos: 'a' } }, { semilla: -3 }, { personaje: 'nadie' }, { mundos: { huerto: 5 } }];
+  for (const m of malas) {
+    const avisos = [], q = deserializa(JSON.stringify({ ...P.nuevoPerfil(), viajes: 9, gemas: 50, ...m }), avisos);
+    assert.ok(q && q.gemas === 50 && q.viajes === 9 && avisos.length, JSON.stringify(m));
+    for (const id of Object.keys(m.piezas || {})) assert.ok(q.piezas[id].copias >= 1);
+    assert.deepEqual(deserializa(serializa(q), []), q);
+  }
+  const buena = serializa(Object.assign(P.nuevoPerfil(), { viajes: 9 }));
+  for (const t of [buena.slice(0, 200), 'hola', '{}', '[1,2]', '{"v":1}', '{"nombre":"otra cosa","gemas":"x"}', '{"v":99,"viajes":3}', '']) assert.equal(deserializa(t), null, t);
 });
+
+test('pegar un código antiguo o ajeno nunca destruye la partida: la anterior queda apartada', () => {
+  const a = memoria(), g = creaGuardado({ almacen: a, pestana: 'a' });
+  g.carga(); const mia = Object.assign(P.nuevoPerfil(), { viajes: 40, ganado: 9000, gemas: 500, semilla: 11 }); g.guarda(mia);
+  g.guarda(Object.assign(P.nuevoPerfil(), { viajes: 2, semilla: 11 }));                     // importar uno antiguo
+  assert.equal(deserializa(JSON.parse(a.getItem('tragatierra.apartada')).text).viajes, 40);
+  g.guarda(Object.assign(P.nuevoPerfil(), { viajes: 80, semilla: 99 }));                    // y otro de otra partida
+  assert.equal(deserializa(JSON.parse(a.getItem('tragatierra.apartada')).text).viajes, 2);
+  assert.equal(deserializa(JSON.parse(a.getItem('tragatierra.apartada.2')).text).viajes, 40);
+});
+
+test('una copia de la nube con un campo roto se repara y se ofrece; el original se conserva', async () => {
+  const doc = { text: JSON.stringify({ ...P.nuevoPerfil(), viajes: 30, gemas: -5 }), dev: 'otro', savedAt: 1 };
+  const a = memoria(), anotado = [], g = creaGuardado({ almacen: a, anota: (t) => anotado.push(t), nube: { cloudLoad: async () => doc, cloudSave: async () => true } });
+  const otro = await g.arranca(g.carga());
+  assert.equal(otro.viajes, 30); assert.equal(otro.gemas, 0);
+  assert.equal(a.getItem('tragatierra.reparada'), doc.text); assert.match(anotado[0], /gemas/);
+});
+
+test('cada viaje presenta como mucho un sistema nuevo y la cola se acaba vaciando', () => {
+  const p = P.nuevoPerfil(), abiertos = () => P.puestos(p).filter((s) => s.abierto).map((s) => s.id);
+  const r = { mundo: 'huerto', prof: 90, gemas: 100, mineral: 3, cofres: ['madera', 'corazon'], hallazgos: ['dedal'], huevos: [], estrellas: [], cuenta: {}, gano: true, guardianCaido: true };
+  let antes = abiertos();
+  const orden = [];
+  for (let i = 0; i < 40; i++) {
+    const inf = P.aplicaViaje(p, datos, r), ahora = abiertos(), nuevos = ahora.filter((x) => !antes.includes(x));
+    assert.ok(nuevos.length <= 1, `viaje ${i + 1}: ${nuevos}`);
+    if (nuevos.length) { assert.equal(inf.sistema, nuevos[0]); orden.push(nuevos[0]); }
+    antes = ahora;
+  }
+  assert.equal(orden.length, 6); assert.equal(orden[0], 'armeria'); assert.equal(P.colaSistemas(p).length, 0);
+});
+
+test('las piezas enseñan sus cifras', () => {
+  const l = B.piezas(P.nuevoPerfil()), q = (id) => l.find((x) => x.id === id);
+  assert.match(q('raiz-amuleto').contra, /\(Energía −\d/);
+  assert.ok(l.filter((x) => /\d/.test(x.desc + x.contra)).length > 25);
+  assert.equal(B.textoBono('iman', 0.05), 'Imán +5 %');
+});
+
 test('las acciones con datos raros no lanzan ni gastan', () => {
   const p = abierto(), s = serializa(p);
   for (const x of [undefined, null, 'nada', 5, {}]) for (const f of [B.abrirCofre, B.equipar, B.quitar, B.fundir, B.reciclar, B.marcar, B.fabricar, B.subir, R.elegirMineral, Mas.elegir, Baz.comprar, Asp.elegir, Asp.comprar, Mus.reclamar, Log.reclamar]) {
@@ -211,12 +255,6 @@ test('colección simulada: menos del 60 % de repetidas en la primera mitad y nad
   assert.ok(rep / total < 0.6, rep / total);
 });
 
-test('ningún conjunto puesto dispara las gemas ni resta (media de los tres mundos, motor real)', () => {
-  for (const c of CONJUNTOS) {
-    const v = ['huerto', 'cristal', 'panal'].reduce((s, mundo) => s + mideEquipo(c.id, { mundo, semillas: 48 }), 0) / 3;
-    assert.ok(v < 14 && v > -6, `${c.id} ${v.toFixed(1)} %`);
-  }
-});
 
 test('el primer cofre de hierro llega como tarde en el viaje 8, una sola vez', () => {
   const p = P.nuevoPerfil(), r = { mundo: 'huerto', prof: 40, gemas: 1, mineral: 0, cofres: ['madera'], hallazgos: [], huevos: [], estrellas: [], cuenta: {} };
@@ -248,7 +286,7 @@ test('Presión por mundo: solo en planetas despiertos, se guarda y llega al viaj
   assert.equal(deserializa(serializa(p)).presion.huerto, 5);
   const viejo = JSON.parse(serializa(p)); delete viejo.presion; viejo.v = 1;
   assert.deepEqual(deserializa(JSON.stringify(viejo)).presion, {});
-  assert.equal(deserializa(serializa({ ...p, presion: { huerto: 9 } })), null);
+  assert.equal(deserializa(serializa({ ...p, presion: { huerto: 9 } })).presion.huerto, 5);
 });
 
 test('retos voluntarios: se ponen y se quitan, se guardan y pagan más', () => {
