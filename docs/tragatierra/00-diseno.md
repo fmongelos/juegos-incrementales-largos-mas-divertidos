@@ -116,3 +116,12 @@ Presión 10, viaje **Sin Fondo** (infinito, con récord) y **Planeta Mezclado** 
 8. **Se distingue todo de un vistazo:** gema brilla, piedra es mate y angulosa, gas es una burbuja que late, peligro lleva siempre la misma señal. También en escala de grises.
 9. **Promesa del juego: «tu túnel es tu arma».** La forma del túnel sirve: encerrar topos, dirigir agua, derrumbar rocas sobre guardianes.
 10. **Nada se pierde:** un viaje fallido paga y enseña. Al volver tras días, el diario dice qué hacías y qué toca.
+
+## Decisiones v1.4 tras las mecánicas comerciales (`06-mecanicas-comerciales.md`)
+Donde ese documento y este difieran, manda este.
+1. **Siguen siendo solo tres monedas** (gemas, mineral de cada mundo, fichas). Se descartan comida, esquirlas, hilo y golosinas: aliados, forja y sastrería se pagan con gemas y mineral. Huevos, estrellas y hallazgos no son monedas: no se gastan en tiendas.
+2. **Ruleta del Topo:** gemas 40 %, mineral a elegir 35 %, mutación inicial para el próximo viaje 17 %, especial sin repetir 8 %. Al 10.º giro sin especial, sale seguro. Con la garantía, las frecuencias reales son 37,3 / 32,7 / 15,9 / 14,1 % (un especial cada 7,07 giros de media). Se muestran las dos cifras y el contador. Agotados los especiales, su parte pasa a gemas.
+3. **Aspecto de feria de madriguera, no de casino:** sin fichas de póquer, tragaperras ni luces de casino. Resultado guardado antes de girar; la animación se puede saltar.
+4. **Armería:** las 40 piezas propuestas son la base. La primera entrega trae 16, probadas en combinación con bots. Todas con contrapartida; ninguna sube ingresos ni añade explosiones.
+5. **Mascotas:** la lista de 12 es la base; 4 en la primera entrega. No excavan ni dan ingresos.
+6. **Revelaciones de 1,5 s como mucho** y siempre saltables.
