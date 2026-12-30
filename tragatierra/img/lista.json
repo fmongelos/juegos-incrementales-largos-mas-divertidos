@@ -16,14 +16,14 @@
  "icono": "icono.png",
  "icono_192": "icono_192.png",
  "madriguera": "madriguera.webp",
+ "pj_bolo": "pj_bolo.webp",
+ "pj_brasa": "pj_brasa.webp",
+ "pj_hilda": "pj_hilda.webp",
+ "pj_mordi": "pj_mordi.webp",
+ "pj_nox": "pj_nox.webp",
+ "pj_perla": "pj_perla.webp",
+ "pj_tictac": "pj_tictac.webp",
+ "pj_zumbo": "pj_zumbo.webp",
  "plaza": "plaza.webp",
- "portada": "portada.webp",
- "silueta_bolo": "silueta_bolo.webp",
- "silueta_brasa": "silueta_brasa.webp",
- "silueta_hilda": "silueta_hilda.webp",
- "silueta_mordi": "silueta_mordi.webp",
- "silueta_nox": "silueta_nox.webp",
- "silueta_perla": "silueta_perla.webp",
- "silueta_tictac": "silueta_tictac.webp",
- "silueta_zumbo": "silueta_zumbo.webp"
+ "portada": "portada.webp"
 }

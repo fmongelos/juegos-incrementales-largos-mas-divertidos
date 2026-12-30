@@ -40,11 +40,11 @@ export function monta(raiz, app, extra) {
           pic(56, 56, (g) => (tengo ? retrato(g, 28, 30, 52, 1, { id }) : silueta(g, 28, 30, 52, 1, { id }))),
           el('span', {}, ARTE_P[id].nombre),
           p.personaje === id ? el('span', { class: 'sello' }, ic('est_hecho', 22, 'Elegido')) : tengo ? null : el('span', { class: 'sello' }, ic('est_candado', 20, 'Cerrado')),
-        ], () => { mirando = id; rehaz(); }, 'casilla' + (sel === id ? ' marcada' : ''));
+        ], () => { mirando = id; rehaz(); }, 'casilla' + (sel === id ? ' marcada' : '') + (tengo ? '' : ' cerrada'));
       })),
       el('div', { class: 'ficha-pj' },
         pic(170, 160, (g, w, h, t) => (mio ? retratoEquipado(g, 85, 78, 130, t, { id: sel, equipo: equipoPuesto(app), estado: (t % 5) > 4 ? 'feliz' : 'reposo' }) : silueta(g, 85, 80, 140, t, { id: sel })), { vivo: !!mio }),
-        el('h2', {}, ARTE_P[sel].nombre + (mio ? ` · nv ${mio.nivel}` : ''))),
+        el('h2', {}, ARTE_P[sel].nombre + (mio ? ` · nivel ${mio.nivel}` : ''))),
     ];
     if (def) cuerpo.push(
       el('div', { class: 'tarjeta arena' }, ic('est_vida', 34), el('div', { class: 'datos' }, el('strong', {}, def.pasivo), def.desventaja ? el('small', {}, 'Ojo: ' + def.desventaja.texto.toLowerCase()) : null)),
@@ -87,7 +87,7 @@ export function monta(raiz, app, extra) {
     cuerpo.push(el('div', { class: 'tarjeta columna-t ' + (lleva ? 'madera' : '') },
       el('div', { class: 'fila-t' },
         pic(72, 72, (g, w, h, t) => aliado(g, 36, 38, 58, t, { id: def.id, ang: Math.PI / 2, nivel: r.nivel, formas: r.formas, estado: (t % 4) > 3 ? 'feliz' : 'reposo' }), { vivo: true }),
-        el('div', { class: 'datos' }, el('strong', {}, `${def.nombre} · nv ${r.nivel}`), barra(r.nivel / 10, r.nivel < 5 ? 'forma al 5' : r.nivel < 10 ? 'forma al 10' : 'máximo'))),
+        el('div', { class: 'datos' }, el('strong', {}, `${def.nombre} · nivel ${r.nivel}`), barra(r.nivel / 10, r.nivel < 5 ? 'forma al 5' : r.nivel < 10 ? 'forma al 10' : 'máximo'))),
       el('div', { class: 'fila-t' },
         boton(lleva ? 'Deja' : 'Lleva', () => { app.cambia((q) => P.equipar(q, datos, def.id)); app.suena('clic'); rehaz(); }, lleva ? '' : 'verde'),
         pend ? boton([ic('est_nuevo', 24), 'Elige forma'], () => formas(def, pend), 'verde crece') : nivel('aliado', def.id))));

@@ -6,15 +6,25 @@ import { icono, MINERAL_DE } from '../arte/iconos.js';
 export function el(tag, props = {}, ...hijos) {
   const n = document.createElement(tag);
   for (const k in props) { const v = props[k]; if (v === undefined || v === null || v === false) continue; if (k === 'class') n.className = v; else if (k.startsWith('on')) n[k] = v; else if (k === 'style') n.style.cssText = v; else n.setAttribute(k, v === true ? '' : v); }
-  n.append(...hijos.flat().filter((h) => h !== null && h !== undefined && h !== false));
+  n.append(...hijos.flat(Infinity).filter((h) => h !== null && h !== undefined && h !== false));
   return n;
 }
 export const boton = (contenido, onclick, clase = '') => el('button', { type: 'button', class: clase, onclick }, contenido);
 
 // ---------- dibujos ----------
+// ---------- toques ----------
+// Tras cambiar de pantalla o abrir/cerrar una hoja, el segundo toque de un doble toque no cuenta.
+let libre = 0, tocado = 0;
+export function bloquea(ms = 350) { libre = performance.now() + ms; }
+if (typeof addEventListener === 'function') {
+  addEventListener('click', (e) => { if (performance.now() < libre) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);
+  for (const t of ['pointerdown', 'keydown']) addEventListener(t, () => { tocado = performance.now(); }, true);
+}
+
 const vivos = new Set();
 let reloj = 0, antes = 0, quieto = false;
 export const reduce = (si) => { quieto = si; };
+export const estaQuieto = () => quieto;
 function pinta(c, t) {
   const g = c.getContext('2d');
   g.setTransform(c.k, 0, 0, c.k, 0, 0); g.clearRect(0, 0, c.lw, c.lh);
@@ -22,7 +32,7 @@ function pinta(c, t) {
 }
 function anima(ms) {
   reloj = requestAnimationFrame(anima);
-  if (ms - antes < 40) return; antes = ms;
+  if (ms - antes < (performance.now() - tocado > 4000 ? 82 : 40)) return; antes = ms;   // sin tocar, a 12 fps: menos batería
   for (const c of vivos) {
     if (!c.isConnected) { if (c.visto) vivos.delete(c); continue; }
     c.visto = true;
@@ -78,6 +88,8 @@ export const candado = (falta, avance) => el('div', { class: 'candado' }, ic('es
  * Sin `principal`, el botón grande es VIAJAR. Con él, VIAJAR queda al lado: siempre a un toque.
  */
 export function marco(raiz, app, o) {
+  if (raiz.dataset.pantalla !== o.titulo || raiz.querySelector('.velo')) bloquea();
+  const foco = raiz.contains(document.activeElement) ? document.activeElement.textContent : null;
   const antes = raiz.querySelector('.cuerpo'), y = antes && raiz.dataset.pantalla === o.titulo ? antes.scrollTop : 0;
   raiz.dataset.pantalla = o.titulo;
   const viaja = () => app.viajar();
@@ -94,18 +106,24 @@ export function marco(raiz, app, o) {
     o.escena ? el('div', { class: 'escena' }, o.escena) : null,
     cuerpo, pie));
   cuerpo.scrollTop = y;
+  if (foco) [...raiz.querySelectorAll('button')].find((b) => b.textContent === foco)?.focus();
   return cuerpo;
 }
 
 /** Hoja que sube desde abajo (detalle de algo). Devuelve cierra(). */
 export function hoja(raiz, contenido, acciones = []) {
   raiz.querySelector('.velo')?.remove();
-  const cierra = () => velo.remove();
+  const vuelve = document.activeElement;
+  const cierra = () => { velo.remove(); bloquea(); removeEventListener('keydown', tecla); if (vuelve?.isConnected) vuelve.focus(); };
+  const tecla = (e) => { if (!velo.isConnected) removeEventListener('keydown', tecla); else if (e.key === 'Escape') cierra(); };
+  addEventListener('keydown', tecla);
+  bloquea();
   const velo = el('div', { class: 'velo', onclick: (e) => { if (e.target === velo) cierra(); } },
     el('div', { class: 'hoja', role: 'dialog' },
       el('div', { class: 'hojacuerpo' }, contenido),
       el('div', { class: 'acciones' }, boton(ic('est_cerrar', 30, 'Cerrar'), cierra, 'cuadrado'), acciones)));
   raiz.append(velo);
+  if (vuelve && vuelve !== document.body) velo.querySelector('button')?.focus();
   return cierra;
 }
 

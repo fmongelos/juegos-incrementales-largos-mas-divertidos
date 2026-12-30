@@ -232,7 +232,7 @@ export function personajeEquipado(g, x, y, tam, t, o) {
     dibujaPieza(g, x + lx, y + ly, r * 1.15, co, 'coraza');
   }
   g.save(); g.translate(x, y); g.rotate(A.inclina);
-  if (di && o.estado !== 'dolor') { // fundas de diente sobre los dos colmillos de arriba
+  if (di && o.estado !== 'dolor' && !A.pintado) { // sobre la pintura no se añaden colmillos // fundas de diente sobre los dos colmillos de arriba
     const c = CONJUNTOS[di], m = MATERIALES_EQ[c.material], W = A.boca.w;
     for (const s of [-1, 1]) { const cx = A.boca.x * 1.15 + s * W * 0.55, cy = A.boca.y + W * 0.04, an = W * 0.22, L = W * 0.5;
       pieza(g, pPoli([cx - an, cy, cx + an, cy, cx, cy + L]), { color: c.material === 'hueso' ? c.color : m[1], contorno: mezcla(m[0], TINTA, 0.7), grosor: Math.max(1, r * 0.07), d: r * 0.1 }); disco(g, cx, cy + L * 0.25, Math.max(1, r * 0.07), c.color); }

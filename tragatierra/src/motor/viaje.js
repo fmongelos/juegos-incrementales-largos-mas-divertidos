@@ -9,7 +9,7 @@ import { aplicaBonos } from './bonos.js';
 
 export const PASO = 1 / 60;
 export const TECHO_VALOR = 8;       // tope de las mejoras permanentes sobre lo que paga una celda
-export const TECHO_ALIADOS = 0.35;  // parte máxima de lo comido que aportan los aliados
+export const TECHO_ALIADOS = 0.2;  // parte máxima de lo comido que aportan los aliados
 const PAGA_SALTADO = 0.25, PAGA_QUIETO = 0.15;
 // El mineral se gana jugando: cada fuente tiene un tope por viaje. El jornal es solo el suelo para que nadie se atasque.
 export const JORNAL = { base: 1.5, hondo: 1.5 };
@@ -76,7 +76,7 @@ export function creaViaje(cfg) {
     gan: 0, mineral: 0, comido: 0, comidoAliado: 0, dur: 0, lento: 0, gano: false, barra: 0, barraMeta: st.mutaMeta, opciones: [], mutaciones: mutas,
     carga: 0, impulsos: [], cola: [{ x: J.x, y: 0.9 }, { x: J.x, y: 0.9 }, { x: J.x, y: 0.9 }], ents: [], aliados: aliados.map((a) => a.yo),
     rastro: [{ x: J.x, y: J.y }], hallazgos: [], huevos: [], cofres: [], estrellas: [], guardian: null, guardianCaido: !!cfg.guardianCaido, sinDedo: 0, sinMover: 0, tActivo: 0, ultimaBoca: null,
-    cuenta: { prof: 0, golpes: 0, gemas: 0, topos: 0, impulsos: 0, cadena: 0, combo: 0, frenesis: 0, ambar: 0, riesgo: 0, seguro: 0, guardian: 0, corazon: 0, rocas: 0, habilidades: 0, mutaciones: 0, evoluciones: 0, huevos: 0, raros: 0, energia: 0, cofres: 0, subidas: 0, resonancia: 0, elites: 0, miel: 0, atrapadas: 0, esquivadas: 0, esquirlas: 0 },
+    cuenta: { prof: 0, golpes: 0, gemas: 0, topos: 0, impulsos: 0, cadena: 0, combo: 0, frenesis: 0, ambar: 0, riesgo: 0, seguro: 0, guardian: 0, corazon: 0, rocas: 0, habilidades: 0, mutaciones: 0, evoluciones: 0, huevos: 0, raros: 0, energia: 0, cofres: 0, subidas: 0, resonancia: 0, elites: 0, miel: 0, atrapadas: 0, esquivadas: 0, esquirlas: 0, escenas: 0, geodas: 0, colmenas: 0 },
   });
   const impulso = (clave) => ({ clave, t: 0, vel: 1, rad: 0, fuerza: 1, fijo: null });
   V.impulsos = [impulso('mundo'), impulso('habilidad')];
@@ -364,6 +364,42 @@ export function creaViaje(cfg) {
     ponCofre(J.x + (azar() < 0.5 ? -1 : 1) * azar.entre(1.5, 4), Math.floor(J.y + 7), nivel, azar() < 0.35);
   }
 
+  // ---------- escenas: tres por viaje, sin avisar; las del viaje siguiente son otras ----------
+  const escenas = [];
+  if (mundo.escenas) {
+    const L = mundo.escenas.lista, k = (cfg.viajeMundo || 0) * 3;
+    let d = inicio + 24 + azar() * 16;
+    for (let i = 0; i < 3; i++) { escenas.push({ def: L[(k + i) % L.length], d: Math.round(d), fila: 0, visto: false }); d += 80 + azar() * 70; }
+  }
+  V.escenas = escenas;
+  if (escenas.some((s) => s.def.mapa.some((l) => l.includes('C')))) cofreEn = Infinity;     // la cámara ya trae el cofre del viaje
+  function ponEscena(s) {
+    const mapa = s.def.mapa, alto = mapa.length, ley = mundo.escenas.ley;
+    let r = Math.max(s.d, Math.floor(J.y + 18));
+    for (const b of g.bifurcaciones) if (r < b.r + 18 && r + alto > b.r - 3) r = b.r + 18;
+    mundo.estratos.forEach((e, i) => { if (i && r < e.d + 18 && r + alto > e.d - 3) r = e.d + 18; });
+    if (r + alto > g.fondo - (mundo.guardian ? mundo.guardian.filas + 8 : 8)) { s.fila = -1; return; }
+    if (r + alto >= g.genHasta) return;                     // aún sin generar: se intenta en el paso siguiente
+    s.fila = r;
+    const espejo = azar() < 0.5, X = (c) => (espejo ? COLS - 2 - c : c + 1);
+    const comun = { '#': 'muro', d: 'dura', R: 'roca', g: 'gema', G: 'gorda', L: 'luz', '?': 'raro', M: 'mineral', '.': 'vacio', t: 'tierra' };
+    mapa.forEach((linea, y) => {
+      for (let c = 0; c < COLS - 2; c++) {
+        const ch = linea[c] || ' ';
+        if (ch === 'C') ponCofre(X(c), r + y, Math.floor(g.estratoDe(r) * 0.6 + azar()), false);
+        else if (ch !== ' ') ctx.pon(X(c), r + y, ley[ch] || comun[ch]);
+        else ctx.pon(X(c), r + y, 'tierra');
+      }
+    });
+    for (const [c, y] of s.def.bichos || []) g.apariciones.push({ tipo: mundo.escenas.bicho, x: X(c) + 0.5, y: r + y + 0.5 });
+  }
+  function revisaEscenas() {
+    for (const s of escenas) {
+      if (!s.fila && J.y + 24 > s.d) ponEscena(s);
+      if (s.fila > 0 && !s.visto && J.y > s.fila + 1) { s.visto = true; ctx.cuenta('escenas'); bus.emite('escena', s.def.id); }
+    }
+  }
+
   // ---------- paso ----------
   function sigueCola() {
     let px = J.x, py = J.y;
@@ -477,6 +513,7 @@ export function creaViaje(cfg) {
     const u = V.rastro[V.rastro.length - 1];
     if ((J.x - u.x) ** 2 + (J.y - u.y) ** 2 > 0.36) { V.rastro.push({ x: J.x, y: J.y }); if (V.rastro.length > 160) V.rastro.shift(); }
     cofres();
+    revisaEscenas();
     // huevo pendiente: aparece en tu camino, imposible perdérselo
     const hv = !huevoPuesto && cfg.huevos?.[0];
     if (hv && J.y > hv.desde) huevoPuesto = ctx.pon(Math.max(1, Math.min(COLS - 2, Math.round(J.x + Math.cos(J.ang) * 4))), Math.floor(J.y + 5), 'huevo');

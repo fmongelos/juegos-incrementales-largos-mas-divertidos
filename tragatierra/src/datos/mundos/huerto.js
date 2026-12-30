@@ -1,4 +1,5 @@
 // Mundo 1. Regla: las raíces elásticas te impulsan. Peligros: rocas sueltas y topos ladrones. Guardián: Don Nabo.
+import { HUERTO } from '../escenas.js';
 const pila = [], vistas = [];
 
 // La raíz entera se parte y te lanza hacia donde miras.
@@ -97,6 +98,7 @@ export default {
   id: 'huerto', nombre: 'El Huerto', recomienda: 70, elite: 'topo', profundo: 480, bifurca: true, premioCorazon: 2000,
   lema: 'Las raíces elásticas te lanzan', musica: 'huerto', paleta: { cielo: ['#2b1d6e', '#e8679b', '#ffc56b'], colinas: ['#6b3b8f', '#3f8f52'], cesped: ['#6fdc3c', '#4bb52a'] },
   mineral: { id: 'ambar', nombre: 'Ámbar', color: '#ffb02e' },
+  escenas: HUERTO,
   hallazgos: ['regadera', 'llave vieja', 'dedal'],
   atajos: [
     { id: 'huerto-atajo1', nombre: 'Tobogán de raíces', r: 100, record: 150, coste: { gemas: 4000, ambar: 30 } },

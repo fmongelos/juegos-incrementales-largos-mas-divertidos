@@ -12,11 +12,11 @@ export function monta(raiz, app) {
     ? S.lista(p).map((s) => el('div', { class: 'tarjeta columna-t ' + (s.reclamado ? 'madera' : '') },
       el('strong', {}, s.nombre),
       el('div', { class: 'rejilla' }, s.hallazgos.map((h) => el('div', { class: 'casilla' + (h.hallado ? ' marcada' : ' vacia') }, ic(h.hallado ? 'hallazgo' : 'est_candado', 44), el('span', {}, h.hallado ? h.nombre : '???')))),
-      el('small', {}, `Al completarla: ${s.bono} para siempre`),
+      el('small', {}, `Al completarla: ${s.bono.replace(/\biman\b/i, 'imán')} para siempre`),
       s.puede ? boton('RECOGER PREMIO', () => recoge(S.reclamar(p, s.id)), 'verde') : s.reclamado ? el('div', { class: 'fila' }, ic('est_hecho', 26), 'Premio recogido') : barra(s.hallazgos.filter((h) => h.hallado).length / (s.hallazgos.length || 1), `${s.hallazgos.filter((h) => h.hallado).length}/${s.hallazgos.length}`)))
     : L.lista(p).sort((a, b) => b.puede - a.puede || a.reclamado - b.reclamado || b.avance - a.avance).map((l) => el('div', { class: 'tarjeta ' + (l.puede ? 'oro' : l.reclamado ? 'madera' : '') },
       ic(l.reclamado ? 'est_hecho' : 'estrellaPremio', 40),
-      el('div', { class: 'datos' }, el('strong', {}, l.nombre), el('small', {}, l.desc), premio(app, l.premio, p.mundo), l.hecho ? null : barra(l.avance, `${l.va}/${l.meta}`)),
+      el('div', { class: 'datos' }, el('strong', {}, l.nombre), el('small', {}, l.desc.replace(/\biman\b/gi, 'imán')), premio(app, l.premio, p.mundo), l.hecho ? null : barra(l.avance, `${l.va}/${l.meta}`)),
       l.puede ? boton('Recoger', () => recoge(L.reclamar(p, l.id)), 'verde') : null));
   marco(raiz, app, {
     titulo: 'Museo', monedas: ['gemas', 'fichas'], cuerpo,

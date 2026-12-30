@@ -2,9 +2,10 @@
 //   node tools/bot.mjs [viajes]
 import { creaViaje, PASO } from '../src/motor/viaje.js';
 import { creaAzar } from '../src/motor/azar.js';
+import { SIGUIENTE } from '../src/datos/mundos/cristal.js';
 
 const VALOR = { gema: 1, gorda: 5, luz: 7, raro: 14, mineral: 9, huevo: 40, raiz: 6, roca: -2, muro: -1,
-  cofre_madera: 25, cofre_hierro: 30, cofre_cristal: 40, cristal_r: 1, cristal_v: 1, cristal_a: 1, cristal_negro: -4, estalactita: -1.5, miel: -0.3, cera: -0.25 };
+  cofre_madera: 25, cofre_hierro: 30, cofre_cristal: 40, cristal_r: 1, cristal_v: 1, cristal_a: 1, cristal_negro: -4, estalactita: -1.5, miel: -0.3, cera: -0.25, sello: 0, colmena: 0 };
 const CRISTAL = /^cristal_[rva]$/;
 
 // Tamaño (hasta 30) de la veta de cada cristal cercano; cada veta se recorre una sola vez.
@@ -23,6 +24,15 @@ function vetas(nombre, desde, hasta) {
   return de;
 }
 
+const cerca = (nombre, c, r, que) => [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]].some(([x, y]) => nombre(c + x, r + y) === que);
+
+// ¿Hay piedra madre o un sello entre la boca y la meta?
+function tapado(V, x, y) {
+  const J = V.J, n = Math.ceil(Math.hypot(x - J.x, y - J.y) * 2);
+  for (let i = 1; i <= n; i++) { const c = Math.floor(J.x + ((x - J.x) * i) / n), r = Math.floor(J.y + ((y - J.y) * i) / n); if (V.reg.tipos[V.g.ver(c, r)].solida) return true; }
+  return false;
+}
+
 // ciego=true: juega igual en todos los mundos, sin hacer caso de la regla (para medir cuánto pesa la regla).
 function bueno(V, ciego) {
   const J = V.J, g = V.g, tipos = V.reg.tipos;
@@ -33,24 +43,34 @@ function bueno(V, ciego) {
     [ox, oy] = G.def.pista(V.ctx, G);
   } else {
     let mejor = -1e9;
+    V.colmenaCerca = false;
+    for (let r = Math.floor(J.y) - 2; r <= J.y + 9 && !V.colmenaCerca; r++) for (let c = 0; c < 15; c++) if (nombre(c, r) === 'colmena') { V.colmenaCerca = true; break; }
     const tam = ciego ? null : vetas(nombre, Math.floor(J.y) - 3, Math.floor(J.y) + 9);
     for (let r = Math.floor(J.y) - 3; r <= J.y + 9; r += 1) for (let c = 0; c < 15; c++) {
       let v = 0;
       for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) v += (ciego && nombre(c + dx, r + dy) === 'raiz' ? 0 : VALOR[nombre(c + dx, r + dy)] || 0) * (dx || dy ? 0.35 : 1);
       const id = nombre(c, r), miel = id === 'miel';
+      if (!ciego) {
+        // maestría: cantar otro color junto a una geoda sellada; rebozarse y abrir colmenas
+        if (V.res?.arpegio >= 2 && SIGUIENTE[V.res.ultimo] === id && cerca(nombre, c, r, 'sello')) v += 14;
+        if (V.azucar > 0.6 && cerca(nombre, c, r, 'colmena')) v += 6;
+        if (miel && !(V.azucar > 0.6) && V.colmenaCerca) v += 3;
+      }
       if (!ciego && V.res?.q.length && CRISTAL.test(id)) continue;      // ya está sonando
       if (!ciego && !(miel && r < J.y)) {
         // cristal: apuntar a la veta grande. miel: merece la pena con poca energía o con abejas detrás
-        if (CRISTAL.test(id)) v += Math.min(20, tam.get(c + r * 99) || 0) * (r < J.y ? 0.05 : 0.22) * (V.res?.ultimo && V.res.ultimo !== id ? 1.6 : 1);
+        if (CRISTAL.test(id)) v += Math.min(20, tam.get(c + r * 99) || 0) * (r < J.y ? 0.05 : 0.22) * (V.res?.ultimo && SIGUIENTE[V.res.ultimo] === id ? 3 : 1);
         if (miel) v += (g.hp[g.idx(c, r)] > 0 ? (J.e < J.emax * 0.5 ? 3 : 1.2) : 0) + (V.azucar > 0 && V.azucar < 1.8 && !V.enMiel ? 4 : 0);
         if (miel && V.ents.some((e) => e.tipo === 'abeja' && !e.pegada && Math.abs(e.y - J.y) < 9)) v += 3;
       } else if (CRISTAL.test(id) || miel) v = CRISTAL.test(id) ? v : 0;
-      if (v <= 0.3) continue;
+      if (v <= 0.3 || tapado(V, c + 0.5, r + 0.5)) continue;
       const d = Math.hypot(c + 0.5 - J.x, r + 0.5 - J.y);
       const p = v / (d + 2.5) + (r + 0.5 - J.y) * 0.035;
       if (p > mejor && d > 0.8) { mejor = p; ox = c + 0.5; oy = r + 0.5; }
     }
     if (mejor < 0.2) { ox = 7.5 + Math.sin(V.t) * 5; oy = J.y + 5; }
+    // contra un techo macizo: rodearlo
+    if (tapado(V, J.x, J.y + 1.6)) { let paso = 0; for (let k = 1; k < 8 && !paso; k++) for (const s of [1, -1]) if (!paso && J.x + s * k > 0.6 && J.x + s * k < 14.4 && !V.reg.tipos[g.ver(Math.floor(J.x + s * k), Math.floor(J.y + 1.6))].solida) paso = s * k; ox = J.x + paso; oy = J.y; }
     for (const e of V.ents) if ((e.tipo === 'topo' || e.pegada > 0) && Math.hypot(e.x - J.x, e.y - J.y) < 6) { ox = e.x; oy = e.y; }
     // bocas: la arriesgada si queda energía
     for (const b of g.bifurcaciones) if (J.y > b.r - 9 && J.y < b.r + 1) {
@@ -114,16 +134,16 @@ if (import.meta.url === `file://${process.argv[1]}` && process.argv[2] === 'regl
   const { nuevoPerfil, configViaje } = await import('../src/meta/progreso.js');
   const id = process.argv[3] || 'cristal', nivel = process.argv[4] !== undefined ? +process.argv[4] : 1;
   for (const ciego of [false, true]) {
-    let g = 0, d = 0, t = 0, extra = 0, N = 40;
+    let ab = 0, es = 0, g = 0, d = 0, t = 0, extra = 0, N = 40;
     for (let i = 1; i <= N; i++) {
       const p = nuevoPerfil(); p.huevos = [];
       // los mundos anteriores, ya mejorados (3 niveles); el propio, al nivel pedido
       const orden = ['huerto', 'cristal', 'panal'];
       for (const n of datos.ARBOL) { const k = orden.indexOf(n.mundo || 'huerto'), aqui = orden.indexOf(id); if (k <= aqui) p.arbol[n.id] = Math.min(n.max, k < aqui ? 3 : nivel); }
       const r = juega(configViaje(p, datos, { mundo: id, semilla: i }), 'bueno', ciego);
-      g += r.gemas; d += r.prof; t += r.dur; extra += { huerto: r.cuenta.impulsos, cristal: r.cuenta.resonancia, panal: r.cuenta.miel }[id];
+      ab += (r.cuenta.geodas || 0) + (r.cuenta.colmenas || 0); es += r.cuenta.escenas || 0; g += r.gemas; d += r.prof; t += r.dur; extra += { huerto: r.cuenta.impulsos, cristal: r.cuenta.resonancia, panal: r.cuenta.miel }[id];
     }
-    console.log(id, ciego ? 'sin usar la regla' : 'usando la regla ', `gemas/s ${(g / t).toFixed(1)} · prof ${(d / N) | 0} m · ${(t / N).toFixed(0)} s · ${{ huerto: 'raíces', cristal: 'veta máx', panal: 'miel' }[id]} ${(extra / N).toFixed(1)}`);
+    console.log(id, ciego ? 'sin usar la regla' : 'usando la regla ', `gemas/s ${(g / t).toFixed(1)} · prof ${(d / N) | 0} m · ${(t / N).toFixed(0)} s · ${{ huerto: 'raíces', cristal: 'veta máx', panal: 'miel' }[id]} ${(extra / N).toFixed(1)} · abiertos ${(ab / N).toFixed(1)} · escenas ${(es / N).toFixed(1)}`);
   }
 } else if (import.meta.url === `file://${process.argv[1]}`) {
   const { default: datos } = await import('../src/datos/index.js');

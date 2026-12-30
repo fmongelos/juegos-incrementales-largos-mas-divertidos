@@ -1,7 +1,8 @@
 // Escenas pintadas: dónde va la imagen en cada celular y dónde se para cada cosa encima.
 // Todas las posiciones son fracciones de la pintura (756 x 1344).
 import { TINTA, halo, madera, pieza, pCirculo, escala } from './materiales.js';
-import { imagen, dibujaImagen, pintaFija } from './imagenes.js';
+import { imagen, dibujaImagen, pintaFija, cabe } from './imagenes.js';
+import { guardian } from './criaturas-mundo.js';
 
 export const ZONAS = {
   madriguera: {
@@ -86,4 +87,21 @@ export function pintaBanda(g, mundo, x, y, w, h, { bloqueado = false, radio = 12
   g.restore();
   if (hay) { g.lineWidth = 3; g.strokeStyle = TINTA; g.beginPath(); g.roundRect(x, y, w, h, radio); g.stroke(); }
   return hay;
+}
+
+const PINTADO = { cristal: 'arte_golem', panal: 'arte_reina' }; // Don Nabo (huerto) se dibuja por código
+/**
+ * Cartel de llegada del guardián en (x,y,w,h); t = segundos desde que aparece (entra con rebote).
+ * o: {nombre, caza: true para el topo rey de la misión de cacería}
+ */
+export function tarjetaGuardian(g, mundo, x, y, w, h, t = 1, o = {}) {
+  const k = Math.min(1, t / 0.45), e = 1 + 2.2 * (k - 1) ** 3 + 1.2 * (k - 1) ** 2, pie = o.nombre ? Math.min(34, h * 0.18) : 0;
+  const img = o.caza ? imagen('arte_topo_rey') : PINTADO[mundo] ? imagen(PINTADO[mundo]) : null;
+  g.save(); g.translate(x + w / 2, y + h / 2); g.scale(e, e);
+  g.fillStyle = 'rgba(28,12,34,.9)'; g.strokeStyle = TINTA; g.lineWidth = 4; g.beginPath(); g.roundRect(-w / 2, -h / 2, w, h, 16); g.fill(); g.stroke();
+  halo(g, 0, -pie / 2, Math.min(w, h) * 0.55, '#ff7a3a', 0.55 + Math.sin(t * 5) * 0.12);
+  if (img) cabe(g, img, 0, -pie / 2 + Math.sin(t * 3) * 2, w - 16, h - pie - 12);
+  else guardian(g, 0, -pie / 2, Math.min(w, h - pie) * 0.62, t, { mundo });
+  if (o.nombre) { g.font = `800 ${Math.round(pie * 0.62)}px system-ui, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineWidth = 4; g.strokeText(o.nombre, 0, h / 2 - pie * 0.62, w - 12); g.fillStyle = '#ffe9b0'; g.fillText(o.nombre, 0, h / 2 - pie * 0.62, w - 12); }
+  g.restore();
 }

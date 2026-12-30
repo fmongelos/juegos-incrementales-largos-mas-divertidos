@@ -3,6 +3,7 @@
 // El rumbo no gira el dibujo: inclina la cabeza, mueve la cara y la mirada, y decide por dónde va el cuerpo.
 // Unidades del títere: cabeza de radio 34 centrada en (0,0).
 import { imagen, cabe, alCargar } from './imagenes.js';
+import { atlas, pintaJuego, pintaSilueta, encuadre, anclasPintadas } from './pintados.js';
 import { TAU, TINTA, mezcla, alfa, sombra, luz, pieza, disco, linea, sombraSuave, halo, sprite, escala, lienzo, pCirculo, pElipse, pPoli, pBlando } from './materiales.js';
 
 const sen = Math.sin, cos = Math.cos, abs = Math.abs, min = Math.min, max = Math.max, hyp = Math.hypot;
@@ -414,12 +415,15 @@ const TITERE = {
 function peludo(x, y, rx, ry, n, pico) { const p = []; for (let i = 0; i < n * 2; i++) { const a = (i / (n * 2)) * TAU, k = i % 2 ? pico : -pico * 0.4; p.push(x + cos(a) * (rx + k), y + sen(a) * (ry + k)); } return pBlando(p); }
 function redondo(x, y, w, h, r) { const p = new Path2D(); p.roundRect(x, y, w, h, r); return p; }
 
+const AYUDA = { capa, ruta: (p) => ponRuta(p.o, p.dx, p.dy, p.t, p.S), punto: enRuta };
 // Caja de la capa trasera de cada uno: [distancia del centro por el cuerpo, medio lado]
 const TRASERA = { bolo: [30, 76], hilda: [18, 80], zumbo: [36, 92], perla: [62, 100], brasa: [66, 104], tictac: [10, 90], nox: [22, 92] };
 const CAJA_CARA = { hilda: [-60, -58, 120, 104], tictac: [-52, -36, 104, 80], otra: [-54, -36, 108, 84] };
 const AURA = { furia: ['#ffd23a', 96, 0.65], habilidad: [null, 80, 0.55] };
 /** Estampa el títere con la cabeza en el origen de g (ya en unidades del títere). */
 function muneco(g, id, t, p, k) {
+  const img = atlas(id, PERSONAJES[id].color); // los píxeles de la ilustración; si aún no llegaron, el títere por código
+  if (img) { p.color = PERSONAJES[id].color; pintaJuego(g, img, AYUDA, p, k); return; }
   const T = TITERE[id], { P, col, e } = p, vivo = p.vel > 0.5 ? 12 : 8;
   const yaw = Math.round(p.yaw * 2) / 2, vy = Math.round(p.dy), lean = yaw * 0.13, animo = e === 'dolor' || e === 'feliz' || e === 'furia' || e === 'habilidad' ? e : '';
   const q2 = ((t * vivo * 0.6) | 0) & 1, f3 = ((t * 6) | 0) % 3;
@@ -478,6 +482,7 @@ const BOCAS = { mordi: [6, 23.5], bolo: [10, 13.5], hilda: [14, 12], zumbo: [9, 
 /** Dónde quedan las partes del personaje (relativo a x,y, en px): para el equipo y los efectos. */
 export function anclas(tam, ang = 0, id = 'mordi') {
   const S = ESC(tam), dx = cos(ang), dy = sen(ang), yaw = entre(dx * 1.5, -1, 1);
+  if (atlas(id)) { const a = anclasPintadas(id, dx); return { boca: { x: a.boca[0] * S, y: a.boca[1] * S, w: a.boca[2] * S }, cuello: { x: a.cuello[0] * S, y: a.cuello[1] * S }, lomo: { x: -dx * 56 * S, y: -dy * 56 * S }, cabeza: { x: 0, y: a.cabeza * S }, costado: { x: (dx > 0 ? -1 : 1) * a.costado * S, y: 4 * S }, inclina: yaw * 0.1, radio: 34 * S, pintado: true }; }
   const [by, bw] = BOCAS[id] || BOCAS.mordi;
   return { boca: { x: yaw * 7.5 * S, y: (by + dy * 4.5) * S, w: bw * S }, cuello: { x: yaw * 2 * S, y: 37 * S }, lomo: { x: -dx * 50 * S, y: -dy * 50 * S }, cabeza: { x: yaw * 3 * S, y: -34 * S }, costado: { x: (yaw > 0 ? -48 : 48) * S, y: 4 * S }, inclina: yaw * 0.13, radio: 34 * S };
 }
@@ -514,7 +519,7 @@ const POSE = {
 };
 const RASTRO = [{ x: 0, y: 0 }, { x: 0, y: 0 }, { x: 0, y: 0 }];
 function pintaRetrato(g, id, t, o) {
-  const [s, x, y, ang, ruta] = POSE[id], e = o.estado || 'reposo', P = PERSONAJES[id];
+  const [sv, xv, yv, ang, ruta] = POSE[id], [s, x, y] = atlas(id) ? encuadre(id) : [sv, xv, yv], e = o.estado || 'reposo', P = PERSONAJES[id];
   const cola = ruta.map((q, i) => { RASTRO[i].x = q[0] + sen(t * 2 + i) * 2 * i; RASTRO[i].y = q[1]; return RASTRO[i]; });
   const m = g.getTransform(), dens = hyp(m.a, m.b) || 1, kk = Math.max(0.25, Math.round(s * dens * 16) / 16), u = kk / dens;
   g.save(); g.translate(x, y); g.scale(u, u);
@@ -525,8 +530,23 @@ function pintaRetrato(g, id, t, o) {
   g.restore();
 }
 /** Retrato de frente para menús. tam = lado de la caja. o: {id, estado, mx, my, fondo:true, sombra} */
+// Un retrato dibujado una sola vez en su propio lienzo se repinta cuando llega la pintura.
+const pendientes = [];
+function repintaAlLlegar(g, id, tam, pinta) {
+  const m = g.getTransform(), lado = tam * Math.hypot(m.a, m.b) * 1.6;
+  if (g.canvas.width > lado || g.canvas.height > lado || pendientes.length > 40) return;
+  pendientes.push({ g, m, id, pinta });
+}
+alCargar((llego) => {
+  for (let i = pendientes.length - 1; i >= 0; i--) {
+    const q = pendientes[i]; if (llego !== `pj_${q.id}`) continue;
+    pendientes.splice(i, 1);
+    q.g.save(); q.g.setTransform(1, 0, 0, 1, 0, 0); q.g.clearRect(0, 0, q.g.canvas.width, q.g.canvas.height); q.g.setTransform(q.m); q.pinta(); q.g.restore();
+  }
+});
 export function retrato(g, x, y, tam, t, o = NADA) {
-  const id = TITERE[o.id] ? o.id : 'mordi', P = PERSONAJES[id];
+  const id = TITERE[o.id] ? o.id : 'mordi', P = PERSONAJES[id], col = { color: P.color, claro: P.claro };
+  if (!atlas(id)) repintaAlLlegar(g, id, tam, () => { const c = { color: P.color, claro: P.claro }; Object.assign(P, col); retrato(g, x, y, tam, t, o); Object.assign(P, c); });
   g.save(); g.translate(x, y); g.scale(tam / 100, tam / 100);
   if (o.fondo) {
     const s = sprite('retfondo' + id + Math.round(tam), tam, tam, (q) => {
@@ -545,7 +565,14 @@ export function retrato(g, x, y, tam, t, o = NADA) {
 export function silueta(g, x, y, tam, t, o = NADA) {
   const id = TITERE[o.id] ? o.id : 'mordi', P = PERSONAJES[id];
   const pintada = imagen(`silueta_${id}`);
+  if (!atlas(id)) repintaAlLlegar(g, id, tam, () => silueta(g, x, y, tam, t, o));
   halo(g, x, y, tam * 0.62, mezcla(P.color, '#ffffff', 0.45), 0.7); // la despega de fondos oscuros
+  const img = atlas(id);
+  if (img) {
+    const [s, ex, ey] = encuadre(id), m = g.getTransform(), dens = Math.hypot(m.a, m.b) || 1, u = s * tam / 100, k = Math.max(0.25, Math.round(u * dens * 16) / 16);
+    g.save(); g.translate(x + (ex * tam) / 100, y + (ey * tam) / 100); g.scale(k / dens, k / dens);
+    pintaSilueta(g, img, AYUDA, id, k, mezcla(P.color, '#ffffff', 0.55)); g.restore(); return;
+  }
   if (pintada) { cabe(g, pintada, x, y, tam, tam); return; }
   const L = Math.round(tam), s = sprite(`sil|${id}|${L}`, L, L, (q) => {
     q.save(); q.scale(L / 100, L / 100); pintaRetrato(q, id, 1.3, NADA); q.restore();

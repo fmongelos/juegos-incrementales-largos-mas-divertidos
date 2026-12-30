@@ -16,11 +16,16 @@ export function creaHud(raiz, app) {
   const fin = el('div', { style: 'position:absolute;left:-10px;bottom:-30px' });
   const cinta = el('div', { class: 'cinta' }, tramos, record, yo, fin);
   const aviso = el('div', { class: 'aviso-hud', hidden: true }, '¡Poca energía!');
+  const jefe = el('div', { class: 'jefe', hidden: true });
   const tutorial = el('div', { class: 'tutorial', hidden: true });
   const relBoton = el('i'), cara = el('div'), nombre = el('span');
   const hab = el('button', { type: 'button', class: 'habilidad', hidden: true }, relBoton, cara, nombre);
-  hab.onpointerdown = (e) => { e.preventDefault(); app.habilidad(); };
-  const raizHud = el('div', { class: 'hud', hidden: true }, el('div', { class: 'arriba' }, energia, bolsa, filaT), fijadas, cinta, aviso, tutorial, hab);
+  const globo = el('div', { class: 'explica', hidden: true });
+  let tGlobo = 0, habilidad = null, carga = 0, explicada = false;
+  const explica = (texto) => { globo.textContent = texto; globo.hidden = false; clearTimeout(tGlobo); tGlobo = setTimeout(() => { globo.hidden = true; }, 3200); };
+  const efecto = () => (habilidad?.desc || '').split('.')[0];
+  hab.onpointerdown = (e) => { e.preventDefault(); if (carga < 1) return explica(`Cargando: come más. ${efecto()}.`); globo.hidden = true; app.habilidad(); };
+  const raizHud = el('div', { class: 'hud', hidden: true }, el('div', { class: 'arriba' }, energia, bolsa, filaT), fijadas, cinta, jefe, aviso, tutorial, globo, hab);
   raiz.append(raizHud);
   let prev = {}, nGemas, nMineral, ultimo = 0;
   const pon = (k, v, fn) => { if (prev[k] !== v) { prev[k] = v; fn(v); } };
@@ -37,6 +42,7 @@ export function creaHud(raiz, app) {
     const p = V.cfg.personaje;
     cara.replaceChildren(pic(66, 66, (g, w) => retrato(g, w / 2, w / 2 + 2, w * 0.9, 1, { id: p.id, sombra: false })));
     nombre.textContent = p.habilidad?.nombre || '';
+    habilidad = p.habilidad; carga = 0; globo.hidden = true; explicada = !!app.perfil.ajustes.habilidadVista;
     const vistas = app.perfil.fijadas.map((id) => V.misiones.find((m) => m.def.id === id)).filter(Boolean).slice(0, 3);
     fijadas.replaceChildren(...vistas.map((m) => { const b = el('span'); const n = el('div', { class: 'fija', title: m.def.nombre }, ic(iconoMision(m.def), 26, m.def.nombre), b); n.m = m; n.b = b; return n; }));
     const l = V.fase === 'listo';
@@ -60,6 +66,7 @@ export function creaHud(raiz, app) {
       const J = V.J, fondo = V.g.fondo;
       const seg = J.e / ((V.mundo.estratos[J.estrato].gasto || 1) * (V.st.gastoMult || 1));   // la energía se gasta más deprisa en lo hondo: se enseñan segundos reales
       const poca = seg < 6 && V.fase === 'juego';
+      if (poca && !prev.poca) app.suena('poca');
       pon('e', Math.round(Math.max(0, Math.min(1, J.e / J.emax)) * 200), (v) => { relleno.style.transform = `scaleX(${v / 200})`; });
       pon('s', Math.max(0, Math.ceil(seg)), (v) => { textoE.textContent = v + ' s'; });
       pon('clase', 'energia' + (J.furia > 0 ? ' furia' : poca ? ' poca' : ''), (v) => { energia.className = v; });
@@ -68,6 +75,11 @@ export function creaHud(raiz, app) {
       pon('t', Math.round(Math.min(1, V.barra / V.barraMeta) * 100), (v) => { tragar.style.width = v + '%'; });
       pon('y', Math.round(Math.max(0, Math.min(1, J.y / fondo)) * 200), (v) => { yo.style.top = v / 2 + '%'; });
       pon('d', J.max > 2 ? Math.round(J.max) : 0, (v) => { marcaYo.textContent = v + ' m'; });
+      const gu = V.guardian && V.ents.find((e) => e.tipo === 'guardian' && e.vivo !== false);
+      pon('jefe', gu ? `${gu.vida}/${gu.vidaMax}` : '', (v) => {
+        jefe.hidden = !v; fijadas.hidden = !!v;
+        if (v) jefe.replaceChildren(el('strong', {}, V.mundo.guardian.nombre), el('div', {}, Array.from({ length: gu.vidaMax }, (_, k) => ic('est_vida', gu.vidaMax > 8 ? 22 : 30)).map((c, k) => { c.classList.toggle('gastado', k >= gu.vida); return c; })));
+      });
       pon('poca', poca, (v) => { aviso.hidden = !v; });
       pon('listo', V.fase === 'listo', (v) => { if (!v) tutorial.style.display = 'none'; });
       for (const n of fijadas.children) {
@@ -77,6 +89,9 @@ export function creaHud(raiz, app) {
         if (n.b.textContent !== texto) { n.b.textContent = texto; n.classList.toggle('hecha', i < 0); }
       }
       const h = V.cfg.personaje.habilidad;
+      carga = V.carga;
+      // la primera vez que está lista, se cuenta qué hace
+      if (h && carga >= 1 && !explicada && V.fase === 'juego') { explicada = true; app.perfil.ajustes.habilidadVista = true; explica(`¡Toca! ${efecto()}.`); }
       hab.hidden = !h || V.fase === 'listo' || V.fase === 'fin';
       if (h) pon('c', V.carga >= 1 ? 101 : Math.round(V.carga * 25) * 4, (v) => { relBoton.style.height = Math.min(100, v) + '%'; hab.classList.toggle('lista', v > 100); hab.setAttribute('aria-label', h.nombre + (v > 100 ? ' lista' : ' cargando')); });
     },

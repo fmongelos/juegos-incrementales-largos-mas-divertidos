@@ -14,7 +14,7 @@ export const CONJUNTOS = [
     { desc: 'Las lianas te agarran: los impulsos duran un 20 % más', ganchos: { alImpulso(ctx, yo, clave) { if (clave === 'mundo') ctx.V.impulsos[0].t *= 1.2; } } },
     { desc: 'Suelta y vuelve a tocar: lanzas una liana y te balanceas en arco, abriendo un tajo ancho (cada 9 s, cuesta un poco de energía)', ganchos: { porPaso(ctx, yo, dt) {
       yo.cd = (yo.cd || 0) - dt;
-      if (dobleToque(ctx, yo, dt) && yo.cd <= 0) { yo.cd = 9; yo.arco = 0.65; ctx.J.e -= 0.15; const m = ctx.busca(ctx.J.x, ctx.J.y + 2, 6, (k) => k.gema); yo.giro = (m ? Math.sin(Math.atan2(m[1] + 0.5 - ctx.J.y, m[0] + 0.5 - ctx.J.x) - ctx.J.ang) : Math.cos(ctx.J.ang)) >= 0 ? 1 : -1; ctx.sonido('raiz'); ctx.texto(ctx.J.x, ctx.J.y - 2, '¡Liana!', '#8ae83f', 26); }
+      if (dobleToque(ctx, yo, dt) && yo.cd <= 0) { yo.cd = 9; yo.arco = 0.65; ctx.J.e -= 0.15; const m = ctx.busca(ctx.J.x, ctx.J.y + 2, 6, (k) => k.gema); yo.giro = (m ? Math.sin(Math.atan2(m.r + 0.5 - ctx.J.y, m.c + 0.5 - ctx.J.x) - ctx.J.ang) : Math.cos(ctx.J.ang)) >= 0 ? 1 : -1; ctx.sonido('raiz'); ctx.texto(ctx.J.x, ctx.J.y - 2, '¡Liana!', '#8ae83f', 26); }
       if (yo.arco > 0) {
         yo.arco -= dt; ctx.J.ang += yo.giro * dt * 2.6;
         const [x, y] = delante(ctx, 1.6); ctx.muerde(x, y, 1.1, dt * 9, 'lejos');

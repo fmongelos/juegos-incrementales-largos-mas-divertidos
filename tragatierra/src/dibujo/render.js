@@ -232,11 +232,12 @@ export function creaRender(cv) {
       opc.vel = impulso ? 1 : undefined; opc.equipo = enViaje;
       (enViaje ? personajeEquipado : personaje)(g, X(J.x), Y(J.y), tam, t, opc);
     }
+    if (V.azucar > 0) { g.fillStyle = '#ffb02a40'; g.strokeStyle = '#ffd23a'; g.lineWidth = 2 + (V.dulce || 1); g.beginPath(); g.arc(X(J.x), Y(J.y), RC * 1.35, 0, TAU); g.fill(); g.stroke(); }     // rebozada en miel
     if (J.escudo > 0) { g.strokeStyle = '#8df2ffcc'; g.lineWidth = 3; g.beginPath(); g.arc(X(J.x), Y(J.y), tam * 0.68, 0, TAU); g.stroke(); }
     // el aro de carga solo aparece cuando la habilidad está a punto (lo demás ya lo dice el botón)
     if (juego && J.furia <= 0 && J.carga > J.meta * 0.6) { g.lineCap = 'round'; g.lineWidth = 3; g.strokeStyle = '#fff27a'; g.beginPath(); g.arc(X(J.x), Y(J.y), tam * 0.66, -Math.PI / 2, -Math.PI / 2 + TAU * Math.min(1, J.carga / J.meta)); g.stroke(); }
     if (vuelo) fx.rotulo(g, '¡ATAJO!', (COLS * C) / 2, H * 0.62, 34, '#fff');
-    else fx.dibuja(g, C, yc, COLS, 'encima');
+    else fx.dibuja(g, C, yc, COLS, 'encima', J);
     g.restore();
     // la viñeta de cada mundo va en CSS (gratis); solo el mundo a oscuras necesita luz en el lienzo
     if (W.MUNDOS[id].oscuro) W.ambiente(g, id, { w: ancho, h: H, jx: ox + X(J.x), jy: Y(J.y), t });

@@ -1,5 +1,5 @@
 // Dos pinturas tras el primer viaje: el principio y la misión. Un toque pasa; «Saltar» las quita.
-import { el, boton, pic, repinta } from './componentes.js';
+import { el, boton, pic, repinta, bloquea } from './componentes.js';
 import { pintaEscena, ZONAS } from '../arte/escenas.js';
 import { alCargar } from '../arte/imagenes.js';
 
@@ -8,6 +8,7 @@ let lienzo = null;
 alCargar((id) => { if (id.startsWith('historia_') && lienzo?.isConnected) repinta(lienzo); });
 
 export function monta(raiz, app, sigue, n = 0) {
+  bloquea();
   const W = Math.min(480, innerWidth), H = innerHeight, [id, texto] = LAMINAS[n];
   let caja = null;
   lienzo = pic(W, H, (g, w, h, t) => { const m = pintaEscena(g, id, W, H, t); caja = m.R(ZONAS[id].libre); }, { vivo: true });
@@ -18,5 +19,5 @@ export function monta(raiz, app, sigue, n = 0) {
   raiz.replaceChildren(el('section', { class: 'portada historia', onclick: avanza }, lienzo, cartel,
     el('div', { class: 'acciones' },
       boton('Saltar', (e) => { e.stopPropagation(); sigue(); }, 'saltar'),
-      boton(n + 1 < LAMINAS.length ? 'SEGUIR' : '¡A EXCAVAR!', () => {}, 'principal'))));
+      boton(n + 1 < LAMINAS.length ? 'SEGUIR' : 'CONTINUAR', () => {}, 'principal'))));
 }

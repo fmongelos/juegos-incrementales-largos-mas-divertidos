@@ -6,7 +6,7 @@ import { creaGuardado, parejaNube, deserializa } from './meta/guardado.js';
 import { creaRender } from './dibujo/render.js';
 import { creaSonido } from './sonido/sonido.js';
 import { creaHud } from './ui/hud.js';
-import { el, boton, ic, pic, reduce, vistePiel } from './ui/componentes.js';
+import { el, boton, ic, pic, reduce, vistePiel, bloquea } from './ui/componentes.js';
 import * as madriguera from './ui/madriguera.js';
 import * as titulo from './ui/titulo.js';
 import * as historia from './ui/historia.js';
@@ -30,13 +30,14 @@ const cv = document.getElementById('lienzo'), ui = document.getElementById('ui')
 const capa = el('div'), dialogos = el('div');
 
 let almacen; try { almacen = window.localStorage; almacen.getItem('x'); } catch { almacen = { getItem: () => null, setItem: () => { throw new Error('sin almacén'); } }; }
-let avisoT = 0;
-function avisa(texto) { const a = el('div', { class: 'aviso', role: 'status' }, texto); ui.append(a); clearTimeout(avisoT); avisoT = setTimeout(() => a.remove(), 4000); }
+let avisoT = 0, avisoN = null;
+// un solo aviso a la vez: el nuevo sustituye al anterior
+function avisa(texto) { avisoN?.remove(); const a = avisoN = el('div', { class: 'aviso', role: 'status', onclick: () => a.remove() }, texto); ui.append(a); clearTimeout(avisoT); avisoT = setTimeout(() => a.remove(), 3500); }
 let colaDialogo = Promise.resolve();
 function pregunta(titulo, texto, opciones) {
   const p = colaDialogo.then(() => new Promise((ok) => {
-    ui.append(dialogos);
-    dialogos.replaceChildren(el('div', { class: 'dialogo', role: 'dialog' }, el('h2', {}, titulo), el('p', {}, texto), ...opciones.map(([t, v]) => boton(t, () => { dialogos.replaceChildren(); ok(v); }))));
+    ui.append(dialogos); bloquea();
+    dialogos.replaceChildren(el('div', { class: 'dialogo', role: 'dialog' }, el('h2', {}, titulo), el('p', {}, texto), ...opciones.map(([t, v]) => boton(t, () => { dialogos.replaceChildren(); bloquea(); ok(v); }))));
   }));
   colaDialogo = p;
   return p;
@@ -44,16 +45,19 @@ function pregunta(titulo, texto, opciones) {
 const guardado = creaGuardado({
   almacen, nube: parejaNube(window.claude), avisa,
   conflicto: (local, suyo, cuando) => pregunta('Hay dos partidas distintas', `Aquí: ${local.viajes} viajes, ${local.gemas} gemas. En la nube (${new Date(cuando).toLocaleString('es')}): ${suyo.viajes} viajes, ${suyo.gemas} gemas.`, [['Usar la de aquí', 'local'], ['Usar la de la nube', 'nube']]),
-  pasiva: () => pregunta('Abierto en otra pestaña', 'Para no perder nada, solo una puede guardar.', [['Jugar aquí', true]]).then(() => { V = null; perfil = guardado.tomar(); abrir('madriguera'); }),
+  pasiva: () => (pausado = true, dedo.activo = false, pregunta('Abierto en otra pestaña', 'Para no perder nada, solo una puede guardar.', [['Jugar aquí', true]]).then(() => { V = null; perfil = guardado.tomar(); abrir('madriguera'); })),
 });
 let perfil = guardado.carga();
+window.addEventListener('storage', () => { if (guardado.estado().activa) guardado.guarda(perfil); });
 
 const render = creaRender(cv), sonido = creaSonido();
 const AJUSTES = { mudo: false, relativo: false, efectos: 0.8, musica: 0.6, grande: false, quieto: false };
 const calmado = matchMedia('(prefers-reduced-motion: reduce)').matches;
 function aplicaAjustes() {
+  // meta/guardado rechaza semillas > 1e9 y meta/comun las sortea hasta 2^32: se fija aquí una que valga
+  perfil.semilla ||= 1 + Math.floor(Math.random() * 1e9 - 1e-9);
   const a = { ...AJUSTES, ...perfil.ajustes };
-  visteAspectos(perfil); sonido.mudo = a.mudo; sonido.volumen(a.efectos, a.musica);
+  visteAspectos(perfil); sonido.mudo = a.mudo; sonido.sinVibrar = !!a.sinVibrar; sonido.volumen(a.efectos, a.musica);
   document.documentElement.classList.toggle('grande', a.grande); document.documentElement.classList.toggle('quieto', a.quieto);
   render.particulas.reducido = a.quieto || calmado; reduce(a.quieto || calmado);
 }
@@ -75,7 +79,10 @@ const app = {
   datos, sonido, ui: null,
   get perfil() { return perfil; },
   get viaje() { return V; },
-  abrir, viajar, avisa, persiste, icono,
+  abrir, viajar, avisa, persiste, icono, pregunta,
+  get sinGuardar() { return guardado.estado().fallo; },
+  // partida pegada desde Ajustes
+  importa(otra) { perfil = { ...otra, enCurso: null }; aplicaAjustes(); persiste(true); avisa('Partida cargada.'); abrir('madriguera'); },
   mundo: () => P.mundoDe(datos, perfil.mundo) || datos.MUNDOS[0],
   cambia(fn) { const r = fn(perfil); aplicaAjustes(); persiste(); return r; },
   suena(n) { sonido.audio(); sonido.toca(n); },
@@ -108,7 +115,8 @@ function pausa() {
     boton('SEGUIR', () => { pausado = false; capa.replaceChildren(); }, 'principal'),
     boton(el('span', {}, sonido.mudo ? 'Activar sonido' : 'Silenciar'), () => { app.cambia((p) => { p.ajustes.mudo = !p.ajustes.mudo; }); pausado = false; pausa(); }),
     boton('Salir a la Madriguera', () => abrir('madriguera'))));
-  capa.firstChild.querySelector('.principal').style.flex = 'none';
+  capa.firstChild.querySelector('.principal').style.flex = 'none'; bloquea();
+  addEventListener('keydown', (e) => { if (e.key === 'Escape' && pausado) { pausado = false; capa.replaceChildren(); } }, { once: true });
 }
 
 // tras el primer viaje, dos láminas antes de seguir adonde fuera (nunca antes de excavar)
@@ -124,7 +132,7 @@ function abrir(nombre, extra) {
   trasHistoria = null;
   if (V && V.fase !== 'fin' && V.fase !== 'listo') V.abandona();
   V = null; pantalla = nombre; pausado = false; dedo.activo = false;
-  hud.muestra(false); bSon.hidden = bCasa.hidden = true; cv.style.visibility = 'hidden';
+  bloquea(); hud.muestra(false); bSon.hidden = bCasa.hidden = true; cv.style.visibility = 'hidden';
   configura({ escala: Math.min(2, devicePixelRatio || 1) });
   sonido.musica('casa');
   (PANTALLAS[nombre] || madriguera).monta(capa, app, extra);
@@ -138,14 +146,14 @@ function viajar(semilla, antes) {
   aplicaCalidad(false);
   if (antes) repite(V, antes);   // relevo: se rehace el viaje antes de conectar dibujo y sonido
   pantalla = 'juego'; pausado = false; dedo.activo = false;
-  capa.replaceChildren(); cv.style.visibility = ''; bSon.hidden = false; bCasa.hidden = perfil.viajes === 0;   // la primera vez, directo a morder
+  bloquea(); capa.replaceChildren(); cv.style.visibility = ''; bSon.hidden = false; bCasa.hidden = perfil.viajes === 0;   // la primera vez, directo a morder
   render.carga(V, datosDeViaje(app)); sonido.conecta(V.bus); sonido.musica(V.mundo.id); hud.muestra(true, V);
   V.bus.on('inicio', () => { bCasa.hidden = true; });
   if (antes) {
     bCasa.hidden = V.fase !== 'listo';
     if (V.fase === 'mutacion') { hud.muestra(false); setTimeout(() => mutacion.monta(capa, app, V), 0); }
   }
-  V.bus.on('mutacion', () => { dedo.activo = false; hud.muestra(false); mutacion.monta(capa, app, V); });
+  V.bus.on('mutacion', () => { dedo.activo = false; hud.muestra(false); render.particulas.calla(); bloquea(); mutacion.monta(capa, app, V); });
   V.bus.on('cofre', () => sonido.toca('cofre'));
   V.bus.on('fin', (r) => {
     const antes = abiertos(app);
@@ -232,7 +240,7 @@ document.addEventListener('visibilitychange', () => {
 window.addEventListener('pagehide', () => { if (V && V.fase !== 'fin' && V.fase !== 'listo') perfil.enCurso = V.resumen(); guardado.guarda(perfil); });
 
 let medida = '';
-new ResizeObserver(() => { const m = cv.clientWidth + 'x' + cv.clientHeight; if (m === medida) return; medida = m; render.medir(); }).observe(cv);
+new ResizeObserver(() => { const m = cv.clientWidth + 'x' + cv.clientHeight; if (m === medida) return; const giro = medida && (cv.clientWidth > cv.clientHeight) !== (+medida.split('x')[0] > +medida.split('x')[1]); medida = m; render.medir(); if (giro) pausa(); }).observe(cv);
 render.medir(); medida = cv.clientWidth + 'x' + cv.clientHeight;
 document.fonts?.load(`30px 'Dela Gothic One'`).then(() => render.particulas.olvidaFuentes(), () => {});
 vistePiel(); aplicaAjustes();
@@ -252,7 +260,10 @@ async function arranca() {
   }
   const heredado = relevo && deserializa(relevo.perfil);
   if (heredado) perfil = heredado;
-  else P.recuperaViaje(perfil, datos);          // un viaje interrumpido paga lo comido
+  else {
+    const r = P.recuperaViaje(perfil, datos);   // un viaje interrumpido paga lo comido
+    if (r) setTimeout(() => avisa(`Recuperado el viaje a medias: +${r.gemas} gemas`), 400);
+  }
   guardado.guarda(perfil); aplicaAjustes();
   if (heredado && relevo.viaje) {
     try { viajar(relevo.viaje.semilla, relevo.viaje); if (V.fase === 'juego') pausa(); }

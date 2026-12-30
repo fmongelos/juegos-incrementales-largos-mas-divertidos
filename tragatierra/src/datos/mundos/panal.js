@@ -1,6 +1,7 @@
 // Mundo 3. Regla: cámaras hexagonales de cera que se vuelve a cerrar, y charcos de miel que frenan pero alimentan.
 // Peligros: abejas que siguen TU túnel (los rodeos las acercan; la miel las pega) y la cera que se cierra.
 // Guardián: La Reina Zángana; solo se la puede morder cuando se queda pegada en la miel.
+import { PANAL } from '../escenas.js';
 const dentro = (v, a, b) => Math.max(a, Math.min(b, v));
 
 const miel = {
@@ -33,7 +34,8 @@ const abeja = {
   },
   alTocar(ctx, e) {
     e.vivo = false;
-    if (e.pegada || ctx.J.furia > 0 || ctx.impulsado()) { ctx.gana(10, e.x - 0.5, e.y, '#fff06a'); ctx.cuenta('topos', 0); }
+    const rebozada = ctx.V.azucar > 0;                       // rebozada en miel no te pueden picar: se quedan pegadas a ti
+    if (e.pegada || rebozada || ctx.J.furia > 0 || ctx.impulsado()) { ctx.gana(10 * (ctx.V.dulce || 1), e.x - 0.5, e.y, '#fff06a'); if (rebozada) ctx.cuenta('esquivadas'); }
     else ctx.dano(2.5, 'abeja');
     ctx.chispas(e.x, e.y, '#ffd23a', 12, 8); ctx.sonido('abeja');
   },
@@ -97,6 +99,7 @@ export default {
   id: 'panal', nombre: 'El Panal', recomienda: 55, elite: 'abeja', profundo: 540, bifurca: true, premioCorazon: 30000, requiere: { corazon: 'cristal' },
   lema: 'La miel frena, alimenta y atrapa', musica: 'panal',
   mineral: { id: 'jalea', nombre: 'Jalea', color: '#ff7ad0' },
+  escenas: PANAL,
   hallazgos: ['abeja de latón', 'cuchara de miel', 'corona diminuta'],
   atajos: [
     { id: 'panal-atajo1', nombre: 'Conducto de cera', r: 110, record: 170, coste: { gemas: 600000, jalea: 30 } },
@@ -108,7 +111,17 @@ export default {
     { d: 250, n: 'La Guardería', tierra: ['#a04a2a', '#8e4024', '#823a20'], dura: '#5c2410', hondo: '#2e1008', gema: '#ff9ad2', g2: '#fff06a', val: 12, hp: 9, gasto: 11, rocas: 2, vetas: 2.8, geoda: 0.6, mineral: 1.3, pozos: 2.2, abejas: 3 },
     { d: 390, n: 'Sala del Trono', tierra: ['#7a2e4a', '#6c2840', '#622438'], dura: '#461428', hondo: '#220a14', gema: '#fff06a', g2: '#7dfff0', val: 14, hp: 11, gasto: 14, rocas: 2, vetas: 3, geoda: 0.6, mineral: 1.6, pozos: 2.4, abejas: 4 },
   ],
-  celdas: { miel, cera: { hp: 0.32, color: '#ffe0a0' } },
+  celdas: {
+    // colmena sellada: solo se abre si vas rebozada en miel
+    colmena: {
+      hp: 1, color: '#ffb02a', alMorder: () => true,     // no se muerde: o la abres rebozada, o pasas de largo
+      pinta(g, x, y, s) {
+        const hexa = (k) => { g.beginPath(); for (let i = 0; i < 6; i++) { const a = (i * Math.PI) / 3; g.lineTo(x + s / 2 + Math.cos(a) * s * k, y + s / 2 + Math.sin(a) * s * k); } g.closePath(); };
+        hexa(0.58); g.fillStyle = '#a85a12'; g.fill(); hexa(0.4); g.fillStyle = '#ffcf4a'; g.fill(); g.strokeStyle = '#fff3c0'; g.lineWidth = Math.max(1, s * 0.08); g.stroke();
+      },
+    },
+    miel, cera: { hp: 0.32, color: '#ffe0a0' },
+  },
   enemigos: [abeja],
   guardian: reina,
   regla: {
@@ -126,6 +139,12 @@ export default {
           if (V.cuenta.miel % 9 === 0) ctx.mineral(1, J.x, J.y - 1.8, 'regla'); if (V.cuenta.miel % 4 === 1) ctx.texto(J.x, J.y - 1.4, '+miel', '#8dffb0', 19); }
       }
       else { V.enMiel = false; if (V.azucar > 0) { V.azucar -= dt; ctx.acelera(1.3); } }
+      // rebozada en miel, las colmenas que rozas se abren
+      if (V.azucar > 0) for (let y = r - 1; y <= r + 1; y++) for (let x = c - 1; x <= c + 1; x++) if (ctx.leer(x, y) === 'colmena') {
+        const k = V.mundo.estratos[J.estrato].val * (V.dulce || 1);
+        ctx.pon(x, y, 'vacio'); ctx.cuenta('colmenas'); ctx.gana(4 * k, x, y, '#ffd23a'); ctx.tiempo(0.8); ctx.chispas(x + 0.5, y + 0.5, '#ffd23a', 14, 9); ctx.sonido('luz'); ctx.emite('colmena', x, y);
+        if (V.cuenta.colmenas % 4 === 1) { ctx.mineral(1, x + 0.5, y, 'regla'); ctx.texto(J.x, J.y - 2, '¡colmena!', '#ffd23a', 26); }
+      }
       // la cera se cierra detrás
       const l = V.ceras;
       if (l) while (l.length && l[0].t <= V.t) {
@@ -159,6 +178,9 @@ export default {
         if (pared && a() < 0.75) gen.pon(c, r, 'cera');
       }
     }
-    for (let i = 0; i < n(e.pozos); i++) { const x = 2 + a.ent(11), y = gen.ri(); llena(gen.pon, x, y); llena(gen.pon, x + (x < 7 ? 2 : -2), y + 1); }
+    for (let i = 0; i < n(e.pozos); i++) {
+      const x = 2 + a.ent(11), y = gen.ri(), lado = x < 7 ? 1 : -1; llena(gen.pon, x, y); llena(gen.pon, x + 2 * lado, y + 1);
+      if (gen.r0 > 30 && a() < 0.35) for (let k = 0; k < 3; k++) gen.pon(x + lado * (k - 1), y + 3, 'colmena');     // colmenas a un paso de la miel
+    }
   },
 };

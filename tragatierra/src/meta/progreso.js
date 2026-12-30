@@ -108,7 +108,7 @@ export function configViaje(p, datos, opciones = {}) {
     })).filter((a) => a.def),
     mejoras: datos.ARBOL.filter((n) => p.arbol[n.id]).map((n) => ({ def: n, nivel: p.arbol[n.id] })),
     piezas: extrasViaje(p, datos),
-    mascota: p.mascota, record: p.mundos[mundo.id]?.record || 0, recordPrevio: p.mundos[mundo.id]?.record || 0, presion: p.mundos[mundo.id]?.corazon ? opciones.presion ?? presionDe(p, mundo.id) : 0,
+    mascota: p.mascota, viajeMundo: p.mundos[mundo.id]?.viajes || 0, record: p.mundos[mundo.id]?.record || 0, recordPrevio: p.mundos[mundo.id]?.record || 0, presion: p.mundos[mundo.id]?.corazon ? opciones.presion ?? presionDe(p, mundo.id) : 0,
     bonos: bonosDe(p, datos),
     mutaciones: datos.MUTACIONES.filter((m) => m.id !== p.ruleta.mutacion), evoluciones: datos.EVOLUCIONES,
     misiones: datos.MISIONES.filter((m) => m.mundo === mundo.id).map((m) => {

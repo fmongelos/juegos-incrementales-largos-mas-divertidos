@@ -1,6 +1,6 @@
 // Ruleta del Topo: cada sector mide exactamente su probabilidad de este giro.
 // El premio se decide y se guarda antes de girar; tocar la rueda salta la animación.
-import { el, boton, marco, pic, ic, hoja, chip, barra } from './componentes.js';
+import { el, boton, marco, pic, ic, hoja, chip, barra, estaQuieto, repinta } from './componentes.js';
 import { PREMIOS } from '../arte/ruleta.js';
 import { icono } from '../arte/iconos.js';
 import { pieza, pCirculo, TINTA, disco, sombraSuave } from '../arte/materiales.js';
@@ -35,6 +35,7 @@ export function monta(raiz, app) {
   }, { vivo: true });
 
   function acaba() {
+    if (!giro) return;
     const g = giro; giro = null; ang = g.hasta; app.suena('premio');
     const pr = g.r.premio;
     const texto = pr.tipo === 'gemas' ? `${pr.cantidad} gemas` : pr.tipo === 'mineral' ? `${pr.cantidad} de ${pr.elegir ? 'mineral' : R.opcionesMineral(p)[0].nombre.toLowerCase()}` : pr.tipo === 'mutacion' ? pr.nombre : pr.nombre;
@@ -50,9 +51,10 @@ export function monta(raiz, app) {
     if (!app.haz(r, 'abre')) return;
     const t = tramos.find((x) => x.s.sector === r.sector) || { a: 0, w: TAU };
     const destino = -(t.a + t.w * (0.2 + Math.random() * 0.6));
-    giro = { r, t0: performance.now(), dur: document.documentElement.classList.contains('quieto') ? 1 : 2600, desde: ang, hasta: destino + TAU * (Math.ceil(ang / TAU) + 4) };
+    const este = giro = { r, t0: performance.now(), dur: estaQuieto() ? 1 : 2600, desde: ang, hasta: destino + TAU * (Math.ceil(ang / TAU) + 4) };
     const b = raiz.querySelector('.principal .rotulo'); b.textContent = 'SALTAR';
-    if (document.documentElement.classList.contains('quieto')) acaba();
+    // el final no depende de la animación: con movimiento reducido (o la pestaña a medias) también llega
+    if (estaQuieto()) { ang = este.hasta; repinta(rueda); acaba(); } else setTimeout(() => { if (giro === este && rueda.isConnected) acaba(); }, este.dur + 120);
   };
   rueda.style.pointerEvents = 'auto'; rueda.onclick = gira;
 

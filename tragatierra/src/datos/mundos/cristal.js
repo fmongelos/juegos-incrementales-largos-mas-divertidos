@@ -1,7 +1,11 @@
 // Mundo 2. Regla: los cristales del mismo color resuenan: rompe uno y se parte toda su veta. Una veta de 6 o más
 // además raja la piedra de alrededor. Peligros: estalactitas y cristal negro que te rebota. Guardián: La Geoda.
+import { CRISTAL } from '../escenas.js';
 const COLORES = ['cristal_r', 'cristal_v', 'cristal_a'];
 const TONO = { cristal_r: '#ff5f9e', cristal_v: '#4dffb0', cristal_a: '#59c8ff' };
+// La escala: rosa → verde → azul → rosa. Seguirla en orden encadena el arpegio y abre las geodas selladas.
+export const SIGUIENTE = { cristal_r: 'cristal_v', cristal_v: 'cristal_a', cristal_a: 'cristal_r' };
+const NOMBRE = { cristal_r: 'rosa', cristal_v: 'verde', cristal_a: 'azul' };
 const VECINAS = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
 
 // Cola de resonancia del viaje: las celdas se van partiendo en cadena, a la vista.
@@ -12,12 +16,40 @@ function resuena(ctx, c, r, id) {
   if (!res.n) res.tono = id;
   for (const [dx, dy] of VECINAS) if (ctx.leer(c + dx, r + dy) === id) res.q.push(c + dx, r + dy);
   res.n++; ctx.maximo('resonancia', res.n);
+  // geoda sellada: solo cede a una veta de OTRO color que la anterior (hay que encadenar a propósito)
+  for (const [dx, dy] of VECINAS) if (ctx.leer(c + dx, r + dy) === 'sello') {
+    if (res.arpegio >= 2 && res.tono === SIGUIENTE[res.ultimo]) abre(ctx, c + dx, r + dy);     // tercera nota de la escala
+    else if (!res.avisado) { res.avisado = true; ctx.texto(c + 0.5, r - 0.5, 'escala: rosa, verde, azul', '#ffe14d', 19); }
+  }
   if (res.n >= 6) for (let i = 0; i < 4; i++) { const [dx, dy] = VECINAS[i]; if (ctx.leer(c + dx, r + dy) === 'dura') ctx.rompe(c + dx, r + dy, 'lejos'); }
   const g = ctx.V.guardian;
   if (g && res.n >= 3 && Math.hypot(c + 0.5 - g.x, r + 0.5 - g.y) < g.r + 1.4) geoda.hiere(ctx, g);
   // las esquirlas cercanas estallan con la onda
   if (res.n >= 3) for (const e of ctx.V.ents) if (e.tipo === 'esquirla' && e.vivo && Math.hypot(c + 0.5 - e.x, r + 0.5 - e.y) < 2.2) { e.vivo = false; ctx.cuenta('esquirlas'); ctx.gana(6, c, r, '#fff'); }
 }
+
+function abre(ctx, c, r) {
+  const q = [c, r];
+  let n = 0;
+  while (q.length && n < 60) {
+    const y = q.pop(), x = q.pop();
+    if (ctx.leer(x, y) !== 'sello') continue;
+    ctx.pon(x, y, 'vacio'); ctx.chispas(x + 0.5, y + 0.5, '#ffe14d', 6, 9); n++;
+    for (const [dx, dy] of VECINAS) q.push(x + dx, y + dy);
+  }
+  const k = ctx.V.mundo.estratos[ctx.J.estrato].val * (ctx.V.res.arpegio || 1);
+  ctx.cuenta('geodas'); ctx.gana(20 * k, c, r, '#ffe14d'); ctx.tiempo(4); ctx.mineral(2, c + 0.5, r - 1, 'regla');
+  ctx.texto(c + 0.5, r - 1.5, '¡GEODA ABIERTA!', '#ffe14d', 34); ctx.sonido('raro'); ctx.sacude(8); ctx.emite('geoda_abierta', n);
+}
+
+const sello = {
+  hp: Infinity, solida: true, color: '#ffe14d',
+  pinta(g, x, y, s) {
+    g.fillStyle = '#5b4a9e'; g.fillRect(x, y, s, s);
+    g.strokeStyle = '#ffe14d'; g.lineWidth = Math.max(1.5, s * 0.1);
+    g.beginPath(); g.moveTo(x + s / 2, y + s * 0.16); g.lineTo(x + s * 0.84, y + s / 2); g.lineTo(x + s / 2, y + s * 0.84); g.lineTo(x + s * 0.16, y + s / 2); g.closePath(); g.stroke();
+  },
+};
 
 const cristal = (id) => ({
   hp: 0.3, gema: true, base: 1, color: TONO[id],
@@ -116,6 +148,7 @@ export default {
   id: 'cristal', nombre: 'Grutas de Cristal', recomienda: 55, elite: 'esquirla', profundo: 520, bifurca: true, premioCorazon: 9000, requiere: { corazon: 'huerto' },
   lema: 'Del mismo color, se parten juntos', musica: 'cristal',
   mineral: { id: 'prisma', nombre: 'Prisma', color: '#c9a2ff' },
+  escenas: CRISTAL,
   hallazgos: ['diapasón', 'lupa empañada', 'copo de cuarzo'],
   atajos: [
     { id: 'cristal-atajo1', nombre: 'Chimenea de cuarzo', r: 110, record: 160, coste: { gemas: 60000, prisma: 30 } },
@@ -128,7 +161,7 @@ export default {
     { d: 370, n: 'La Caja de Música', tierra: ['#2f3470', '#292d62', '#232656'], dura: '#171942', hondo: '#0a0b24', gema: '#59f3ff', g2: '#ffe14d', val: 6, hp: 8.5, gasto: 9, rocas: 1, vetas: 1, geoda: 0.4, mineral: 1.6, cantos: 6, picos: 3.4, negros: 2.4, esquirlas: 0.65 },
   ],
   celdas: {
-    cristal_r: cristal('cristal_r'), cristal_v: cristal('cristal_v'), cristal_a: cristal('cristal_a'),
+    sello, cristal_r: cristal('cristal_r'), cristal_v: cristal('cristal_v'), cristal_a: cristal('cristal_a'),
     estalactita: { hp: 0.3, cae: true, rompeAlCaer: true, golpe: 1.4, color: '#b8d0ff' },
     cristal_negro: {
       hp: 1.2, color: '#d0a0ff',
@@ -151,10 +184,11 @@ export default {
           const J = ctx.J, seg = Math.min(5, res.n / 5);
           ctx.mineral(Math.min(3, Math.floor(res.n / 7)), J.x, J.y - 1.5, 'regla');
           // arpegio: encadenar vetas grandes de colores distintos multiplica el premio
-          const arp = res.ultimo && res.ultimo !== res.tono ? Math.min(3, (res.arpegio || 1) + 1) : 1;
+          const arp = res.tono === SIGUIENTE[res.ultimo] ? Math.min(3, (res.arpegio || 1) + 1) : 1;
           res.arpegio = arp; res.ultimo = res.tono; ctx.maximo('arpegio', arp);
-          if (arp > 1) { ctx.gana((arp - 1) * Math.min(res.n, 30) ** 2 / 6, Math.floor(J.x), Math.floor(J.y), '#fff27a'); ctx.texto(J.x, J.y - 3.4, '¡arpegio x' + arp + '!', '#fff27a', 26); ctx.emite('arpegio', arp); }
+          if (arp > 1) { ctx.gana((arp - 1) * Math.min(res.n, 30) ** 2 / 3, Math.floor(J.x), Math.floor(J.y), '#fff27a'); ctx.texto(J.x, J.y - 3.4, '¡arpegio x' + arp + '!', '#fff27a', 26); ctx.emite('arpegio', arp); }
           ctx.tiempo(seg * (0.3 + 0.15 * arp)); ctx.gana(Math.min(res.n, 30) ** 2 / 8 + res.n, Math.floor(J.x), Math.floor(J.y), '#8ffaff');
+          ctx.texto(J.x, J.y + 2.6, 'sigue: ' + NOMBRE[SIGUIENTE[res.tono]], TONO[SIGUIENTE[res.tono]], 19);
           ctx.texto(J.x, J.y - 2.2, 'acorde x' + res.n + ' +' + Math.max(1, Math.round(seg * 0.45)) + ' s', '#8ffaff', 26); ctx.emite('acorde', res.n);
         }
         res.n = 0; return;
@@ -177,6 +211,13 @@ export default {
     const e = gen.estrato, a = gen.azar;
     const n = (v) => Math.floor(v) + (a() < v % 1 ? 1 : 0);
     for (let i = 0; i < n(e.cantos); i++) veta(gen, gen.ci(), gen.ri(), 3 + a.ent(a() < 0.22 ? 14 : 5), COLORES[a.ent(3)]);
+    // una geoda sellada con sus dos vetas de acceso: larga de un color arriba, y la otra tocando el sello
+    if (gen.r0 > 30 && a() < 0.3) {
+      const c = 3 + a.ent(9), r = gen.r0 + 8, uno = a.ent(3), dos = (uno + 1 + a.ent(2)) % 3;
+      for (let y = -2; y <= 2; y++) for (let x = -2; x <= 2; x++) gen.pon(c + x, r + y, Math.max(Math.abs(x), Math.abs(y)) === 2 ? 'sello' : x || y ? 'gorda' : 'luz');
+      for (let x = -3; x <= 3; x++) { gen.pon(c + x, r - 6, COLORES[uno]); if (x % 2) gen.pon(c + x, r - 5, COLORES[uno]); }
+      for (let x = -2; x <= 2; x++) gen.pon(c + x, r - 3, COLORES[dos]);
+    }
     for (let i = 0; i < n(e.picos); i++) { const c = gen.ci(), r = gen.ri(); gen.pon(c, r, 'estalactita'); gen.pon(c, r + 1, 'tierra'); }
     for (let i = 0; i < n(e.negros); i++) gen.pon(gen.ci(), gen.ri(), 'cristal_negro');
     if (gen.r0 > 20 && a() < e.esquirlas) gen.aparece('esquirla', gen.ci() + 0.5, gen.ri() + 0.5);

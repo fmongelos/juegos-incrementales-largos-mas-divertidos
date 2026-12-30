@@ -21,6 +21,12 @@ const SITIOS = {
 let fondo = null;
 alCargar((id) => { if (id === 'madriguera' && fondo?.isConnected) repinta(fondo); });
 
+function engranaje(g) {
+  g.translate(16, 16); g.fillStyle = '#fff4e0'; g.strokeStyle = '#1d0926'; g.lineWidth = 2.5; g.lineJoin = 'round';
+  g.beginPath(); for (let k = 0; k < 32; k++) { const a = (k / 32) * Math.PI * 2, r = k % 4 < 2 ? 14 : 10; g.lineTo(Math.cos(a) * r, Math.sin(a) * r); } g.closePath(); g.fill(); g.stroke();
+  g.fillStyle = '#1d0926'; g.beginPath(); g.arc(0, 0, 4.5, 0, Math.PI * 2); g.fill();
+}
+
 export function monta(raiz, app) {
   const p = app.perfil, datos = app.datos, mundo = app.mundo();
   const n = ORDEN_MUNDOS.indexOf(mundo.id) + 1;
@@ -76,6 +82,9 @@ export function monta(raiz, app) {
     }, extra.museo),
   ));
   const acciones = raiz.querySelector('.acciones');
-  acciones.prepend(boton(ic('mision_tiempo', 30, 'Ajustes'), () => app.abrir('ajustes'), 'cuadrado'));
+  const ajustes = boton(pic(32, 32, engranaje), () => app.abrir('ajustes'), 'cuadrado');
+  ajustes.setAttribute('aria-label', 'Ajustes');
+  acciones.prepend(ajustes);
+  if (app.sinGuardar) cuerpo.append(el('div', { class: 'sin-guardar', role: 'alert', onclick: () => app.abrir('ajustes') }, ic('est_peligro', 26), el('span', {}, 'No se está guardando. Copia tu partida.')));
   acciones.append(boton(el('span', { class: 'columna' }, ic('mision_llevar', 30, 'Preparar viaje'), el('small', {}, 'Preparar')), () => app.abrir('previo'), 'cuadrado irse'));
 }

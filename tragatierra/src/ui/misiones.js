@@ -44,7 +44,8 @@ export function monta(raiz, app) {
   const tarjeta = (m, fijada) => {
     const a = avance(m);
     return boton([ic(iconoMision(m), 44, TIPO[m.tipo]),
-      el('div', { class: 'datos' }, el('div', { class: 'fila-t' }, el('strong', { class: 'datos una' }, m.nombre), estrellas(m)), a.s?.total ? barra(a.v, `${a.s.texto.split(' en ')[0]} · ${a.texto}`) : el('small', { class: 'una' }, a.i < 0 ? a.texto : a.s.texto)),
+      el('div', { class: 'datos' }, el('div', { class: 'fila-t' }, el('strong', { class: 'datos' }, m.nombre), estrellas(m)), a.s?.total ? barra(a.v, `${a.s.texto.split(' en ')[0]} · ${a.texto}`) : el('small', {}, a.i < 0 ? a.texto : a.s.texto),
+        a.s ? premio(app, a.s.premio, m.mundo) : null),
     ], () => detalle(m), 'tarjeta ' + (fijada ? 'oro' : m.tipo === 'historia' ? 'madera' : ''));
   };
 
@@ -62,7 +63,7 @@ export function monta(raiz, app) {
     ],
     pestanas: el('div', { class: 'pestanas' }, datos.MUNDOS.map((m) => {
       const ab = abiertos.includes(m);
-      return el('button', { type: 'button', 'aria-selected': String(m.id === mundo), onclick: () => { if (!ab) return app.avisa('Cerrado: míralo en Planetas'); mundo = m.id; raiz.dataset.pantalla = ''; rehaz(); } }, ic(ab ? ({ huerto: 'ambar', cristal: 'cuarzo', panal: 'cera' })[m.id] : 'est_candado', 26), el('span', {}, (ARTE[m.id]?.nombre || m.id).replace(/^(El|Grutas de) /, '')));
+      return el('button', { type: 'button', 'aria-selected': String(m.id === mundo), onclick: () => { if (!ab) return app.avisa('Cerrado: míralo en Planetas'); mundo = m.id; raiz.dataset.pantalla = ''; rehaz(); } }, ic(ab ? ({ huerto: 'ambar', cristal: 'cuarzo', panal: 'cera' })[m.id] : 'est_candado', 26), el('span', {}, (ARTE[m.id]?.nombre || m.id).replace(/^El | de Cristal$/g, '')));
     })),
   });
 }

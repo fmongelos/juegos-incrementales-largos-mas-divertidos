@@ -45,6 +45,7 @@ export function buscadaPieza(app) {
   if (!o) return null;
   const c = B.conjuntos(p).find((x) => x.id === o.conjunto), n = o.seguroEn ?? g.sequia?.faltan;
   const viajes = (k) => (k <= 0 ? 'en tu próximo cofre' : k === 1 ? 'falta 1 viaje' : `faltan ${k} viajes`);
+  if (innerWidth < 360) return boton([pic(44, 44, (ctx) => dibujaEquipo(ctx, 22, 22, 42, 1, { conjunto: o.conjunto, hueco: o.hueco, rareza: o.rareza })), el('div', { class: 'datos' }, el('strong', {}, 'Buscas: ' + o.nombre))], () => app.abrir('armeria', { pestana: 'album' }), 'tarjeta gema buscada');
   return boton([pic(56, 56, (ctx) => dibujaEquipo(ctx, 28, 28, 52, 1, { conjunto: o.conjunto, hueco: o.hueco, rareza: o.rareza })),
     el('div', { class: 'datos' }, el('small', {}, o.fijada ? 'La pieza que buscas' : 'La más cercana'), el('strong', {}, o.nombre),
       c ? el('small', {}, `${c.nombre}: faltan ${4 - c.tengo}`) : null,

@@ -39,3 +39,11 @@ Recorte: 390x844 y 430x932 van entre barra y botón (se pierde ≤1,5 %). 320x56
 - Fondo 4-6 ms (hornear), ambiente 6-7 ms, trozo de terreno 20-40 ms.
 - Personaje 0,7-1,3 ms (2 con capas nuevas): capas pintadas una vez al tamaño exacto y estampadas sin girar ni escalar (caché propia de 16 MB). Aliado 0,09 ms. No girar ni escalar el lienzo al llamar: se pierde la ventaja.
 - Título 27 ms, plaza 8 ms. Caché ~28 MB; imágenes 1,6 MB en disco, 24 MB decodificadas.
+
+## Personajes pintados
+
+`tools/recortar-personajes.py` recorta `img/pj_<id>.webp` y `recortes-datos.js`: Mordi de la portada; el resto, de las siluetas coloreadas por zonas. Con pinturas en color: `--fuente id=archivo` y repasar polígonos.
+
+`pintados.js` los anima (respiración, parpadeo, boca, alas, llave, llama, anillos) y tiñe los trajes. Se cargan al usarse; sin atlas, dibujo por código. Coste CPU x4: 0,5–1,2 ms (Mordi girando: 1,6 la primera vez).
+
+`escenas.tarjetaGuardian(g,mundo,x,y,w,h,t,{nombre,caza})`: cartel de llegada.

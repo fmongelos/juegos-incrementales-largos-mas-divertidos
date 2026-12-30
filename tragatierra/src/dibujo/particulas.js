@@ -48,6 +48,8 @@ export function creaParticulas() {
       bus.on('roca_choca', (x, y) => chispas(x, y, '#bdb8c9', 14, 10));
       bus.on('roca_para', (c, r) => { chispas(c + 0.5, r + 1, '#ddd', 6, 5); e.sacude = Math.max(e.sacude, 3); });
     },
+    // al abrir la mutación no quedan rótulos detrás de las cartas
+    calla() { for (const l of [T, P]) for (const x of l) x.v = 0; e.sacude = e.destello = 0; },
     limpia() { for (const l of [P, T, F]) for (const x of l) x.v = 0; e.sacude = e.destello = 0; },
     actualiza(J, dt) {
       for (let i = 0; i < P.length; i++) { const p = P[i]; if (p.v > 0) { p.v -= dt; p.vy += 22 * dt; p.x += p.vx * dt; p.y += p.vy * dt; } }
@@ -61,7 +63,7 @@ export function creaParticulas() {
       e.sacude = Math.max(0, e.sacude - dt * 30); e.destello = Math.max(0, e.destello - dt * 2);
     },
     // parte 'debajo' (restos y gemas que vuelan) va bajo el personaje; 'encima', solo los rótulos
-    dibuja(g, C, yc, COLS, parte) {
+    dibuja(g, C, yc, COLS, parte, J) {
       const X = (x) => x * C, Y = (y) => y * C - yc;
       // las chispas se juntan por color: un relleno por color en vez de uno por chispa
       if (parte === 'debajo') {
@@ -83,7 +85,10 @@ export function creaParticulas() {
       for (let i = 0; i < T.length; i++) {
         const p = T[i]; if (p.v <= 0) continue;
         const esc = 1 + Math.max(0, p.v - 0.75) * 3;
-        rotulo(g, p.s, limite(X(p.x), 56, COLS * C - 72), Math.max(112, Y(p.y)), Math.round(p.t * esc), p.c, Math.min(1, p.v * 3));
+        let y = Y(p.y);
+        // nunca encima de la criatura: se aparta por arriba (o por abajo si está pegada al marcador)
+        if (J && Math.abs(p.x - J.x) < 4 && Math.abs(y - Y(J.y)) < C * 2.4) y = Y(J.y) - C * 2.4 > 120 ? Y(J.y) - C * 2.4 : Y(J.y) + C * 2.4;
+        rotulo(g, p.s, limite(X(p.x), 56, COLS * C - 72), Math.max(112, y), Math.round(p.t * esc), p.c, Math.min(1, p.v * 3));
       }
     },
   });
