@@ -185,3 +185,14 @@ Referencia: `referencias/comparacion-personajes.png` y `referencias/gemini/`. La
 6. **El equipo se nota toda la partida:** cada conjunto cambia una forma de jugar y sigue siendo útil en el mundo 3; ninguno resta más del 5 % en ningún mundo.
 7. **La Presión es riesgo real:** su premio extra en mineral se cobra al llegar al corazón. Los sellos pagan mineral o fichas.
 8. **Los mundos viejos siguen vivos:** el nuevo suelta algo del anterior y la Fragua convierte, para no obligar a repetir.
+
+## v3.0: claridad y celular real (palabras del usuario, 30 de diciembre; manda sobre lo anterior)
+Juega en un **iPhone, dentro de la app de Claude**. Dijo: el movimiento es raro, se siente bajo en FPS, se ven líneas extrañas, y la Plaza, las misiones y el desbloqueo del equipo no son intuitivos: «tantos botones y tantas cosas que no sé dónde mirar».
+1. Un solo foco por pantalla: una acción principal grande; lo demás, en segundo plano.
+2. Como mucho 5 cosas tocables en el contenido, 2 monedas arriba y un aviso.
+3. Barra fija abajo: Mejoras, Equipo, Viajar, Misiones, Plaza.
+4. Equipo reúne personaje, aliados, mascotas y objetos. La Plaza son solo tiendas: una destacada y hasta tres filas discretas.
+5. Tres misiones activas elegidas solas, con barra y botón de cobrar.
+6. Una novedad cada vez, aprendida usándola. Nada ya abierto se pierde.
+7. Debe verse fluido a 30 y a 60 fotogramas por segundo; sin líneas guía ni juntas visibles.
+8. Los mundos 4 a 8 esperan hasta que esto esté bien en el celular del usuario.
