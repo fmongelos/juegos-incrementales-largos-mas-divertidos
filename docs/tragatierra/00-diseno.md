@@ -150,3 +150,10 @@ Donde ese documento y este difieran, manda este.
 - **Variedad, no solo cifras:** cada cierto número de planetas llega una regla, un conjunto, una forma de aliado o una mutación nueva. Agotado lo hecho a mano, siguen combinaciones generadas: es honesto decir que lo infinito son los planetas y las cifras, no el contenido hecho a mano.
 - Números grandes legibles y sin desbordar el cálculo.
 - Sigue en pie: se avanza jugando, sin esperas ni ganancias con el juego cerrado.
+
+## Decisiones v1.6 sobre el juego infinito (`09-infinito.md`, segunda ronda)
+1. Se adopta: constelaciones de 10 planetas (se empieza sufriendo y se acaba arrasando), Presión y maestría para que jugar bien rinda más, bifurcaciones excluyentes en vez de ramas repetibles, reliquias, guardianes y misiones generados.
+2. **La ola no será siempre igual:** la longitud (7-13) y la forma varían, y se ven antes de entrar.
+3. **Nunca más de 3 viajes sin comprar o cumplir algo** sigue mandando: el máximo actual de 18 min sin compra se cubre con metas intermedias, no con compras de relleno.
+4. Todo esto son cuentas de un modelo. Presión, habilidad y reliquias **se vuelven a medir con el motor real** antes de darlas por buenas.
+5. El universo sin fin se construye después de la primera entrega.

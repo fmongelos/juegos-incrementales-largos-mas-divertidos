@@ -9,14 +9,14 @@ Desarrolla la v1.5. **Infinitos son los planetas y las cifras; el contenido hech
 | Lección | Fuente | Aquí |
 |---|---|---|
 | Solo cifras aburre; faltan mecánicas nuevas [E] | [Subpixel](https://www.patreon.com/Subpixel/posts/10-rules-for-160530914) | Entrega a mano cada 5 planetas |
-| Crecimiento infinito acaba en ganancias minúsculas y "control de estadísticas" [E] | [foro D3](https://us.forums.blizzard.com/en/d3/t/please-no-infinite-scaling-in-d4/7883), [Game Developer](https://www.gamedeveloper.com/design/the-endless-ending-of-diablo-3) | Motor de +4 % constante; extras con tope |
+| Crecimiento infinito acaba en ganancias minúsculas y "control de estadísticas" [E] | [foro D3](https://us.forums.blizzard.com/en/d3/t/please-no-infinite-scaling-in-d4/7883), [Game Developer](https://www.gamedeveloper.com/design/the-endless-ending-of-diablo-3) | Olas por constelación, no ramas repetibles |
 | Único en matemáticas no es único a la vista ("10.000 cuencos de avena") [E] | [Challies](https://www.challies.com/articles/no-mans-sky-and-10000-bowls-of-plain-oatmeal/) | Solo contamos combinaciones que se juegan distinto |
 | Escalera de retos voluntarios mantiene el interés (Ascension inspiró el Pact de Hades) [E] | [Tom's Guide](https://www.tomsguide.com/features/hades-exclusive-interview-supergiant) | Presión 0-10 |
 | Peldaños marginales apenas se notan [E] | [PCGamesN](https://www.pcgamesn.com/slay-the-spire-2/ascension-levels) | Cada peldaño añade una regla visible |
 | Quejas en modos sin fin: crecimiento parado, pura cifra, sin meta [E] | [itch](https://itch.io/post/11099182), [Steam](https://steamcommunity.com/app/692890/discussions/1/597390873150450325) | Sin topes de nivel; encargos y récords |
 | Rendimiento que se hunde en modo sin fin [E, agregador] | [vaporlens](https://vaporlens.app/app/2321470/deep_rock_galactic_survivor) | Entidades y partículas con tope |
 | Prestigio: se gana al volver deprisa sobre lo andado [E] | [Math III](https://gamedeveloper.com/design/the-math-of-idle-games-part-iii) | Renacer solo si cambia decisiones (§7) |
-| Pasar de 1,8e308 exige librería o representación propia (README leído) | [break_infinity](https://github.com/Patashu/break_infinity.js) | Lo evitamos reexpresando unidades (§4) |
+| Pasar de 1,8e308 exige librería o representación propia (README leído) | [break_infinity](https://github.com/Patashu/break_infinity.js) | Solo se calculan ratios (§3) |
 
 ## 2. Generador de planetas
 
@@ -56,58 +56,48 @@ Cada planeta sale de `semilla + número` y se ve entero antes de entrar. Cada ve
 | − vetos de rasgo (8+12+10+10+14+10) | **488 planetas que se juegan distinto** |
 | × 21 peligros × 6 guardianes (variantes, muchas parecidas) | 61.488 |
 
-Prometemos **488**, no 61.488. Se reparten como baraja: ninguno repite hasta agotarlos (planeta 489, unas 85-100 h), ni pareja de reglas en 6 seguidos ni rasgo en 3. Las 8 reglas nuevas del calendario ampliarán la baraja; no se cuentan porque no existen.
+Prometemos **488**, no 61.488. Se reparten como baraja: ninguno repite hasta agotarlos (planeta 489, unas 90-108 h), ni pareja de reglas en 6 seguidos ni rasgo en 3. Las 8 reglas nuevas del calendario ampliarán la baraja; no se cuentan porque no existen.
 
-## 3. Constelación
+## 3. Constelaciones: el poder en olas
 
-Árbol permanente. Precios en "gemas del planeta actual" (×1,04ⁿ en cifra absoluta).
+Los planetas vienen en constelaciones de 10. Dentro, la dureza es **plana**; al pasar a la siguiente, sube de golpe. Se entra flojo (potencia/dureza 0,75) y se sale arrasando (1,78): de unos 8 viajes por planeta a 3-4.
 
-| Rama | Efecto a nivel L | Precio nivel L → L+1 |
-|---|---|---|
-| Colmillo (fuerza) | F = 1,04^L | 220·1,04^L |
-| Coraza (aguante) | A = 1,04^L | 220·1,04^L |
-| Boca (anchura) | +20 %·L/(L+20) | (90+3L) gemas + ⌈6+0,8L⌉ mineral |
-| Panza (energía) | +15 %·L/(L+20) | igual |
-| Imán (ingresos) | +15 %·L/(L+25) | igual |
-| Manada (aliados) | +15 %·L/(L+30) | igual |
-| Suerte (cofres) | +30 %·L/(L+30) | igual |
-
-Las gemas se escriben en unidades del planeta actual. Cada rama acotada admite 3 minerales: elegir planeta importa. Gemas + minerales + chatarra + fichas: siguen las cuatro monedas.
-
-**Hitos** (una sola vez, abren algo):
-
-| Nivel | Colmillo | Coraza | Acotadas |
-|---|---|---|---|
-| 10 | rompe cristal negro al impulso | aguanta una prensa | figura en el cielo cada 5 niveles |
-| 25 | mordisco cargado | rebote contra rocas | Boca: forma del túnel a elegir; Manada: cambio de formación |
-| 50 | derrumbe dirigido | atravesar lava 2 s | 2.ª forma de cada efecto |
-| 100 | título y estela | título y estela | título |
-
-## 4. Dureza, profundidad y poder
-
-| Magnitud | Fórmula (planeta n) |
+| Magnitud | Fórmula (constelación k, s estrellas de carta) |
 |---|---|
-| Dureza y daño de peligros | 1,04ⁿ |
-| Valor de celda | 1,04ⁿ |
-| Profundidad del corazón | 480 + 420·n/(n+100) m (tiende a 900; viaje ≤3 min) |
-| Ratios | ρF = F/1,04ⁿ · ρA = A/1,04ⁿ |
-| Avance por viaje (5 = corazón) | u = habilidad · extras / ((1−w)/ρF + w/ρA), entre 0,15 y 2,5 |
-| Peso del peligro | w = 0,45-0,6 según rasgo, visible como "pide colmillo/coraza" |
-| Ingreso por viaje | 100·(0,6+0,4u)·1,04ⁿ·(1+Imán) |
+| Dureza y daño de peligros | 100·1,09^(10k), igual en sus 10 planetas |
+| Fuerza y aguante | 100·1,09^(10k+s) |
+| ρ = potencia/dureza | 0,75·1,09^s (solo depende de la constelación actual) |
+| Planeta antiguo | ρ × 2,37 por constelación de distancia: trivial, un bocado |
+| Profundidad | 480 + 420·n/(n+100) m; viaje ≤3 min |
+| Carta: estrella i (0-9) | 160 + 70·i gemas, mismo precio en toda constelación |
+| Ingreso | 60·(0,6+0,4u) por viaje + 300 por estrella de maestría |
+| Avance por viaje (4 = corazón) | u = habilidad·ρ / (1 + 0,09·Presión/habilidad⁴), entre 0,15 y 2,5 |
 
-- **No se atasca:** quien va atrasado encuentra el nivel más barato respecto a lo que gana (con 1000 gemas: 4 niveles sin atraso, 59 con 100 de atraso). Lo avanzado hacia un corazón no se pierde.
-- **No se dispara:** adelantarse encarece en la misma proporción.
-- **No desborda:** se guardan las gemas en unidades del planeta más hondo; al avanzar, `cartera /= 1,04` y precio local = 220·1,04^(L−n). El exponente solo aparece al escribir la cifra ("2,38e22"). Sin esto, el límite sería el planeta 18.083.
-- Los planetas anteriores pagan 1,04^(n−actual): volver es un paseo, no una granja.
-- Los topes de historia (ingresos ×8, aliados 35 %) no cambian.
+- **La habilidad se cobra.** Estrellas de maestría por planeta: despertar (1), Presión ≥3 (+1), Presión ≥7 (+1), ruta secreta (+1). Con **15 estrellas o 10 planetas** aparece el guardián de la constelación. El bueno salta 5-6 planetas; el torpe o quien elige siempre lo fácil juega los 10 y nunca encuentra muro.
+- **Presión 0-10**, elegida antes de cada planeta: cada punto añade un peligro o regla visible y mejora la chatarra.
+- **Sin ramas repetibles.** Cada estrella de carta da +9 %; las 3.ª, 6.ª y 9.ª son además una **bifurcación excluyente**, válida hasta la siguiente constelación: Taladro (piedra al doble, sin imán) o Abanico (boca ancha, piedra lenta); Sabueso (ves secretos, menos energía) o Glotón (más energía, a ciegas); Manada junta o dispersa.
+- **Sin desbordes:** solo se calcula ρ y se guardan carteras pequeñas. La fuerza absoluta se escribe con logaritmos ("4,00e77"). Al cerrar constelación, las gemas sobrantes pasan a chatarra (10:1).
+- Siguen las cuatro monedas. El mineral paga formas de aliado y cambiar una oferta. Los topes de la historia no cambian.
 
-**Presión 0-10**, por planeta: cada punto añade una regla visible (menos luz, gusano, sin atajo, guardián doble…) y da chatarra, fichas y rareza de cofre; **no gemas ni puertas de avance**.
+## 4. Novedad que se genera sola
 
-**Conjuntos:** tras el 200, uno generado cada 5 planetas (prefijo + efecto + paleta). El bono permanente total se acerca a +15 % y no lo pasa. Repetidas = 10 chatarra; fabricar = 80; con todo completo, la chatarra compra fichas.
+Cada pieza es una mecánica programada; el juego las combina. Cada **21 viajes** (≈50-60 min; nunca por reloj) llega una novedad, rotando fuentes.
+
+| Fuente | Piezas | Cuenta | Distintas |
+|---|---|---|---|
+| **Reliquias** (llevas 2): cambian una regla, con contrapartida | 16 ventajas, 12 costes, en 8 ejes | 16×12 − 24 del mismo eje | 168 |
+| **Misiones** verificables por el motor | 12 objetivos, 10 condiciones | 120 − 12 incompatibles | 108 |
+| **Conjuntos mítico+**: efecto activo sorteado | 8 disparadores, 10 efectos | 80 − 8 | 72 |
+| **Tríos de reglas** (desde la novedad 120) | 8 reglas | C(8,3) = 56 − 25 con pareja vetada | 31 |
+| **Guardianes** (uno al cerrar constelación) | 6 movimientos, 6 puntos débiles, 7 ataques; 8 cuerpos solo estéticos | 252 − 42 | 210 |
+
+Reliquias, ejemplos: "la miel te impulsa / los golpes restan doble"; "los topos cavan para ti / se llevan la gema gorda". Las cifras sorteadas y los cuerpos **no** se cuentan como novedad.
+
+El mítico+ es la rareza sin fin: conjunto de 4 piezas con nombre y paleta generados. Su bono permanente total se acerca a +15 % y no lo pasa. Repetidas = 10 chatarra; fabricar = 80.
 
 ## 5. Calendario, planetas 1-200
 
-Cada planeta estrena una combinación (cartas 1-200 de la baraja). Cada 5 llega **además** algo hecho a mano (≈75 min). Detalle: `node tools/simular-infinito.mjs 1 --calendario`.
+Cada planeta estrena una combinación; cada 10 cierra un guardián generado; cada 5 llega **además** algo hecho a mano. Los planetas saltados cuentan. Detalle: `node tools/simular-infinito.mjs 1 --calendario`.
 
 | P | Llega | P | Llega |
 |--|--|--|--|
@@ -136,15 +126,16 @@ Coste real: 8 reglas, 8 conjuntos, 5 formas, 5 mutaciones y 14 piezas más. Se e
 
 ## 6. Metas y marcas, sin reloj
 
-- **Encargos de galaxia** (cada 25 planetas es una galaxia): 3 a la vez; se sustituyen solo al cumplirse. Ej.: corazón sin tocar roca, en 3 viajes, con un aliado concreto, a Presión 4, cerrando al gusano.
-- **Marcas contra ti:** planeta más lejano, viajes por corazón, Presión máxima, cadena más larga, mejor viaje por regla, y el fantasma del túnel de tu récord.
+- **Encargos:** 3 a la vez, salidos del generador de misiones; se sustituyen al cumplirse.
+- **Marcas contra ti:** planeta más lejano, constelación cerrada en menos viajes, Presión máxima, mejor viaje por regla, fantasma del túnel récord.
+- **Cielo perfecto:** volver por las estrellas que faltan da aspectos y mineral.
 - Nada caduca, no hay semanas ni días, nada avanza cerrado.
 
 ## 7. Renacer ("Cielo nuevo"): opcional y no en la primera entrega
 
 | A favor | En contra |
 |---|---|
-| Elegir una Ley (p. ej. "sin aliados, boca doble") obliga a otra build | El precio relativo ya recupera al rezagado: no hace falta reiniciar |
+| Elegir una Ley (p. ej. "sin aliados, boca doble") obliga a otra build | Cada constelación ya reinicia la ola |
 | Revive planetas 1-50 con conjuntos raros | Repite contenido; reiniciar sin decisión es la queja típica |
 
 **Decisión:** sin multiplicador por reiniciar. Si se hace, es una partida paralela desde el planeta 1 con una Ley, que da marcas y aspectos y conserva la original. Antes, probar que la Ley cambia lo que se compra.
@@ -160,17 +151,17 @@ Coste real: 8 reglas, 8 conjuntos, 5 formas, 5 mutaciones y 14 piezas más. Se e
 |5 Compartir semilla|M/B|✔|35 Planeta museo de tus hallazgos|M/M|✔|
 |6 Volver a un planeta querido|M/B|✔|36 Vecinos que se mudan a planetas despiertos|A/M|✔|
 |7 Planeta que cambia de color al despertar|A/B|✔|37 Jardín en cada corazón|M/M|✘|
-|8 Fantasma de tu mejor túnel|M/M|✔|38 Postal de cada galaxia|B/B|✔|
-|9 Galaxias de 25 con tema|A/M|✔|39 Guardián que recuerda tu táctica|M/A|✘|
-|10 Guardián de galaxia combinado|A/A|✔|40 Domar un guardián|A/A|✘|
-|11 Cofres custodiados|A/B|✔|41 Forma de aliado por galaxia|A/A|✔|
+|8 Fantasma de tu mejor túnel|M/M|✔|38 Postal de cada constelación|B/B|✔|
+|9 Constelaciones con tema|A/M|✔|39 Guardián que recuerda tu táctica|M/A|✘|
+|10 Guardián por piezas|A/A|✔|40 Domar un guardián|A/A|✘|
+|11 Cofres custodiados|A/B|✔|41 Forma de aliado por arco|A/A|✔|
 |12 Cofre que pide una forma de túnel|A/M|✔|42 Parejas de aliados nuevas|M/M|✔|
 |13 Conjuntos generados|M/B|✔|43 Cría heredera de dos aliados|A/A|✘|
 |14 Marcar conjunto deseado|A/B|✔|44 Expediciones de aliados sin jugar|M/M|✘|
 |15 Reciclar de un toque|M/B|✔|45 Guardar 3 equipos|M/B|✔|
 |16 Subir rareza con chatarra|M/M|✔|46 Plantilla de compra sugerida|B/B|✔|
 |17 Sellos de Presión combinables|A/M|✔|47 Autocompra|B/B|✘|
-|18 Presión por galaxia|M/B|✔|48 Multiplicador por renacer|B/M|✘|
+|18 Presión fijada por constelación|M/B|✔|48 Multiplicador por renacer|B/M|✘|
 |19 Racha de corazones que sube premio|M/B|✘|49 Renta pasiva de planetas|M/M|✘|
 |20 Mutación que se hereda al siguiente viaje|M/M|✔|50 Diaria con premio|B/B|✘|
 |21 Vetar mutaciones|M/B|✔|51 Temporadas que caducan|B/A|✘|
@@ -184,31 +175,33 @@ Coste real: 8 reglas, 8 conjuntos, 5 formas, 5 mutaciones y 14 piezas más. Se e
 |29 Planetas huecos con criaturas|M/M|✔|59 Resumen al volver|A/B|✔|
 |30 Modo foto del túnel|B/M|✘|60 Aviso de "fin del contenido a mano"|M/B|✔|
 
-## 9. Resultados de la simulación
+## 9. Simulación (300 h, semilla 1)
 
-Supuestos: habilidad 0,7 / 1,0 / 1,3; viaje de 2-2,75 min según jugador; compran lo más barato. Semilla 1, hasta el planeta 1000.
+Supuestos: habilidad 0,7 / 1,0 / 1,3; Presión 0 / 3 / 7; ruta secreta 10 / 35 / 70 %. **Fácil**: habilidad 1,0, Presión 0, sin rutas secretas.
 
-| | Torpe | Normal | Bueno |
-|---|--|--|--|
-| Horas | 192 | 177 | 161 |
-| Min/planeta: media / máx | 11,5 / 18,2 | 10,6 / 16,7 | 9,6 / 15,0 |
-| Peor sin comprar | 5 min | 5 min | 6 min |
-| Compras por viaje | 0,54 | 0,64 | 0,74 |
-| Peor sin novedad | 55 min | 51 min | 45 min |
-| ρ (p1-p99) | 0,98-1,22 | 0,92-1,12 | 0,85-1,12 |
-| Mayor número guardado | 1254 | 934 | 634 |
+| | Torpe | Normal | Bueno | Fácil |
+|---|--|--|--|--|
+| Planeta alcanzado | 1440 | 2020 | 3330 | 1630 |
+| Planetas por hora | 4,8 | 6,7 | 11,1 | 5,4 |
+| Min por constelación | 125 | 89 | 54 | 111 |
+| Viajes por planeta, inicio → fin de ola | 7,9→3,8 | 7,0→3,2 | 5,2→2,9 | 5,7→2,9 |
+| Peor planeta (viajes) | 9 | 8 | 6 | 7 |
+| Peor sin comprar | 18 min | 14 min | 12 min | 17 min |
+| Peor sin decisión nueva | 50 min | 57 min | 60 min | 57 min |
+| Cartas de planeta agotadas | 102 h | 108 h | 101 h | 90 h |
+| 87 mecánicas vistas | 158 h | 180 h | 196 h | 185 h |
 
-A 500 h (semillas 2, 3, 9) llegan a los planetas ≈2.770 / 3.040 / 3.300, sin atascos. "Novedad" = carta sin estrenar, entrega o pieza.
+- **Habilidad:** bueno/torpe 2,3×; bueno/fácil 2,1×. Con semillas 2-4 cambia menos de un 1 % el planeta alcanzado.
+- **Presión** (planetas/h a P0/3/7/10): torpe 4,8/3,9/3,6/3,0; normal 5,5/6,8/7,3/6,7; bueno 7,2/9,2/11,2/10,5. No hay un valor que gane para todos.
+- Mayor número guardado ≈1.000; fuerza mostrada hasta 4e126.
 
-**Dominancia** (normal, 100 h, 5 semillas; frente a comprar lo más barato): colmillo 2:1, 96 %; coraza 2:1, 96 %; acotadas primero, 99 %; sin acotadas, 89 %; solo una cosa, 23-25 %. Ninguna mejora domina.
+## 10. Qué es infinito y qué sigue flojo
 
-## 10. Qué es infinito y qué no
+Infinitos: planetas, cifras, marcas. Finitos: 488 cartas, 379 novedades goteadas, 210 guardianes (el bueno los agota antes de 300 h), 40 entregas a mano hasta el planeta 200.
 
-| Infinito | Finito |
-|---|---|
-| Planetas, semillas, nombres | 488 combinaciones de juego |
-| Niveles de Colmillo y Coraza | Efecto de ramas acotadas y conjuntos |
-| Cifras, marcas, encargos (plantillas repetidas) | Entregas a mano: hasta el planeta 200 (≈40 h) |
-| Conjuntos generados | Su variedad real: se sentirá repetida |
-
-**Puntos débiles.** (1) Colmillo y Coraza son una cinta: ρ se queda cerca de 1, y la habilidad solo cambia un 20 % las horas. La progresión que se siente debe venir de hitos, conjuntos y Presión. (2) Pasadas unas 100 h no hay reglas nuevas. (3) El modelo no prueba que sea divertido ni que u se comporte así en el motor: validar con bots reales y con el usuario antes de fabricar las 40 entregas.
+1. **Supuestos, no pruebas:** el 2,3× y la Presión óptima salen de fórmulas elegidas. Hay que medirlos con bots del motor.
+2. **Reliquias y bifurcaciones sin equilibrar:** el modelo no simula su efecto, así que no prueba que ninguna domine.
+3. **La ola es siempre igual** (0,75→1,78); puede volverse previsible. Probar formas distintas por constelación.
+4. **"Decisión nueva" = combinación nunca ofrecida.** A partir de ~200 h son solo recombinaciones y pueden sentirse iguales.
+5. **Compra:** hasta 18 min sin ella (la historia pide ≤3 viajes; aquí hay ~7). Cada corazón despierto sigue dando algo cumplido.
+6. **Coste:** 87 mecánicas compatibles entre sí más 40 entregas. Primera tanda sugerida: 6+6 reliquias, 3×3×3 guardianes y 6×5 misiones.
