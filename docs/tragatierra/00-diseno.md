@@ -175,3 +175,13 @@ Referencia: `referencias/comparacion-personajes.png` y `referencias/gemini/`. La
 4. **Los otros siete** toman la forma de las ilustraciones (escarabajo con cuerno en Y, araña con casco de minera, abejorro peludo, ajolote, salamandra con cola en llama, robot con cuerda, polilla con lunas) y sus colores ya establecidos.
 5. **Los aliados** (crías y demás) siguen el mismo estilo.
 6. Todo listo para sustituir piezas dibujadas por las pintadas cuando lleguen los encargos C3 y C4.
+
+## Decisiones v2.0: economía tras el loop 1 (`loops/01/diseno-economia.md`)
+1. **Jugar paga, abandonar no.** Un viaje cuenta (cofres, Oficio, encargos, bazar, aperturas) solo con 30 s de excavación activa o al agotar la energía. Al abandonar se cobra lo comido y la mitad del mineral. El mineral por minuto debe crecer con la profundidad: cortar pronto nunca rinde más que terminar.
+2. **Las gemas valen siempre.** Deben ser el freno de al menos un 30 % de las compras en cualquier hora de la partida. Vías: menos inflación, y un sumidero sin fin en el Taller, la **Fragua de gemas**: cambia gemas por mineral de cualquier mundo abierto o por niveles de maestría, con precio creciente. Los premios de misión se expresan en algo que siga valiendo (mineral, fichas, cofres, piezas).
+3. **Sin mesetas:** ningún tramo de 10 viajes sin una novedad que se use (pieza, evento, regla, enemigo, atajo, forma de aliado, situación). Se comprueba con un informe de novedades por viaje.
+4. **Cada personaje es el mejor en algo** y ninguno en todo: máximo ±15 % entre ellos en su terreno general. Hilda baja; Bolo y Zumbo ganan un papel propio.
+5. **Los aliados cambian la jugada** al subir de nivel, de forma visible.
+6. **El equipo se nota toda la partida:** cada conjunto cambia una forma de jugar y sigue siendo útil en el mundo 3; ninguno resta más del 5 % en ningún mundo.
+7. **La Presión es riesgo real:** su premio extra en mineral se cobra al llegar al corazón. Los sellos pagan mineral o fichas.
+8. **Los mundos viejos siguen vivos:** el nuevo suelta algo del anterior y la Fragua convierte, para no obligar a repetir.
