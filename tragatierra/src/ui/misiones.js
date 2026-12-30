@@ -59,7 +59,7 @@ export function monta(raiz, app, pide) {
   const abiertos = datos.MUNDOS.filter((m) => P.mundoAbierto(p, datos, m.id));
   const lista = datos.MISIONES.filter((m) => m.mundo === mundo).sort((a, b) => (estado(a).every(Boolean) - estado(b).every(Boolean)) || a.dificultad - b.dificultad);
   marco(raiz, app, {
-    titulo: 'Misiones', monedas: ['gemas', 'fichas'],
+    titulo: 'Misiones', clase: 'f-misiones', monedas: ['gemas', 'fichas'],
     cuerpo: [
       el('div', { class: 'seccion' }, el('h2', {}, 'Fijadas'), `${fijadas.length}/3`),
       ...fijadas.map((m) => tarjeta(m, true)),

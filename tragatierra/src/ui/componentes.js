@@ -1,3 +1,4 @@
+import { alCargar } from '../arte/imagenes.js';
 // Piezas DOM compartidas: dibujos del arte en lienzos, monedas, barras, marco de pantalla y hojas.
 import { fmt } from '../meta/numeros.js';
 import { fondoCSS, superficie, TINTA } from '../arte/materiales.js';
@@ -54,6 +55,9 @@ export function pic(w, h, draw, { vivo = false, clase = '', etiqueta = '' } = {}
   return c;
 }
 export const repinta = (c) => pinta(c, performance.now() / 1000);
+// cuando llega una pintura, los dibujos quietos de la pantalla se vuelven a pintar (una sola vez por tanda)
+let tanda = 0;
+alCargar(() => { tanda ||= requestAnimationFrame(() => { tanda = 0; for (const c of document.querySelectorAll('canvas.pic')) if (c.draw) repinta(c); }); });
 export const ic = (id, tam = 28, etiqueta) => pic(tam, tam, (g) => icono(g, id, tam / 2, tam / 2, tam), { etiqueta, clase: 'ic' });
 
 // ---------- monedas ----------

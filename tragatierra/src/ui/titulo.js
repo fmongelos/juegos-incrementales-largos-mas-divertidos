@@ -4,7 +4,7 @@ import { pantallaTitulo } from '../arte/portada.js';
 import { alCargar } from '../arte/imagenes.js';
 
 let lienzo = null;
-alCargar((id) => { if (id === 'portada' && lienzo?.isConnected) repinta(lienzo); });
+alCargar((id) => { if ((id === 'portada' || id === 'arte_presentacion') && lienzo?.isConnected) repinta(lienzo); });
 
 export function monta(raiz, app, sigue) {
   bloquea();

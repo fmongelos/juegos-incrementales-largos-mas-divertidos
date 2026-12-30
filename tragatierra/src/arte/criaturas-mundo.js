@@ -290,7 +290,19 @@ const GUARDIAN = {
     vol(g, pElipse(-1, -35, 25, 5.5), '#fff4e0', '#0c1448', 3); vol(g, pCirculo(41, -46 + resp * 2, 7), '#fff4e0', '#0c1448', 4);
   },
 };
-/** Guardián centrado; tam = ancho aproximado en px (~4 celdas). o: {estado:'activo'|'duerme'|'herido'|'vencido'} */
+// copias teñidas de una pintura (una vez cada una: nada de ctx.filter por cuadro)
+const tintes = new WeakMap();
+function tenida(img, color) {
+  let m = tintes.get(img); if (!m) tintes.set(img, m = new Map());
+  let c = m.get(color);
+  if (!c) {
+    const w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
+    c = typeof document === 'undefined' ? new OffscreenCanvas(w, h) : Object.assign(document.createElement('canvas'), { width: w, height: h });
+    const q = c.getContext('2d'); q.drawImage(img, 0, 0); q.globalCompositeOperation = 'source-atop'; q.fillStyle = color; q.fillRect(0, 0, w, h); m.set(color, c);
+  }
+  return c;
+}
+/** Guardián centrado; tam = ancho aproximado en px (~4 celdas). o: {estado:'activo'|'duerme'|'herido'|'furioso'|'vencido'} */
 export function guardian(g, x, y, tam, t = 0, o = NADA) {
   const f = GUARDIAN[o.mundo] || GUARDIAN.huerto, e = o.estado || (o.herido ? 'herido' : 'activo');
   const pintada = imagen(`guardian_${o.mundo}`);
@@ -299,12 +311,15 @@ export function guardian(g, x, y, tam, t = 0, o = NADA) {
   if (e === 'herido') { g.translate(sen(t * 55) * 3, 0); halo(g, 0, 0, 66, '#ffffff', (t * 12) % 2 < 1 ? 0.9 : 0.2); }
   if (e === 'vencido') { g.rotate(sen(t * 2) * 0.12); g.scale(1, 0.92); }
   if (pintada) {
-    const r = e === 'duerme' ? sen(t * 1.6) * 0.025 : sen(t * 3) * 0.035, sacude = e === 'herido' ? sen(t * 50) * 3 : 0;
-    g.save(); g.translate(sacude, 46); g.scale(1 - r, 1 + r); g.rotate(e === 'vencido' ? 0.18 : 0);
-    if (e === 'duerme' || e === 'vencido') g.filter = 'brightness(.7)';
-    cabe(g, pintada, 0, -46, 110, 100); g.restore();
-    if (e === 'duerme') zzz(g, 26, -34, 7, t);
-  } else f(g, t, e);
+    const furia = e === 'furioso', r = e === 'duerme' ? sen(t * 1.6) * 0.025 : sen(t * (furia ? 9 : 3)) * (furia ? 0.05 : 0.035);
+    const sacude = e === 'herido' ? sen(t * 50) * 3 : furia ? sen(t * 31) * 1.2 : 0;
+    g.save(); g.translate(sacude, 46 - (e === 'activo' ? Math.abs(sen(t * 1.5)) * 2 : 0)); g.scale(1 - r, 1 + r); g.rotate(e === 'vencido' ? 0.18 : e === 'herido' ? sen(t * 24) * 0.07 : sen(t * 1.5) * 0.02);
+    const capa = e === 'duerme' || e === 'vencido' ? tenida(pintada, 'rgba(30,14,52,.42)') : e === 'herido' && (t * 12) % 2 < 1 ? tenida(pintada, 'rgba(255,255,255,.75)') : pintada;
+    cabe(g, capa, 0, -46, 110, 100);
+    if (furia) { const a0 = g.globalAlpha; g.globalAlpha = a0 * (0.6 + sen(t * 9) * 0.4); cabe(g, tenida(pintada, 'rgba(255,40,30,.45)'), 0, -46, 110, 100); g.globalAlpha = a0; }
+    g.restore();
+    if (furia) { g.save(); g.translate(36, -38); const k = 1 + sen(t * 9) * 0.15; g.scale(k, k); for (const c of [['#2a0616', 6], ['#ff4a3a', 3]]) { g.strokeStyle = c[0]; g.lineWidth = c[1]; for (let q = 0; q < 4; q++) { g.beginPath(); g.moveTo(3, -10); g.quadraticCurveTo(3, -3, 10, -3); g.stroke(); g.rotate(Math.PI / 2); } } g.restore(); }
+  } else f(g, t, e === 'furioso' ? 'activo' : e);
   if (e === 'duerme') zzz(g, 30, -30, 8, t);
   if (e === 'vencido') for (let i = 0; i < 3; i++) { const a = t * 4 + (i * TAU) / 3; vol(g, estrella(cos(a) * 24, -44 + sen(a) * 7, 7), '#ffe04a', '#6a3404', 2); }
   if (o.vida !== undefined && e !== 'duerme') for (let i = 0; i < (o.vidaMax || 3); i++) { g.save(); g.translate((i - ((o.vidaMax || 3) - 1) / 2) * 17, -63); vol(g, pCorazon(7), i < o.vida ? '#ff3b78' : '#3a2440', '#1d0926', 2); g.restore(); }

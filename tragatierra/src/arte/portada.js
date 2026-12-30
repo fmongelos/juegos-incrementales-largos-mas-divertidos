@@ -1,7 +1,7 @@
 // Pantalla de título: la pintura, el logo "TRAGATIERRA" tallado por código y un poco de vida.
 // Coste por cuadro: 1 imagen, 1 sprite de logo, 4 halos y ~30 discos.
 import { TAU, TINTA, alfa, hash, sprite, estampa, lienzo, escala, halo, disco, pCirculo } from './materiales.js';
-import { imagen, pintaFija } from './imagenes.js';
+import { imagen, pintaFija, dibujaImagen } from './imagenes.js';
 
 const AN = 756, AL = 1344; // medidas de la pintura; las posiciones de abajo van en sus píxeles
 const FAROLES = [[301, 547, 46], [192, 626, 40]], CORAZON = [378, 1263];
@@ -93,6 +93,12 @@ function corazonRecortado(img) { // el corazón pintado, con borde difuso, para 
 }
 /** Pantalla de título completa en w x h. t: segundos desde que se abrió. Devuelve dónde quedó el logo y un sitio para el botón. */
 export function pantallaTitulo(g, w, h, t = 0) {
+  if (w > h * 1.15 && imagen('arte_presentacion')) { // pantalla apaisada: la ilustración de presentación
+    dibujaImagen(g, 'arte_presentacion', 0, 0, w, h, {});
+    const an = Math.min(w * 0.42, h * 0.8, 420), cy = an * 0.34 + 12;
+    logoTragatierra(g, w * 0.27, cy, an, t);
+    return { logo: { x: w * 0.27 - an / 2, y: cy - an * 0.3, w: an, h: an * 0.6 }, boton: { cx: w / 2, cy: h * 0.82 } };
+  }
   const img = imagen('portada'), k = Math.max(w / AN, h / AL), ox = (w - AN * k) / 2, oy = (h - AL * k) / 2;
   const P = (x, y) => [ox + x * k, oy + y * k];
   if (img) {

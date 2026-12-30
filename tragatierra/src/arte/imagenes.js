@@ -6,11 +6,11 @@ const gr = ['huerto', 'cristal', 'panal', 'mar', 'fragua', 'reloj', 'luna', 'bos
 const pj = ['mordi', 'bolo', 'hilda', 'zumbo', 'perla', 'brasa', 'tictac', 'nox'];
 // Los guardian_* sustituyen al guardián de código en la partida: las pinturas de presentación van en arte_*.
 /** Huecos admitidos. */
-export const HUECOS_IMAGEN = [...pj.flatMap((p) => ['cabeza', 'cuerpo', 'cuerno', 'casco', 'collar', 'ala', 'pantalla'].map((q) => `parte_${p}_${q}`)), 'icono_192', 'plaza', 'escena_cueva', 'escena_mapa', 'escena_armeria', 'arte_topo_rey', 'arte_golem', 'arte_reina', ...gr.slice(3).map((m) => `arte_${m}`), 'historia_1', 'historia_2', 'historia_3', ...gr.map((m) => `banda_${m}`), 'portada', 'icono', 'madriguera', ...gr.map((m) => `guardian_${m}`), ...gr.map((m) => `fondo_${m}`), ...pj.map((p) => `silueta_${p}`), ...pj.map((p) => `pj_${p}`), ...['miga', 'pelusa', 'conchi', 'olfa', 'lumi', 'mazo', 'trino', 'gorgo', 'baba', 'polo', 'eco', 'petardo'].map((a) => `al_${a}`), ...['taller', 'nidal', 'mascotas', 'armeria', 'sastreria', 'bazar', 'feria'].map((a) => `tend_${a}`)];
+export const HUECOS_IMAGEN = [...pj.flatMap((p) => ['cabeza', 'cuerpo', 'cuerno', 'casco', 'collar', 'ala', 'pantalla'].map((q) => `parte_${p}_${q}`)), 'icono_192', 'plaza', 'escena_cueva', 'escena_mapa', 'escena_armeria', 'escena_nidal', 'escena_museo', 'escena_tablon', 'escena_final', 'escena_universo', 'arte_presentacion', 'arte_topo_rey', 'historia_1', 'historia_2', 'historia_3', ...gr.map((m) => `banda_${m}`), 'portada', 'icono', 'madriguera', ...gr.map((m) => `guardian_${m}`), ...gr.map((m) => `fondo_${m}`), ...pj.map((p) => `silueta_${p}`), ...pj.map((p) => `pj_${p}`), ...['miga', 'pelusa', 'conchi', 'olfa', 'lumi', 'mazo', 'trino', 'gorgo', 'baba', 'polo', 'eco', 'petardo'].map((a) => `al_${a}`), ...['taller', 'nidal', 'mascotas', 'armeria', 'sastreria', 'bazar', 'feria'].map((a) => `tend_${a}`)];
 
 const ARCHIVO = /^[\w-]+(\.[\w-]+)*\.(webp|png|jpe?g)$/i;
 const hay = typeof Image !== 'undefined' && typeof fetch !== 'undefined';
-let base = new URL('../../img/', import.meta.url).href, tope = 24 * 1024 * 1024, bytes = 0, lista = null, generacion = 0;
+let base = new URL('../../img/', import.meta.url).href, tope = 40 * 1024 * 1024, bytes = 0, lista = null, generacion = 0;
 const registro = new Map(); // id -> archivo
 const cargadas = new Map(); // id -> {img, bytes}; el orden es el de uso
 const estado = new Map();   // id -> 'cargando' | 'fallo'

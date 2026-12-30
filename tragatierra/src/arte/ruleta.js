@@ -1,6 +1,7 @@
 // La Ruleta del Topo: rueda de feria de madriguera (madera, bombillas y el topo feriante).
 import { TAU, TINTA, mezcla, pieza, disco, linea, halo, sombraSuave, sprite, estampa, estampaGirada, pCirculo, pElipse, pPoli, pBlando, estrella, destello } from './materiales.js';
 import { ojo } from './personajes.js';
+import { imagen } from './imagenes.js';
 
 const sen = Math.sin, cos = Math.cos, NADA = {};
 export const PREMIOS = {
@@ -59,8 +60,10 @@ export function ruleta(g, x, y, radio, t, o = NADA) {
   const vel = o.encendido ? 9 : 1.5;
   for (let i = 0; i < 8; i++) { const u = ((i + 0.5) / 8) * TAU; farolillo(g, x + cos(u) * R * 1.13, y + sen(u) * R * 1.13 + sen(t * 2 + i) * 1.5, R * 0.075, (i + Math.floor(t * vel)) % 2 === 0); }
   // eje: el topo feriante
-  const eje = sprite(`rul|eje|${R}`, R * 0.9, R * 0.9, (q) => {
-    q.scale(R / 100, R / 100); pieza(q, pCirculo(0, 0, 28), { color: '#8a5a44', contorno: TINTA, grosor: 3, d: 9 });
+  const cara = imagen('tend_feria'); // la cara pintada del topo feriante
+  const eje = sprite(`rul|eje|${R}|${cara ? 'p' : ''}`, R * 0.9, R * 0.9, (q) => {
+    q.scale(R / 100, R / 100); pieza(q, pCirculo(0, 0, 28), { color: cara ? '#ffe9b0' : '#8a5a44', contorno: TINTA, grosor: 3, d: 9 });
+    if (cara) { const w = cara.naturalWidth, h = cara.naturalHeight; q.drawImage(cara, w * 0.17, 0, w * 0.83, h * 0.56, -32, -35, 64, (64 * h * 0.56) / (w * 0.83)); return; }
     for (const s of [-1, 1]) ojo(q, s * 10, -6, 7, 0, 0.2, '', s, '#2a0f08');
     pieza(q, pElipse(0, 7, 10, 7), { color: '#ff9a90', contorno: '#2a0f08', grosor: 2, d: 3 });
     pieza(q, pElipse(0, -20, 28, 7), { color: '#e8c060', contorno: TINTA, grosor: 2.5, d: 3 }); pieza(q, pBlando([-14, -22, -10, -38, 10, -38, 14, -22]), { color: '#e8c060', contorno: TINTA, grosor: 2.5, d: 4 }); linea(q, [-13, -26, 13, -26], '#4a9a3a', 4);

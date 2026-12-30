@@ -71,9 +71,9 @@ export function creaHud(raiz, app) {
     // el guardián irrumpe pintado, sin caja: poco más de un segundo y sin tapar el dedo
     llega(V) {
       const w = Math.round(Math.min(340, innerWidth - 24, innerHeight * 0.46)), h = Math.round(w * 0.9), t0 = performance.now();
-      const id = { cristal: 'arte_golem', panal: 'arte_reina' }[mundoId], nombreG = V.mundo.guardian.nombre;
+      const id = `guardian_${mundoId}`, nombreG = V.mundo.guardian.nombre;
       cartel.replaceChildren(pic(w, h, (g) => {
-        const t = (performance.now() - t0) / 1000, k = Math.min(1, t / 0.35), e = 1 + 2.2 * (k - 1) ** 3 + 1.2 * (k - 1) ** 2, img = id && imagen(id);
+        const t = (performance.now() - t0) / 1000, k = Math.min(1, t / 0.35), e = 1 + 2.2 * (k - 1) ** 3 + 1.2 * (k - 1) ** 2, img = imagen(id);
         g.save(); g.translate(w / 2, h * 0.44); g.scale(e, e);
         halo(g, 0, 0, w * 0.52, '#ff7a3a', 0.75);
         if (img) { const s = Math.min((w * 0.92) / img.width, (h * 0.84) / img.height); g.drawImage(img, -img.width * s / 2, -img.height * s / 2, img.width * s, img.height * s); }

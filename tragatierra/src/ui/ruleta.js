@@ -1,3 +1,4 @@
+import { imagen } from '../arte/imagenes.js';
 // Ruleta del Topo: cada sector mide exactamente su probabilidad de este giro.
 // El premio se decide y se guarda antes de girar; tocar la rueda salta la animación.
 import { el, boton, marco, pic, ic, hoja, chip, barra, estaQuieto, repinta } from './componentes.js';
@@ -29,8 +30,12 @@ export function monta(raiz, app) {
     }
     g.restore();
     pieza(g, pCirculo(x, y, R0 * 0.24), { color: '#8a5a44', contorno: TINTA, grosor: 3, d: 6 });
-    for (const s of [-1, 1]) { disco(g, x + s * R0 * 0.08, y - 3, R0 * 0.045, '#fff'); disco(g, x + s * R0 * 0.08, y - 2, R0 * 0.025, TINTA); }
-    disco(g, x, y + R0 * 0.07, R0 * 0.05, '#ff9a90');
+    const cara = imagen('tend_feria'); // el topo feriante pintado; hasta que llega, la carita de siempre
+    if (cara) { const an = R0 * 0.6, w = cara.naturalWidth * 0.83, h = cara.naturalHeight * 0.56; disco(g, x, y, R0 * 0.22, '#ffe9b0'); g.drawImage(cara, cara.naturalWidth * 0.17, 0, w, h, x - an / 2, y - (an * h) / w / 2 - 3, an, (an * h) / w); }
+    else {
+      for (const s of [-1, 1]) { disco(g, x + s * R0 * 0.08, y - 3, R0 * 0.045, '#fff'); disco(g, x + s * R0 * 0.08, y - 2, R0 * 0.025, TINTA); }
+      disco(g, x, y + R0 * 0.07, R0 * 0.05, '#ff9a90');
+    }
     g.fillStyle = '#fffaf0'; g.strokeStyle = TINTA; g.lineWidth = 3; g.beginPath(); g.moveTo(x - 14, y - R0 * 1.17); g.lineTo(x + 14, y - R0 * 1.17); g.lineTo(x, y - R0 * 0.86); g.closePath(); g.fill(); g.stroke();
   }, { vivo: true });
 

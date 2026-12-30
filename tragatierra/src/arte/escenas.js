@@ -35,6 +35,8 @@ export const ZONAS = {
 Object.assign(ZONAS, {
   historia_1: { fondo: '#1c1018', libre: [0.08, 0.80, 0.84, 0.16], luces: [[0.67, 0.71]] },
   historia_2: { fondo: '#2a1620', libre: [0.08, 0.06, 0.84, 0.16], luces: [[0.39, 0.55], [0.52, 0.57], [0.68, 0.70]] },
+  historia_3: { fondo: '#2a1420', libre: [0.08, 0.77, 0.84, 0.16], luces: [] },   // quién los durmió
+  escena_final: { fondo: '#2a1620', libre: [0.08, 0.77, 0.84, 0.16], luces: [] },
   escena_mapa: { fondo: '#2a1420', libre: [0.14, 0.14, 0.72, 0.64], luces: [[0.29, 0.16], [0.19, 0.35], [0.78, 0.35]] },
   escena_armeria: { fondo: '#3a2018', libre: [0.06, 0.64, 0.88, 0.24], luces: [[0.30, 0.21], [0.75, 0.16], [0.18, 0.62]] },
 });
@@ -89,14 +91,13 @@ export function pintaBanda(g, mundo, x, y, w, h, { bloqueado = false, radio = 12
   return hay;
 }
 
-const PINTADO = { cristal: 'arte_golem', panal: 'arte_reina' }; // Don Nabo (huerto) se dibuja por código
 /**
  * Cartel de llegada del guardián en (x,y,w,h); t = segundos desde que aparece (entra con rebote).
  * o: {nombre, caza: true para el topo rey de la misión de cacería}
  */
 export function tarjetaGuardian(g, mundo, x, y, w, h, t = 1, o = {}) {
   const k = Math.min(1, t / 0.45), e = 1 + 2.2 * (k - 1) ** 3 + 1.2 * (k - 1) ** 2, pie = o.nombre ? Math.min(34, h * 0.18) : 0;
-  const img = o.caza ? imagen('arte_topo_rey') : PINTADO[mundo] ? imagen(PINTADO[mundo]) : null;
+  const img = o.caza ? imagen('arte_topo_rey') : imagen(`guardian_${mundo}`);
   g.save(); g.translate(x + w / 2, y + h / 2); g.scale(e, e);
   g.fillStyle = 'rgba(28,12,34,.9)'; g.strokeStyle = TINTA; g.lineWidth = 4; g.beginPath(); g.roundRect(-w / 2, -h / 2, w, h, 16); g.fill(); g.stroke();
   halo(g, 0, -pie / 2, Math.min(w, h) * 0.55, '#ff7a3a', 0.55 + Math.sin(t * 5) * 0.12);

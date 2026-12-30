@@ -51,7 +51,7 @@ export function monta(raiz, app) {
         b.style.marginLeft = i % 2 ? '18px' : '0'; b.style.width = 'calc(100% - 18px)';
         return b;
       }),
-      el('div', { class: 'tarjeta magenta' }, ic('estrellafugaz', 48), el('div', { class: 'datos' }, el('strong', {}, 'Universo sin fin'), el('small', {}, 'Pronto: planetas sin límite al despertar los ocho corazones. Aún faltan planetas por llegar.'), barra(Object.values(p.mundos).filter((m) => m.corazon).length / 8, `${Object.values(p.mundos).filter((m) => m.corazon).length}/8`))),
+      boton([ic('estrellafugaz', 48), el('div', { class: 'datos' }, el('strong', {}, 'Universo sin fin'), el('small', {}, 'Pronto: planetas sin límite al despertar los ocho corazones. Aún faltan planetas por llegar.'), barra(Object.values(p.mundos).filter((m) => m.corazon).length / 8, `${Object.values(p.mundos).filter((m) => m.corazon).length}/8`))], () => hoja(raiz, [el('div', { class: 'universo-arte', role: 'img', 'aria-label': 'Un túnel que se abre a las estrellas' }), el('h2', {}, 'Universo sin fin'), el('p', {}, 'Cuando despierten los ocho corazones, el túnel sale al cielo.')]), 'tarjeta magenta'),
     ],
   });
   repite = () => { if (cuerpo.isConnected) monta(raiz, app); };

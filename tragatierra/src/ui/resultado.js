@@ -1,5 +1,6 @@
 // Fin del viaje: cuánto, qué se ha cumplido y qué toca ahora. Viajar otra vez es el botón grande.
 import { el, boton, marco, pic, ic, hoja, iconoMoneda } from './componentes.js';
+import { monta as historia } from './historia.js';
 import { NO_CUENTA } from './salir.js';
 import { premio } from './misiones.js';
 import { equipoPuesto } from './sistemas.js';
@@ -19,6 +20,11 @@ import { cofresPendientes, piezas } from '../meta/botin.js';
 
 export function monta(raiz, app, i) {
   if (!i) return app.abrir('madriguera');
+  // al despertar el tercer corazón (y el octavo, cuando los haya) se ve su lámina una sola vez, antes del recuento
+  const despiertos = Object.values(app.perfil.mundos).filter((m) => m.corazon).length;
+  for (const [n, serie, marca] of [[3, 'sueno', 'historia3'], [8, 'final', 'historiaFin']]) {
+    if (i.gano && despiertos >= n && !app.perfil.ajustes[marca]) return historia(raiz, app, () => { app.cambia((q) => { q.ajustes[marca] = true; }); monta(raiz, app, i); }, 0, serie);
+  }
   const p = app.perfil, datos = app.datos, mundo = app.mundo();
   const t0 = performance.now(), sube = (n, dur = 900) => Math.round(n * Math.min(1, (performance.now() - t0) / dur) ** 0.6);
   // el récord solo se celebra si es de verdad: un 10 % más hondo o una capa nueva

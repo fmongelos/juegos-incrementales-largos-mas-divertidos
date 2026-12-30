@@ -101,6 +101,6 @@ export function monta(raiz, app, extra) {
         el('strong', {}, o.nombre), el('small', {}, o.desc),
       ], () => { app.cambia((q) => P.elegirForma(q, datos, def.id, o.id)); app.suena('premio'); raiz.querySelector('.velo').remove(); rehaz(); }, 'casilla')))]);
   }
-  marco(raiz, app, { titulo: 'Equipo', monedas: ['gemas', 'mineral'], cuerpo, pestanas: pestanas() });
+  marco(raiz, app, { titulo: 'Equipo', monedas: ['gemas', 'mineral'], cuerpo, pestanas: pestanas(), clase: 'f-nidal' });
 
 }

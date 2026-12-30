@@ -20,7 +20,7 @@ export function monta(raiz, app) {
       el('div', { class: 'datos' }, el('strong', {}, l.nombre), el('small', {}, l.desc.replace(/\biman\b/gi, 'imán')), premio(app, l.premio, p.mundo), l.hecho ? null : barra(l.avance, `${l.va}/${l.meta}`)),
       l.puede ? boton('Recoger', () => recoge(L.reclamar(p, l.id)), 'verde') : null));
   marco(raiz, app, {
-    titulo: 'Museo', monedas: ['gemas', 'fichas'], cuerpo,
+    titulo: 'Museo', clase: 'f-museo', monedas: ['gemas', 'fichas'], cuerpo,
     pestanas: el('div', { class: 'pestanas', role: 'tablist' }, [['salas', 'Hallazgos', 'hallazgo'], ['logros', 'Logros', 'estrellaPremio']].map(([id, t, i]) =>
       el('button', { type: 'button', role: 'tab', 'aria-selected': String(pestana === id), onclick: () => { pestana = id; raiz.dataset.pantalla = ''; rehaz(); } }, ic(i, 28), el('span', {}, t)))),
   });

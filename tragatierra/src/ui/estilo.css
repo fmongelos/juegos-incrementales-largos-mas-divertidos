@@ -303,6 +303,10 @@ button.peq{font-size:.88rem;border-width:10px}
 .historia .acciones .saltar{flex:0 0 100px}
 .historia .acciones .principal{flex:1}
 .pantalla.f-mapa{background:linear-gradient(#14052a66,#14052a99),url(../../img/escena_mapa.webp) center/cover,#2a1242}
+.pantalla.f-nidal{background:linear-gradient(#14052a80,#14052ab3),url(../../img/escena_nidal.webp) center/cover,#2a1242}
+.pantalla.f-museo{background:linear-gradient(#14052a80,#14052ab3),url(../../img/escena_museo.webp) center/cover,#2a1242}
+.pantalla.f-misiones{background:linear-gradient(#14052a73,#14052a99),url(../../img/escena_tablon.webp) center top/cover,#2a1242}
+.universo-arte{width:100%;aspect-ratio:3/4;max-height:52vh;border-radius:14px;border:3px solid var(--tinta);background:url(../../img/escena_universo.webp) center/cover,#2a1242}
 .pantalla.f-armeria{background:linear-gradient(#14052a80,#14052acc),url(../../img/escena_armeria.webp) center/cover,#2a1242}
 /* franja oscura bajo el marcador: las gemas no se confunden con los contadores */
 .hud::before{content:'';position:absolute;left:0;right:0;top:0;height:calc(128px + var(--sr));background:linear-gradient(#14052af2 35%,#14052aa6 68%,#14052a00)}

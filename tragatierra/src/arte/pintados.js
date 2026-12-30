@@ -82,20 +82,27 @@ function figura(g, img, id, d, s) {
   const fase = (s.f / 6) * TAU, v = sen(fase), [cx, cy, cw, ch] = d.caja, base = cy + ch;
   const muerde = s.e === 'muerde' || s.e === 'furia' || s.e === 'habilidad', k = muerde ? 0.045 : 0.022;
   en(g, 0, base, 0, 1 - v * k * 0.7, 1 + v * k, () => { // respira y se aplasta apoyado en los pies
-    const P = d.partes;
-    if (id === 'zumbo' && P.ala) { g.globalAlpha *= 0.55; en(g, P.ala[4] + P.ala[2] * 0.2, P.ala[5] + P.ala[3] * 0.9, (s.f % 2 ? -0.42 : 0.2), 1, 1, () => pieza(g, img, d, 'ala')); g.globalAlpha /= 0.55; }
-    const ar = s.arrastre || 0;
-    if (id === 'nox') for (const [n, l] of [['alaI', 1], ['alaD', 0]]) { const a = P[n]; if (!a) continue; en(g, a[4] + a[2] * l, a[5] + a[3] * 0.45, (l ? 1 : -1) * ar * 0.3, 1 - abs(sen(fase)) * 0.2, 1, () => pieza(g, img, d, n)); }
-    if (P.llave) { const a = P.llave; en(g, a[4] + a[2] / 2, a[5], 0, max(0.18, abs(cos(fase / 2))), 1, () => pieza(g, img, d, 'llave')); }
-    if (s.paso) en(g, cx + cw / 2, cy + ch * 0.45, sen(fase) * 0.075, 1 + cos(fase * 2) * 0.02, 1 - cos(fase * 2) * 0.02, () => pieza(g, img, d, 'cuerpo')); // pataleo: contoneo entero, sin cortes
+    const ar = s.arrastre || 0, va = s.paso ? 1 : 0.35;
+    const mueve = (detras) => (d.anim || []).forEach(([n, tipo, px, py, atras], i) => {
+      if (!d.partes[n] || !atras === detras) return;
+      const par = i % 2 ? -1 : 1;
+      if (tipo === 'eco') { const a0 = g.globalAlpha; g.globalAlpha = a0 * 0.55; en(g, px, py, (s.f % 2 ? -0.3 : 0.14), 1, 1, () => pieza(g, img, d, n)); g.globalAlpha = a0; return; }
+      if (tipo === 'ala') { en(g, px, py, par * ar * 0.22, 1 - abs(sen(fase)) * 0.2, 1, () => pieza(g, img, d, n)); return; }
+      if (tipo === 'llave') { en(g, px, py, 0, max(0.2, abs(cos(fase / 2))), 1, () => pieza(g, img, d, n)); return; }
+      if (tipo === 'llama') { en(g, px, py, v * 0.07 - ar * 0.4, 1 - v * 0.06, 1 + sen(fase * 2) * 0.1, () => { if (!s.sinLuz) halo(g, px, py - 70, 80, '#ff9a2a', 0.5); pieza(g, img, d, n); }); return; }
+      const giro = tipo === 'cola' ? sen(fase) * 0.13 - ar * 0.3 : sen(fase + (i > 1 ? Math.PI : 0)) * par * (tipo === 'brazo' ? 0.16 : 0.09) * va; // cola, brazos y patas
+      en(g, px, py, giro, 1, 1, () => pieza(g, img, d, n));
+    });
+    mueve(true);
+    if (s.paso) en(g, cx + cw / 2, cy + ch * 0.45, sen(fase) * 0.06, 1 + cos(fase * 2) * 0.02, 1 - cos(fase * 2) * 0.02, () => pieza(g, img, d, 'cuerpo'));
     else pieza(g, img, d, 'cuerpo');
-    if (P.llama) { const a = P.llama; if (!s.sinLuz) halo(g, a[4] + a[2] / 2, a[5] + a[3] * 0.6, a[2] * 0.85, '#ff9a2a', 0.55); en(g, a[4] + a[2] / 2, a[5] + a[3], v * 0.07 - ar * 0.45, 1 - v * 0.07, 1 + sen(fase * 2) * 0.1, () => pieza(g, img, d, 'llama')); }
+    mueve(false);
     const lin = d.linea;
     if (s.parp || s.e === 'feliz' || s.e === 'dolor') d.ojos.forEach(([x, y, rx, ry, piel], i) => parpado(g, x, y, rx, ry, piel, lin, s.e === 'feliz' || s.e === 'dolor' ? s.e : 'cierra', i ? -1 : 1));
     if (s.e === 'furia') cejas(g, d.ojos, lin);
     if (s.ab > 0) {
-      const [a, b] = d.ojos, sep = b ? abs(b[0] - a[0]) : d.boca[2] * 4, w = min(d.boca[2] * 2.3, sep * 0.52), ojoAbajo = (a[1] + a[3] + (b || a)[1] + (b || a)[3]) / 2;
-      mordisco(g, d.boca[0], max(d.boca[1] - w * 0.3, ojoAbajo - w * 0.12), w, s.ab, lin);
+      const [a, b] = d.ojos, ojoAbajo = (a[1] + a[3] + (b || a)[1] + (b || a)[3]) / 2, w = d.boca[2] * 1.2; // la boca pintada, abierta del todo
+      mordisco(g, d.boca[0], max(d.boca[1] - w * 0.3, ojoAbajo - w * 0.1), w, s.ab, lin);
     }
   });
 }

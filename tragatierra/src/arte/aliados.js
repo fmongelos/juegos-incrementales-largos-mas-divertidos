@@ -124,6 +124,22 @@ const DELANTE = {
   colmillazos(g, t, col, lin) { for (const s of [-1, 1]) vol(g, pPoli([s * 7, 17, s * 19, 17, s * 15, 36]), '#fffaf0', lin, 3); for (const s of [-1, 1]) vol(g, pPoli([s * 20, -26, s * 34, -46, s * 34, -18]), col, lin, 4); },
   taladro(g, t, col, lin) { vol(g, pPoli([-16, -28, 0, -58, 16, -28]), '#dfe9ff', '#19203d', 6); for (let i = 0; i < 3; i++) { const u = (i + ((t * 4) % 1)) / 3, y = -28 - u * 27, w = 15 * (1 - u); linea(g, [-w, y + 3, w, y - 3], '#6f7fb8', 3); } },
 };
+// dónde caen la coronilla, los ojos y la boca de cada lámina (caja de 100): [coronilla x, y, ojos x, y, media separación, boca y]
+const ANCLAS = {
+  miga: [-20, -20, -23, 0, 12, 12], pelusa: [0, -20, 0, 3, 9, 17], conchi: [0, -41, 0, 10, 10, 26], olfa: [0, -40, 0, -19, 12, 22],
+  lumi: [0, -36, 0, -17, 11, -1], mazo: [-9, -37, -16, 5, 9, 22], trino: [0, -24, 0, -2, 11, 14], gorgo: [-2, -38, -2, -12, 13, 7],
+  baba: [-18, -34, 25, -33, 13, 20], polo: [0, -44, 0, -25, 15, -10], eco: [0, -45, 0, -16, 15, 8], petardo: [0, -32, 0, 4, 11, 20],
+};
+// los accesorios están dibujados para el cuerpo de código (coronilla en -28, ojos en -8, boca en 17): se recolocan sobre la lámina
+function accesorio(g, t, f, id, espejo) {
+  const d = DELANTE[f.acc]; if (!d) return;
+  const [tx, ty, ex, ey, dx, by] = ANCLAS[id], m = espejo ? -1 : 1;
+  g.save();
+  if (f.acc === 'lentes') { g.translate(ex * m, ey); g.scale(dx / 13, dx / 13); g.translate(0, 8); }
+  else if (f.acc === 'colmillazos') { g.translate(ex * m, by); g.scale(0.7, 0.7); g.translate(0, -17); }
+  else { g.translate(tx * m, ty); g.scale(0.82, 0.82); g.translate(0, 28); }
+  d(g, t, f.color, mezcla(f.color, TINTA, 0.78)); g.restore();
+}
 /** Formas activas a partir de lo que guarda la partida (ids en cualquier clave). */
 function formasDe(A, formas) {
   const v = formas ? (Array.isArray(formas) ? formas : Object.values(formas)) : [];
@@ -164,13 +180,15 @@ function pintaAliado(g, x, y, tam, t, o) {
   for (const f of fs) DETRAS[f.acc]?.(g, t, f.color, mezcla(f.color, TINTA, 0.78));
   const lin = mezcla(col, TINTA, 0.8);
   const foto = imagen(`al_${id}`); // lámina pintada (tools/traer.py e1/e2): mira a la izquierda
+  if (foto && id === 'lumi') halo(g, 0, 16, 52, '#ffe45c', 0.75 + sen(t * 4) * 0.15);
+  if (foto && id === 'petardo') halo(g, 16, -38, 18, '#ffb02e', 0.6 + sen(t * 11) * 0.4);
   if (foto) { g.save(); if (cos(a) > 0.3) g.scale(-1, 1); const q = e === 'muerde' || e === 'furia' ? abs(sen(t * 12)) * 0.08 : sen(t * 4) * 0.03; g.translate(0, 46); g.scale(1 + q, 1 - q); cabe(g, foto, 0, -46, 100, 100); g.restore(); }
   else if (id === 'miga') personaje(g, 0, 6, 46, t, { id: 'mordi', ang: a, estado: e, sombra: false });
   else {
     g.rotate(cos(a) * 0.14); if (e === 'furia') halo(g, 0, 0, 60, '#ffd23a', 0.8);
     CUERPO[id](g, t, col, lin, { mx: cos(a) * 0.8, my: sen(a) * 0.8, cara: e === 'dolor' ? 'dolor' : e === 'feliz' ? 'feliz' : (t % 3.4) < 0.12 ? 'cerrado' : '', abre: e === 'muerde' || e === 'furia' || e === 'feliz' });
   }
-  for (const f of fs) DELANTE[f.acc]?.(g, t, f.color, mezcla(f.color, TINTA, 0.78));
+  for (const f of fs) { if (foto) accesorio(g, t, f, id, cos(a) > 0.3); else DELANTE[f.acc]?.(g, t, f.color, mezcla(f.color, TINTA, 0.78)); }
   if (f10) for (let i = 0; i < 3; i++) { const u = t * 1.6 + (i * TAU) / 3; g.fillStyle = '#fff'; g.fill(estrella(cos(u) * 46, sen(u) * 40, 7, 4, 0.25)); }
   g.restore();
 }
