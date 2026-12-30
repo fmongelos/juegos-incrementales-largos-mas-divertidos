@@ -9,8 +9,7 @@ export function monta(raiz, app) {
   const y = raiz.querySelector('.cuerpo')?.scrollTop || 0;
   const despierto = !!p.mundos[mundo.id]?.corazon, record = p.mundos[mundo.id]?.record || 0;
   const nivel = despierto ? P.presionDe(p, mundo.id) : 0, retos = P.retos(p, datos), mineral = mundo.mineral.nombre.toLowerCase();
-  const premioSellos = retos.filter((r) => r.activo).reduce((s, r) => s + r.premio, 0);
-  const gemas = Math.round(((1 + premioSellos) * (1 + 0.2 * nivel) - 1) * 100), mas = 15 * nivel;
+  const mas = 15 * nivel;
   const fila = (icono, titulo, sub, extra, onclick, clase = '') => boton([icono, el('div', { class: 'datos' }, el('strong', {}, titulo), sub ? el('small', {}, sub) : null), extra], onclick, 'tarjeta ' + clase);
   const cuanto = (riesgo, premio) => el('div', { class: 'cuanto' }, el('span', { class: 'riesgo' }, ic('est_peligro', 22, 'Riesgo'), riesgo), el('span', { class: 'gana' }, ic('estrellaPremio', 22, 'Premio'), premio));
   marco(raiz, app, {
@@ -28,11 +27,12 @@ export function monta(raiz, app) {
       el('div', { class: 'seccion' }, el('h2', {}, 'Presión')),
       despierto ? el('div', { class: 'tarjeta columna-t' },
         el('div', { class: 'niveles' }, [0, 1, 2, 3, 4, 5].map((n) => boton(String(n), () => { app.haz(P.elegirPresion(p, n), 'clic'); rehaz(); }, 'peq' + (nivel === n ? ' verde' : '')))),
-        nivel ? cuanto(`Golpes +${15 * nivel} %, gasto +${8 * nivel} %, más bichos`, `Gemas +${20 * nivel} %, ${mineral} +${mas} %`) : cuanto('Sin riesgo extra', 'Premio normal'))
+        nivel ? [cuanto(`Golpes +${15 * nivel} %, gasto +${8 * nivel} %, más bichos`, `Gemas +${20 * nivel} %`), el('small', {}, `Y ${mineral} +${mas} %, solo si llegas al corazón.`)] : cuanto('Sin riesgo extra', 'Premio normal'))
         : el('div', { class: 'tarjeta columna-t apag' }, el('div', { class: 'fila-t' }, ic('est_candado', 30), el('strong', { class: 'datos' }, `Despierta ${mundo.nombre}`)),
-          barra(record / mundo.profundo, `${record} de ${mundo.profundo} m`), cuanto('Hasta +75 % golpes', `Hasta +100 % gemas y +75 % ${mineral}`)),
-      el('div', { class: 'seccion' }, el('h2', {}, 'Retos'), gemas ? el('b', { class: 'premio-reto' }, `Total: +${gemas} % gemas`) : null),
-      ...retos.map((s) => fila(ic(s.activo ? 'est_hecho' : 'est_peligro', 40), s.nombre, s.desc, el('b', { class: 'premio-reto' }, `+${Math.round(s.premio * 100)} %`, el('small', {}, 'gemas')), () => { app.haz(P.alternarSello(p, datos, s.id), 'clic'); rehaz(); }, s.activo ? 'magenta' : '')),
+          barra(record / mundo.profundo, `${record} de ${mundo.profundo} m`), cuanto('Hasta +75 % golpes', 'Hasta +100 % gemas'), el('small', {}, `Y hasta +75 % de ${mineral} si llegas al corazón.`)),
+      el('div', { class: 'seccion' }, el('h2', {}, 'Retos')),
+      el('small', {}, 'Cobras el reto si llegas al menos a la mitad de tu récord.'),
+      ...retos.map((s) => fila(ic(s.activo ? 'est_hecho' : 'est_peligro', 40), s.nombre, s.desc, el('b', { class: 'premio-reto' }, s.paga), () => { app.haz(P.alternarSello(p, datos, s.id), 'clic'); rehaz(); }, 'reto ' + (s.activo ? 'magenta' : ''))),
       p.fijadas.length ? el('div', { class: 'seccion' }, el('h2', {}, 'En el viaje'), ...P.configViaje(p, datos, { semilla: 1 }).misiones.filter((m) => p.fijadas.includes(m.def.id)).map((m) => el('small', {}, m.def.nombre))) : null,
     ],
   });

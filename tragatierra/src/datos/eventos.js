@@ -25,4 +25,6 @@ export default [
     if (!yo.hecho && ctx.J.max > 60) { yo.hecho = true; const [c, r] = delante(ctx, 9); ctx.pon(c, r, 'cofre_madera'); for (const [x, y] of [[-1, 0], [1, 0], [0, -1], [-1, -1], [1, -1]]) ctx.pon(c + x, r + y, 'dura'); }
   } } }),
   ev('cadena', 96, 'Fiebre del eco', 'Cada gema gorda atrae a sus vecinas', { ganchos: { alGema(ctx, yo, c, r, base) { if (base > 1) ctx.atrae(c + 0.5, r + 0.5, 3, 1); } } }),
+  ev('calma', 108, 'Tarde tranquila', 'El tiempo pasa despacio', { mods(st) { st.gastoMult *= 0.85; st.vel *= 0.92; } }),
+  ev('relampago', 120, 'Ráfagas', 'Cada pocos segundos, un acelerón', { ganchos: { porPaso(ctx, yo, dt) { if (cada(yo, dt, 6)) { ctx.impulsa({ seg: 1, vel: 1.9, rad: 0.5, fuerza: 8 }); ctx.texto(ctx.J.x, ctx.J.y - 2, '¡ráfaga!', '#fff27a', 19); } } } }),
 ];

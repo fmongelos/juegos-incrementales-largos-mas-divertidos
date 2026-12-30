@@ -37,6 +37,7 @@ export function monta(raiz, app, i) {
   ];
   // el marcador solo cuenta lo comido: aquí se ve de dónde sale el resto
   if (i.hondo > 0 && i.hondo < i.gemas) cuerpo.push(el('div', { class: 'desglose' }, el('span', {}, `${i.gemas - i.hondo} comiendo`), '+', el('span', {}, `${i.hondo} por llegar hondo`)));
+  if (i.retoMineral || i.retoFichas) cuerpo.push(el('div', { class: 'desglose' }, 'Por tus retos:', i.retoMineral ? el('span', {}, `+${i.retoMineral} ${mundo.mineral.nombre.toLowerCase()}`) : null, i.retoFichas ? el('span', {}, `+${i.retoFichas} ficha${i.retoFichas > 1 ? 's' : ''}`) : null));
   if (i.regalo) cuerpo.push(el('div', { class: 'tarjeta oro' }, ic('estrellaPremio', 36), el('div', { class: 'datos' }, `Regalo de bienvenida: +${i.regalo} gemas`)));
   // primero lo que se puede hacer ahora, a la vista sin desplazar
   const cofres = cofresPendientes(p).total;

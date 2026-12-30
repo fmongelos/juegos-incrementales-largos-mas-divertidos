@@ -121,7 +121,7 @@ export function eventoDe(p, datos, semilla = p.viajes * 7919) {
 
 // ---------- Fragua de gemas: el sumidero sin fin ----------
 // Cambia gemas por mineral de cualquier mundo abierto, o por maestría (una ficha). Cada vez cuesta más.
-export const FRAGUA = { mineral: { base: 3000, g: 1.13, da: 4 }, maestria: { base: 25000, g: 1.2, da: 1 } };
+export const FRAGUA = { mineral: { base: 8000, g: 1.2, da: 2 }, maestria: { base: 25000, g: 1.2, da: 1 } };
 export function fragua(p, datos) {
   const oferta = (id, nombre, tipo, abierto) => {
     const f = FRAGUA[tipo], veces = p.fragua[id] || 0, coste = Math.round((f.base * f.g ** veces) / 5) * 5;
@@ -201,7 +201,7 @@ export function aplicaViaje(p, datos, r) {
   p.minerales[mundo.mineral.id] = (p.minerales[mundo.mineral.id] || 0) + informe.mineral;
   // los mundos viejos siguen vivos: cavar en uno nuevo suelta también mineral del anterior
   const k = datos.MUNDOS.indexOf(mundo);
-  if (k > 0 && informe.mineral >= 4) { const viejo = datos.MUNDOS[k - 1].mineral.id, n = Math.floor(informe.mineral / 4); p.minerales[viejo] = (p.minerales[viejo] || 0) + n; informe.antiguo = { id: viejo, n }; }
+  if (k > 0 && informe.mineral >= 6) { const viejo = datos.MUNDOS[k - 1].mineral.id, n = Math.floor(informe.mineral / 6); p.minerales[viejo] = (p.minerales[viejo] || 0) + n; informe.antiguo = { id: viejo, n }; }
   rm.record = Math.max(rm.record, r.prof);
   if (r.gano) rm.corazon = true;
     for (const h of r.hallazgos) if (!p.album.includes(h)) p.album.push(h);

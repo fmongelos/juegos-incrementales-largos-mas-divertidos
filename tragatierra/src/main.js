@@ -219,6 +219,7 @@ function cuadro(ms) {
   let n = 0; while (resto >= PASO * 0.75 && n++ < 3) { if (!pausado) paso(); resto -= PASO; }
   // bajar la resolución rehace los dibujos: se hace tapado por las cartas y a trocitos
   if (V.fase === 'mutacion' && (aplicaCalidad(true) || render.templando)) quietos = 0;
+  if (V.fase === 'mutacion' && render.templando) bloquea(120);   // las cartas esperan a que esté todo redibujado
   render.particulas.franja = hud.franja;
   render.dibuja(dedo);
   hud.actualiza(V);

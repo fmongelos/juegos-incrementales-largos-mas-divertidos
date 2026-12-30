@@ -365,3 +365,4 @@ html.reposo .globo,html.reposo button.viajar,html.reposo .casa *{animation-play-
 .ir{flex:none;font:400 2rem var(--tit)}
 .cuerpo button.proximo{flex:none;align-self:center;margin:2px 0;display:flex;align-items:center;gap:6px;width:max-content;max-width:96%;min-height:48px;padding:4px 10px;background:#14052ae0;border:2px solid #ffe14d;border-image:none;border-radius:99px;font:400 .9rem var(--tit)}
 .proximo>*{margin:0}
+.cuerpo .tarjeta.reto .datos>small{-webkit-line-clamp:4}

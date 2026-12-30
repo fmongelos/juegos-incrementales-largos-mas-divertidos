@@ -75,7 +75,7 @@ export function creaRender(cv) {
   }
   function preparaTodo() { caliente = false; telon = V.fase === 'listo' || V.fase === 'mutacion'; raices = new Map(); horneaFondo(); horneaGemas(); adornos.prepara(V, arteDe(), vista.C, vista.dpr); terreno.prepara(V, vista, { fondo, cielo, alto: FH }); }
 
-  let estela = null, reloj = 0, caliente = false, telon = false, tareas = [], resto = 0, turno = 0; const rastro = [];
+  let estela = null, reloj = 0, caliente = false, telon = false, tareas = [], resto = 0; const rastro = [];
   const ESTADOS = ['reposo', 'muerde', 'furia', 'dolor', 'feliz', 'habilidad'];
   // Todo lo que costaría un tirón (dibujos de cada gesto, aliados, fondo, gemas) se crea a trocitos,
   // tras un telón del color de la tierra, antes del primer toque.
@@ -214,7 +214,7 @@ export function creaRender(cv) {
       if (!tiras) { if (tareas.length > resto) tareas.shift()(); else telon = false; }
       g.fillStyle = colorFondo; g.fillRect(-ox - 20, -20, ancho + 40, H + 40); g.restore(); return;
     }
-    if (V.fase !== 'juego' || !(++turno % 4)) tareas.shift()?.();
+    if (V.fase !== 'juego') tareas.shift()?.();
     const vuelo = V.fase === 'canon';
     if (vuelo) {
       terreno.adelanta(g, V.cfg.inicio - (H * 0.34) / C, H);
