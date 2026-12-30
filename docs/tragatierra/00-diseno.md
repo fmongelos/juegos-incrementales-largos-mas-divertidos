@@ -166,3 +166,12 @@ Donde ese documento y este difieran, manda este.
 ## Decisiones v1.8
 1. El especial de la ruleta da una pieza de conjunto que falte o un aspecto (sustituye a la lista cerrada de v1.4). La última pieza de Corona la da el guardián del Mundo 3, siempre: no depende de la suerte.
 2. Queda por resolver en los loops: hasta 39 viajes sin pieza nueva al final de la primera colección, y piezas muy desiguales (Despensa +37 % de gemas, Raíz -12 % con el bot).
+
+## Decisiones v1.9: los personajes se ven como en las ilustraciones (petición del usuario)
+Referencia: `referencias/comparacion-personajes.png` y `referencias/gemini/`. Las ilustraciones mandan sobre el dibujo anterior.
+1. **Vista de tres cuartos, de cara al jugador**, no desde arriba. La cabeza nunca queda boca abajo: se inclina, mira y se voltea a izquierda o derecha según el rumbo; el cuerpo la sigue por detrás.
+2. **Mismo personaje en todas partes:** excavando, en la Madriguera, en el equipo, en el resultado y en la portada.
+3. **Mordi:** cabeza grande y redonda rosa suave, ojos grandes con brillo, boca enorme con pocos colmillos y lengua, dos antenas con farolillo, cuerpo de anillos con patitas y cola de bolitas doradas.
+4. **Los otros siete** toman la forma de las ilustraciones (escarabajo con cuerno en Y, araña con casco de minera, abejorro peludo, ajolote, salamandra con cola en llama, robot con cuerda, polilla con lunas) y sus colores ya establecidos.
+5. **Los aliados** (crías y demás) siguen el mismo estilo.
+6. Todo listo para sustituir piezas dibujadas por las pintadas cuando lleguen los encargos C3 y C4.
