@@ -1,0 +1,51 @@
+/* Estilo provisional de la interfaz; el agente de interfaz lo reemplaza. */
+:root{--oscuro:#1d0926;--tit:'Dela Gothic One','Arial Black',system-ui,sans-serif}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#2a1242;color:#fff;font:700 15px/1.25 Rubik,system-ui,sans-serif;overscroll-behavior:none;-webkit-user-select:none;user-select:none}
+#juego,#lienzo,#ui{position:fixed;inset:0;width:100%;height:100%}
+#lienzo{display:block;touch-action:none}
+#ui{pointer-events:none}
+#ui>*{pointer-events:auto}
+button{font:inherit;color:#fff;border:3px solid var(--oscuro);border-radius:12px;background:#7a55b0;min-height:48px;padding:8px 12px;box-shadow:inset 0 2px 0 #fff5,0 3px 0 var(--oscuro);touch-action:manipulation;cursor:pointer}
+button:active{transform:translateY(3px);box-shadow:inset 0 2px 0 #fff5}
+[hidden]{display:none!important}
+.habilidad{position:absolute;left:50%;margin-left:-44px;bottom:calc(14px + env(safe-area-inset-bottom));width:88px;height:64px;overflow:hidden;background:#3d2a66;font:400 15px var(--tit);padding:0}
+.habilidad i{position:absolute;left:0;right:0;bottom:0;background:#a8430f}
+.habilidad span{position:relative;text-shadow:0 2px 0 var(--oscuro)}
+.habilidad.lista{background:#e6368c;animation:late .8s infinite}
+.habilidad.lista i{background:transparent}
+@keyframes late{50%{transform:scale(1.08);filter:brightness(1.25)}}
+.icono{position:absolute;right:8px;top:calc(8px + env(safe-area-inset-top));width:48px;height:48px;padding:0;font-size:22px}
+.pantalla{position:absolute;inset:0;display:flex;flex-direction:column;gap:8px;background:#2a1242;padding:calc(8px + env(safe-area-inset-top)) 8px calc(8px + env(safe-area-inset-bottom))}
+.pantalla header{display:grid;grid-template-columns:48px 1fr;gap:4px 8px;align-items:center}
+.pantalla h1{margin:0;font:400 19px var(--tit);color:#ffe14d;text-align:center;padding-right:48px}
+.monedas{grid-column:1/-1;display:flex;justify-content:center;gap:16px}
+.gemas{color:#ffe14d}.mineral{color:#ffb02e}
+.cuerpo{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:8px}
+.cuerpo>*{flex:none}
+.cuerpo h2{margin:8px 0 0;font:400 15px var(--tit)}
+.cuerpo p{margin:0}.centro{text-align:center}
+footer{display:flex;flex-wrap:wrap;gap:8px}
+.principal{flex:1 0 100%;min-height:64px;font:400 26px var(--tit);background:#e6368c}
+.secundario{flex:1}
+.sitios{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.sitio{min-height:72px}.sitio strong,.sitio small{display:block}
+.rejilla{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ficha{background:#4a4261}.ficha strong,.ficha small,.ficha em{display:block}
+.ficha em{margin-top:4px;font-style:normal;color:#e8defc}
+.ficha.comprable{background:#0c8f7c}.ficha.comprable em{color:#fff27a}
+.ficha.falta{background:#8a4228}.ficha.max{background:#a06c14}
+article{display:flex;gap:8px;background:#3d2063;border-radius:12px;padding:8px}
+article small,article strong{display:block}
+article button{margin-top:4px}
+.pero{color:#ffb26a}.hecha{color:#8dffb0}.nuevo{color:#ff9ad2}
+.activo{background:#0c8f7c}
+.retrato{align-self:center;flex:none}
+.resultado .cuerpo{align-items:center;justify-content:center;text-align:center}
+.enorme{font:400 56px var(--tit)}.ganado{font-size:19px;color:#8dffb0}
+.mutacion{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;gap:12px;padding:16px 16px calc(24px + env(safe-area-inset-bottom));background:#1d0926aa}
+.mutacion h2{margin:0;text-align:center;font:400 26px var(--tit);color:#fff27a}
+.carta{min-height:80px;border-width:4px;background:#3d2063}.carta strong{display:block;font:400 19px var(--tit)}
+.aviso{position:absolute;left:12px;right:12px;bottom:calc(100px + env(safe-area-inset-bottom));background:#3d2063;border:3px solid var(--oscuro);border-radius:12px;padding:12px;text-align:center;pointer-events:none}
+.dialogo{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;gap:12px;padding:24px;background:#1d0926ee;text-align:center}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}

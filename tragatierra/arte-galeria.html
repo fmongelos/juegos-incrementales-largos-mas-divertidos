@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tragatierra · galería de arte</title>
+<style>
+  body{margin:0;background:#241033;color:#fff4e0;font:700 14px system-ui,sans-serif}
+  h2{margin:16px 12px 6px;font-size:19px}
+  nav{padding:8px 12px;display:flex;flex-wrap:wrap;gap:8px}
+  nav a{color:#ffe45c}
+  canvas{display:block}
+</style>
+<nav id="nav"></nav>
+<main id="main"></main>
+<script type="module">
+import * as M from './src/arte/materiales.js';
+import * as PJ from './src/arte/personajes.js';
+const opc = new URLSearchParams(location.search), solo = opc.get('s'), fijo = opc.has('t') ? Number(opc.get('t')) : null;
+const main = document.getElementById('main'), nav = document.getElementById('nav');
+const escenas = [];
+export function escena(id, titulo, w, h, pintar) {
+  nav.insertAdjacentHTML('beforeend', `<a href="?s=${id}">${titulo}</a>`);
+  if (solo && !solo.split(',').includes(id)) return;
+  const t = document.createElement('h2'); t.textContent = titulo; main.append(t);
+  const c = document.createElement('canvas'), e = M.escala();
+  c.id = id; c.width = w * e; c.height = h * e; c.style.width = w + 'px'; c.style.height = h + 'px';
+  main.append(c);
+  const g = c.getContext('2d');
+  escenas.push({ c, g, e, w, h, pintar, visible: true });
+}
+const rotulo = (g, s, x, y, col = '#fff4e0', tam = 11) => { g.font = `800 ${tam}px system-ui,sans-serif`; g.textAlign = 'center'; g.lineWidth = 3; g.strokeStyle = '#1d0926'; g.strokeText(s, x, y); g.fillStyle = col; g.fillText(s, x, y); };
+
+// ---------- extensiones (las demás secciones) ----------
+const modulos = {};
+for (const n of ['mundos', 'aliados', 'iconos', 'mascotas', 'equipo', 'tenderos', 'ruleta']) { try { modulos[n] = await import(`./src/arte/${n}.js`); } catch (err) { if (!String(err).includes('fetch')) console.error(n, err); } }
+
+const IDS = PJ.IDS_PERSONAJES, ESTADOS = ['reposo', 'muerde', 'furia', 'dolor', 'feliz', 'habilidad'];
+escena('juego', 'Personajes · tamaño real de juego', 390, 8 * 72 + 20, (g, t) => {
+  const fondos = ['#b56d3a', '#3b4aa8', '#e0a028'];
+  fondos.forEach((f, i) => { g.fillStyle = f; g.fillRect(i * 130, 0, 130, 600); });
+  IDS.forEach((id, i) => {
+    PJ.personaje(g, 65, 48 + i * 72, 30, t, { id, ang: 0, estado: 'muerde', vel: 1, mira: { x: 200, y: 60 + i * 72 } });
+    PJ.personaje(g, 195, 48 + i * 72, 30, t, { id, ang: t + i, estado: 'reposo' });
+    PJ.personaje(g, 325, 48 + i * 72, 30, t, { id, ang: Math.PI * 0.6, estado: (t % 4) < 2 ? 'feliz' : 'habilidad' });
+  });
+});
+escena('estados', 'Personajes · grandes y estados', 6 * 150, 8 * 150, (g, t) => {
+  IDS.forEach((id, i) => ESTADOS.forEach((estado, j) => {
+    g.fillStyle = (i + j) % 2 ? '#8a4f33' : '#7d452d'; g.fillRect(j * 150, i * 150, 150, 150);
+    PJ.personaje(g, j * 150 + 75, i * 150 + 75, 48, t, { id, estado, ang: j === 1 ? Math.PI : j === 2 ? -0.6 : j === 5 ? 0 : 0.35, vel: 1 });
+    rotulo(g, `${id} · ${estado}`, j * 150 + 75, i * 150 + 144);
+  }));
+});
+escena('retratos', 'Retratos', 4 * 180, 2 * 196, (g, t) => {
+  IDS.forEach((id, i) => { const x = (i % 4) * 180 + 90, y = Math.floor(i / 4) * 196 + 90; PJ.retrato(g, x, y, 168, t, { id, fondo: true, estado: fijo === null && (t % 6) > 4.5 ? 'feliz' : 'reposo' }); rotulo(g, PJ.PERSONAJES[id].nombre, x, y + 96, '#ffe45c', 15); });
+});
+escena('siluetas', 'Siluetas bloqueadas', 4 * 120, 2 * 124, (g, t) => {
+  g.fillStyle = '#5b3a6e'; g.fillRect(0, 0, 480, 248);
+  IDS.forEach((id, i) => PJ.silueta(g, (i % 4) * 120 + 60, Math.floor(i / 4) * 124 + 62, 112, t, { id }));
+});
+const extra = await import('./arte-galeria-extra.js').catch((e) => { console.error(e); return null; });
+extra?.monta({ escena, rotulo, M, PJ, ...modulos });
+
+let t0 = performance.now();
+window.medidas = {};
+function cuadro(ms) {
+  const t = fijo ?? (ms - t0) / 1000;
+  for (const s of escenas) {
+    const b = s.c.getBoundingClientRect();
+    if (b.bottom < -100 || b.top > innerHeight + 100) continue;
+    s.g.setTransform(s.e, 0, 0, s.e, 0, 0); s.g.clearRect(0, 0, s.w, s.h);
+    s.pintar(s.g, t);
+  }
+  if (fijo === null) requestAnimationFrame(cuadro); else document.body.dataset.listo = '1';
+}
+requestAnimationFrame(cuadro);
+</script>

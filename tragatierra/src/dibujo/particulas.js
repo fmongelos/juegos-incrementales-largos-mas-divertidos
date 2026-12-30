@@ -1,0 +1,65 @@
+// Chispas, rótulos, gemas que vuelan, sacudida y destello. Escucha el bus; reserva fija, sin asignar.
+import { circulo, azar, limite, TAU, TIT, OSCURO } from './formas.js';
+
+export function creaParticulas() {
+  const P = Array.from({ length: 260 }, () => ({ v: 0, x: 0, y: 0, vx: 0, vy: 0, s: 0, c: '' })); let pi = 0;
+  const T = Array.from({ length: 16 }, () => ({ v: 0, x: 0, y: 0, s: '', c: '', t: 20 })); let ti = 0;
+  const F = Array.from({ length: 60 }, () => ({ v: 0, x: 0, y: 0, k: 0, spr: null })); let fi = 0;
+  const fuentes = [];
+  const e = { sacude: 0, destello: 0, reducido: false };
+
+  function chispas(x, y, color, n, fuerza = 6) { for (let i = 0; i < n; i++) { const p = P[(pi = (pi + 1) % P.length)], a = azar(0, TAU), v = azar(1, fuerza); p.v = azar(0.25, 0.6); p.x = x; p.y = y; p.vx = Math.cos(a) * v; p.vy = Math.sin(a) * v - 2; p.s = azar(0.1, 0.27); p.c = color; } }
+  function texto(x, y, s, color = '#fff', tam = 19) {
+    let t = null;
+    if (s[0] === '+') for (let i = 0; i < T.length; i++) { const o = T[i]; if (o.v > 0.45 && o.s[0] === '+' && Math.abs(o.x - x) < 3.5 && Math.abs(o.y - y) < 2) { t = o; break; } }
+    t ||= T[(ti = (ti + 1) % T.length)]; t.v = 0.9; t.x = x; t.y = y; t.s = s; t.c = color; t.t = tam;
+  }
+  function vuela(x, y, spr) { const f = F[(fi = (fi + 1) % F.length)]; f.v = 1; f.x = x; f.y = y; f.k = 0; f.spr = spr; }
+
+  function rotulo(g, s, x, y, tam, color, alfa = 1) {
+    g.globalAlpha = alfa; g.font = fuentes[tam] || (fuentes[tam] = `400 ${tam}px ${TIT}`);
+    g.lineWidth = Math.max(4, tam * 0.24); g.strokeStyle = OSCURO; g.strokeText(s, x, y + 2); g.fillStyle = color; g.fillText(s, x, y); g.globalAlpha = 1;
+  }
+
+  Object.assign(e, {
+    rotulo, chispas, texto,
+    olvidaFuentes() { fuentes.length = 0; },
+    conecta(bus, sprites) {
+      bus.on('chispas', chispas); bus.on('texto', texto);
+      bus.on('vuela', (x, y, estrato, gorda) => { const s = sprites().estratos[estrato]; vuela(x, y, gorda ? s.gorda : s.gema); });
+      bus.on('sacude', (v) => { e.sacude = Math.max(e.sacude, v); });
+      bus.on('destello', (v) => { if (!e.reducido) e.destello = v; });
+      bus.on('explota', (x, y, rad, propia) => { chispas(x, y, '#fff27a', 14, 14); chispas(x, y, propia ? '#ff8a3a' : '#a8f000', 12, 11); const f = F[(fi = (fi + 1) % F.length)]; f.v = 1; f.x = x; f.y = y; f.k = -rad; f.spr = null; e.sacude = Math.max(e.sacude, 9); });
+      bus.on('roca_choca', (x, y) => chispas(x, y, '#bdb8c9', 14, 10));
+      bus.on('roca_para', (c, r) => { chispas(c + 0.5, r + 1, '#ddd', 6, 5); e.sacude = Math.max(e.sacude, 3); });
+    },
+    limpia() { for (const l of [P, T, F]) for (const x of l) x.v = 0; e.sacude = e.destello = 0; },
+    actualiza(J, dt) {
+      for (let i = 0; i < P.length; i++) { const p = P[i]; if (p.v > 0) { p.v -= dt; p.vy += 22 * dt; p.x += p.vx * dt; p.y += p.vy * dt; } }
+      for (let i = 0; i < T.length; i++) { const p = T[i]; if (p.v > 0) { p.v -= dt; p.y -= 1.4 * dt; } }
+      for (let i = 0; i < F.length; i++) {
+        const f = F[i]; if (f.v <= 0) continue;
+        if (!f.spr) { f.v -= dt * 3.5; continue; }
+        f.k += dt * 3.2; const q = Math.min(1, f.k * f.k * 0.35 + dt * 6);
+        f.x += (J.x - f.x) * q; f.y += (J.y - f.y) * q; if (f.k > 1 || Math.hypot(J.x - f.x, J.y - f.y) < 0.4) f.v = 0;
+      }
+      e.sacude = Math.max(0, e.sacude - dt * 30); e.destello = Math.max(0, e.destello - dt * 2);
+    },
+    dibuja(g, C, yc, COLS) {
+      const X = (x) => x * C, Y = (y) => y * C - yc;
+      for (let i = 0; i < P.length; i++) { const p = P[i]; if (p.v > 0) { g.fillStyle = p.c; const s = p.s * C * Math.min(1, p.v * 4); g.fillRect(X(p.x) - s / 2, Y(p.y) - s / 2, s, s); } }
+      for (let i = 0; i < F.length; i++) {
+        const f = F[i]; if (f.v <= 0) continue;
+        if (f.spr) g.drawImage(f.spr, X(f.x) - C / 2, Y(f.y) - C / 2, C, C);
+        else { g.strokeStyle = '#fff'; g.globalAlpha = Math.max(0, f.v); g.lineWidth = 6 * f.v; g.beginPath(); g.arc(X(f.x), Y(f.y), -f.k * C * (1.2 - f.v * 0.8), 0, TAU); g.stroke(); g.globalAlpha = 1; }
+      }
+      g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+      for (let i = 0; i < T.length; i++) {
+        const p = T[i]; if (p.v <= 0) continue;
+        const esc = 1 + Math.max(0, p.v - 0.75) * 3;
+        rotulo(g, p.s, limite(X(p.x), 56, COLS * C - 72), Math.max(112, Y(p.y)), Math.round(p.t * esc), p.c, Math.min(1, p.v * 3));
+      }
+    },
+  });
+  return e;
+}
