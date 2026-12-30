@@ -14,7 +14,7 @@ const SAL = process.env.SALIDA || '.';
 if (process.env.COSTE) { const [g, m] = process.env.COSTE.split(',').map(Number); for (const n of datos.ARBOL) if (n.mundo) { n.gemas = Math.round(n.gemas * g); n.ambar = Math.round(n.ambar * m); } else { n.gemas = Math.round(n.gemas * Math.sqrt(g)); n.ambar = Math.round(n.ambar * Math.sqrt(m)); } }
 if (process.env.DURO) { const d = +process.env.DURO; for (const m of datos.MUNDOS.slice(1)) for (const e of m.estratos) { e.gasto *= d; e.hp = (e.hp ?? 1) * d; } }
 const tipo = process.argv[2] || 'normal', semilla = +process.argv[3] || 1, MAXH = +process.argv[4] || 25, MENU = 15;
-const p = P.nuevoPerfil(); p.botin.porDefecto = 'chatarra';
+const p = P.nuevoPerfil(); p.semilla = semilla * 40503 + 1; p.botin.porDefecto = 'chatarra';
 const log = []; let tiempo = 0; const hitos = {}; const hito = (k) => { if (!hitos[k]) hitos[k] = { viaje: p.viajes, h: +(tiempo / 3600).toFixed(2) }; };
 const orden = ['huerto', 'cristal', 'panal'];
 let fr = 0, bz = 0;

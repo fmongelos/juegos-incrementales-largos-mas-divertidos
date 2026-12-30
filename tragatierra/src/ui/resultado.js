@@ -1,5 +1,5 @@
 // Fin del viaje: cuánto, qué se ha cumplido y qué toca ahora. Viajar otra vez es el botón grande.
-import { el, boton, marco, pic, ic, hoja, pon, barra, manoEncima } from './componentes.js';
+import { el, boton, marco, pic, ic, hoja, pon, barra, manoEncima, estaQuieto } from './componentes.js';
 import { fmt } from '../meta/numeros.js';
 import { leccion } from './leccion.js';
 import { icoPieza, rareza } from './armeria.js';
@@ -11,9 +11,8 @@ import { NO_CUENTA } from './salir.js';
 import { equipoPuesto } from './sistemas.js';
 import { icono } from '../arte/iconos.js';
 import { planeta } from './dibujos.js';
-import { retrato } from '../arte/personajes.js';
-import { retratoEquipado } from '../arte/equipo.js';
-import { aliado } from '../arte/aliados.js';
+import { pintaCriatura, mimos, criaturaViva } from './criatura.js';
+import { aliado, huevo } from '../arte/aliados.js';
 import { mascota } from '../arte/mascotas.js';
 import { MASCOTAS } from '../datos/mascotas.js';
 import * as P from '../meta/progreso.js';
@@ -32,11 +31,13 @@ export function monta(raiz, app, i) {
   const capa = (m) => mundo.estratos.filter((e) => e.d <= m).length;
   const gesta = i.record && i.antes > 0 && (i.prof >= i.antes * 1.1 || capa(i.prof) > capa(i.antes));
   const titulo = i.noCuenta ? 'Saliste pronto' : i.gano ? '¡Corazón despierto!' : gesta ? '¡Nuevo récord!' : '¡Buen viaje!';
+  let contenta = () => false;
   const escena = pic(Math.min(360, innerWidth - 24), innerHeight < 640 ? 80 : 170, (g, w, h, t) => {
     if (i.gano) planeta(g, w * 0.76, h * 0.5, h * 0.3, t, mundo.id, { despierto: true });
-    retratoEquipado(g, i.gano ? w * 0.34 : w / 2, h * 0.52, h * 0.82, t, { id: p.personaje, equipo: equipoPuesto(app), estado: 'feliz' });
+    pintaCriatura(g, i.gano ? w * 0.34 : w / 2, h / 2, i.gano ? w * 0.6 : w * 0.9, h, t, { id: p.personaje, equipo: equipoPuesto(app), estado: i.gano || i.record || i.estrellas.length || contenta() ? 'feliz' : 'reposo' });
     if (i.gano || gesta) for (let k = 0; k < 24; k++) { const u = (t * 0.4 + k * 0.137) % 1; icono(g, 'gema', (k * 47 % 100) / 100 * w + Math.sin(t * 2 + k) * 8, u * h, 8 + (k % 3) * 3); }
-  }, { vivo: true });
+  }, { vivo: true, clase: 'criatura' });
+  escena.agil = true; contenta = mimos(escena);
   const gem = el('b', {}, '0'), min = el('b', {}, '0');
   const cuenta = () => { if (!gem.isConnected) return; gem.textContent = sube(i.gemas); min.textContent = sube(i.mineral); if (performance.now() - t0 < 950) requestAnimationFrame(cuenta); else { gem.textContent = i.gemas; min.textContent = i.mineral; } };
 
@@ -102,6 +103,17 @@ export function monta(raiz, app, i) {
 export const PUESTO = { nidal: ['El Nidal', ['equipo', { pestana: 'aliados' }]], armeria: ['La Armería', ['equipo', { pestana: 'objetos' }]], ruleta: ['La Ruleta del Topo', ['ruleta']], mascotas: ['Las Mascotas', ['mascotas']], bazar: ['El Bazar viajero', ['bazar']], sastreria: ['La Sastrería', ['sastreria']] };
 
 // Una novedad cada vez, con su momento y su dibujo. Si ya se está enseñando algo, espera al próximo viaje.
+/** El huevo tiembla, se rompe y sale el aliado. */
+function nace(app, id) {
+  const t0 = performance.now();
+  const c = pic(200, 200, (g, w, h, t) => {
+    const s = estaQuieto() ? 9 : (performance.now() - t0) / 1000;
+    if (s < 1.6) huevo(g, 100, 110, 140, t, { mundo: app.mundo().id, estado: s < 1.1 ? 'tiembla' : 'roto' });
+    else aliado(g, 100, 108, 164, t, { id, ang: Math.PI / 2, estado: 'feliz' });
+  }, { vivo: true });
+  c.agil = true;
+  return c;
+}
 function estrenos(raiz, app, i, ocupado) {
   if (i.visto) return;
   i.visto = true;
@@ -113,8 +125,8 @@ function estrenos(raiz, app, i, ocupado) {
   if (cola.length || app.perfil.ajustes.presentar?.length) app.cambia((q) => { q.ajustes.presentar = cola.slice(-6); });
   if (!x) return;
   const [tipo, id] = x;
-  const [antes, nombre, dibujo, destino] = tipo === 'aliado' ? ['Nuevo aliado', busca(datos.ALIADOS, id), pic(200, 200, (g, w, h, t) => aliado(g, 100, 108, 164, t, { id, ang: Math.PI / 2, estado: 'feliz' }), { vivo: true }), ['equipo', { pestana: 'aliados' }]]
-    : tipo === 'personaje' ? ['Nuevo personaje', busca(datos.PERSONAJES, id), pic(200, 200, (g) => retrato(g, 100, 106, 184, 1, { id })), ['equipo', { pestana: 'personajes' }]]
+  const [antes, nombre, dibujo, destino] = tipo === 'aliado' ? ['Nuevo aliado', busca(datos.ALIADOS, id), nace(app, id), ['equipo', { pestana: 'aliados' }]]
+    : tipo === 'personaje' ? ['Nuevo personaje', busca(datos.PERSONAJES, id), criaturaViva(260, 200, { id, estado: 'feliz' }), ['equipo', { pestana: 'personajes' }]]
       : tipo === 'mascota' ? ['Nueva mascota', busca(MASCOTAS, id), pic(200, 200, (g, w, h, t) => mascota(g, 100, 108, 170, t, { id, estado: 'feliz' }), { vivo: true }), ['mascotas']]
         : ['Planeta abierto', busca(datos.MUNDOS, id), pic(200, 200, (g, w, h, t) => planeta(g, 100, 100, 72, t, id), { vivo: true }), ['mapa']];
   const cierra = hoja(raiz, [el('div', { class: 'destacado' }, el('p', {}, '¡' + antes + '!'), dibujo, el('h2', {}, nombre || ''))],

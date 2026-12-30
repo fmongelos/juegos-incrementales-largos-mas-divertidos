@@ -5,6 +5,6 @@ export const DESDE = {
   aliado: { miga: 3, pelusa: 9, conchi: 30, olfa: 58, mazo: 128, lumi: 172 },
   personaje: { bolo: 16, hilda: 95, zumbo: 200 },
   mascota: { pelusa: 23, miga: 44, dudas: 80 },
-  evento: { vetas: 37, estampida: 51, luciernagas: 65, floja: 87, gigante: 110, prisa: 146, tesoro: 191, cadena: 227, calma: 245, relampago: 290 },
-  mutacion: { muelle: 73, temblor: 102, guia: 119, sifon: 137, linterna: 155, gula: 164, manadita: 182, cuernos: 209, brasa: 218, cola: 236, piel: 272 },
+  evento: { vetas: 37, estampida: 51, luciernagas: 65, floja: 87, gigante: 110, prisa: 146, tesoro: 191, cadena: 227, calma: 245, relampago: 263 },
+  mutacion: { muelle: 73, temblor: 102, guia: 119, sifon: 137, linterna: 155, gula: 164, manadita: 182, cuernos: 209, brasa: 218, cola: 236, piel: 254 },
 };

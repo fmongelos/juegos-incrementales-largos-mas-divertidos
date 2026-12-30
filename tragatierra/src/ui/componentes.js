@@ -37,12 +37,15 @@ function pinta(c, t) {
 }
 function anima(ms) {
   reloj = requestAnimationFrame(anima);
-  if (ms - antes < (performance.now() - tocado > 4000 ? 160 : 40)) return; antes = ms;   // sin tocar, a 6 fps: menos batería
+  if (ms - antes < 32 || quieto || document.hidden) return; antes = ms;   // como mucho 30 fps
+  const parado = performance.now() - tocado;   // sin tocar se baja el ritmo: menos batería
   for (const c of vivos) {
     if (!c.isConnected) { if (c.visto) vivos.delete(c); continue; }
     c.visto = true;
+    if (ms - (c.ultimo || 0) < (c.agil ? (parado > 60000 ? 80 : 32) : parado > 4000 ? 160 : 40)) continue;
     const b = c.getBoundingClientRect();
-    if (b.bottom > 0 && b.top < innerHeight) pinta(c, ms / 1000);
+    if (b.bottom <= 0 || b.top >= innerHeight || c.checkVisibility?.() === false) continue;
+    c.ultimo = ms; pinta(c, ms / 1000);
   }
   if (!vivos.size) { cancelAnimationFrame(reloj); reloj = 0; }
 }

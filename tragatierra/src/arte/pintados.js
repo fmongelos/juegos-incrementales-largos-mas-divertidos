@@ -2,7 +2,7 @@
 // personajes.js dibuja la versión por código.
 import { RECORTES } from './recortes-datos.js';
 import { imagen } from './imagenes.js';
-import { ESQUELETOS, hojaEsqueleto, pintaEsqueleto, sostenido, terrones, rebote, chispazo } from './esqueleto.js';
+import { ESQUELETOS, hojaEsqueleto, pintaEsqueleto, golpe, terrones, rebote, chispazo } from './esqueleto.js';
 import { TAU, TINTA, mezcla, disco, linea, halo, pElipse } from './materiales.js';
 
 const sen = Math.sin, cos = Math.cos, abs = Math.abs, max = Math.max, min = Math.min;
@@ -230,9 +230,9 @@ function hojaMordi(img, d, q, col) { // q: píxeles por unidad del títere
 function hoja(img, d, id, col, q, retrato) {
   const rig = ESQUELETOS[id] && !retrato, clave = id + col + (rig ? '' : '|p');
   let H = HOJAS.get(clave);
-  if (!H || H.img !== img || H.q * 1.05 < min(q, rig ? 4 : id === 'mordi' ? 1 / d.escala : 1)) {
+  if (!H || H.img !== img || H.q * 1.05 < min(q, rig ? 1 : id === 'mordi' ? 1 / d.escala : 1)) {
     const tam = id === 'mordi' ? min(q * 1.6, 1 / d.escala) : min(q * 1.6, 1);
-    H = id === 'mordi' ? hojaMordi(img, d, tam, col) : rig ? hojaEsqueleto(img, d, id, col, min(q * 1.3, 4), PROPIO[id]) : hojaFigura(img, d, id, tam);
+    H = id === 'mordi' ? hojaMordi(img, d, tam, col) : rig ? hojaEsqueleto(img, d, id, min(q * 1.6, 1)) : hojaFigura(img, d, id, tam);
     H.img = img; HOJAS.delete(clave); HOJAS.set(clave, H);
     if (HOJAS.size > 4) HOJAS.delete(HOJAS.keys().next().value);
   }
@@ -244,17 +244,19 @@ const MEMORIA = new WeakMap(); // por objeto de opciones: en partida es siempre 
 function direccion(p, mira) {
   let m = MEMORIA.get(p.o);
   const dt = m ? p.t - m.t : -1, quiere = p.dx > 0.3 ? 1 : p.dx < -0.3 ? -1 : 0;
-  if (!m || dt < 0 || dt > 0.3) { m = { t: p.t, dx: p.dx, dy: p.dy, lado: quiere || mira, s: quiere || mira }; MEMORIA.set(p.o, m); return m; }
+  if (!m || dt < 0 || dt > 0.3) { m = { t: p.t, dx: p.dx, dy: p.dy, lado: quiere || mira, s: quiere || mira, vuelta: -9, dolor: -9, antes: p.e }; MEMORIA.set(p.o, m); return m; }
   const k = 1 - Math.exp(-dt * 16);
   let dx = m.dx + (p.dx - m.dx) * k, dy = m.dy + (p.dy - m.dy) * k;
   const l = Math.hypot(dx, dy);
   if (l < 0.3) { dx = p.dx; dy = p.dy; } else { dx /= l; dy /= l; } // media vuelta: no pasar por cero
   m.dx = dx; m.dy = dy; m.t = p.t;
-  if (quiere) m.lado = quiere;
-  m.s += entre(m.lado - m.s, -dt * 13, dt * 13); // se da la vuelta en unas 5 décimas de giro, sin salto
+  if (quiere && quiere !== m.lado) { m.lado = quiere; m.vuelta = p.t; }
+  m.s = m.lado; // cambia de lado de golpe: nunca se aplasta como una carta
+  if (p.e === 'dolor' && m.antes !== 'dolor') m.dolor = p.t;
+  m.antes = p.e;
   return m;
 }
-const aplana = (s) => (s < 0 ? -1 : 1) * max(0.3, abs(s));
+const aplana = (s) => (s < 0 ? -1 : 1);
 const MORDIDA = { brasa: 0.62, perla: 0.85, bolo: 1.05 }; // ancho del bocado según lo grande que ya es su boca
 /** Rastro que deja el cuerpo por donde ha pasado (discos, sin estampas). */
 function estela(g, p, d, v) {
@@ -276,7 +278,7 @@ export function pintaJuego(g, img, H, p, k) {
   const { id, t, e } = p, d = RECORTES[id], col = p.color || '';
   const va = p.vel > 0.15, m = direccion(p, d.mira || 1), parp = (t % 3.4) > 3.24 && e !== 'furia';
   const muerde = e === 'muerde' || e === 'furia' || e === 'habilidad', ab = entre(p.ab, 0, 1.2);
-  if (ESQUELETOS[id] && !p.retrato) { estela(g, p, d, va); pintaEsqueleto(g, hoja(img, d, id, col, k), d, id, p, m); return; }
+  if (ESQUELETOS[id] && !p.retrato) { estela(g, p, d, va); pintaEsqueleto(g, hoja(img, d, id, col, k * d.escala), d, id, p, m); return; }
   if (id !== 'mordi') {
     const h = hoja(img, d, id, col, k * d.escala, p.retrato), s = d.mira ? aplana(m.s) : 1, volteo = d.mira ? s / d.mira : 1;
     // nunca cabeza abajo: se inclina hacia el rumbo (hasta ~55°) y se lanza hacia él
@@ -289,6 +291,7 @@ export function pintaJuego(g, img, H, p, k) {
     const gesto = e === 'dolor' ? (((t * 14) | 0) % 2 ? 'blanco' : 'dolor') : e === 'feliz' ? 'feliz' : parp ? 'parp' : e === 'furia' ? 'furia' : m.dy < -0.55 ? 'u' : m.dy > 0.55 ? 'd' : va ? 'f' : 'n';
     const fase = t * (id === 'zumbo' || id === 'nox' ? 19 : va ? 13 : 4), v = sen(fase), pieCaja = d.caja[1] + d.caja[3], paso = va ? 1 : 0.35, cuerpo = h.gesto(gesto);
     g.save();
+    if (muerde && !p.retrato) { const b = golpe(t, e === 'furia' ? 0.4 : 0.5), a = Math.atan2(m.dy, m.dx); g.translate(m.dx * b.d, m.dy * b.d); g.rotate(a); g.scale(b.s, 1 / Math.sqrt(b.s)); g.rotate(-a); }
     g.translate(p.dx * lanza, p.dy * lanza);
     if (estira) { g.rotate(rumbo); g.scale(1 + estira, 1 - estira * 0.6); g.rotate(-rumbo); }
     g.rotate(inclina); g.scale(volteo * d.escala, d.escala);
@@ -323,14 +326,14 @@ export function pintaJuego(g, img, H, p, k) {
   const casa = !p.retrato && !p.o.cola && p.o.vel === undefined && e === 'reposo', vez = (t / 3.6 + 0.6) % 1, G = casa && vez < 0.34 ? sen((vez / 0.34) * Math.PI) : 0; // bosteza
   const roca = p.o.choque && muerde ? rebote(t) : null;
   // cavando: estira el cuello, clava el bocado y traga; el cuerpo lo empuja en ondas, anillo a anillo
-  const cava = (muerde && !p.retrato), u = t * (e === 'furia' ? 2.6 : 1.9), w = sostenido(u), golpe = cava ? sen(w * TAU) : 0;
-  const onda = (i) => (p.retrato ? 0 : cava ? 0.19 : va ? 0.12 : 0.05) * sen((cava ? u : t * (va ? 1.7 : 0.5)) * TAU - i * 1.5);
+  const cava = (muerde && !p.retrato), paso = e === 'furia' ? 0.4 : 0.5, b = golpe(t, paso), atras = (i) => golpe(t - i / 24, paso);
+  const onda = (i) => (p.retrato ? 0 : cava ? (atras(i).s - 1) * 1.2 : (va ? 0.12 : 0.05) * sen(t * (va ? 1.7 : 0.5) * TAU - i * 1.5));
   const meneo = 3 + p.vel * 5 + (cava ? 6 : 0), D = [33, 55, 74, 91], pies = abs(m.dy) < 0.75;
   { const [x, y] = H.punto(108, meneo * 1.6, t); g.drawImage(h.bola.c, x - 28, y - 28, h.bola.w, h.bola.h); }
   for (let i = 3; i >= 0; i--) {
-    const [x, y] = H.punto(D[i], meneo, t), f = (((t * (p.vel > 0.5 ? 9 : 5)) | 0) + i) % 2;
-    const sp = h.anillo[i][pies ? 1 : 0][f], a = 1 + onda(i + 1), b = 1 - onda(i + 1) * 0.5;
-    g.save(); g.translate(x, y); g.rotate(Math.atan2(m.dy, m.dx)); g.scale(b, a); g.rotate(-Math.atan2(m.dy, m.dx)); pon(g, sp); g.restore();
+    const [x0, y0] = H.punto(D[i], meneo, t), empuje = cava ? atras(i + 1).d * (0.85 - i * 0.13) : 0, x = x0 + m.dx * empuje, y = y0 + m.dy * empuje, f = (((t * (p.vel > 0.5 ? 9 : 5)) | 0) + i) % 2;
+    const sp = h.anillo[i][pies ? 1 : 0][f], an = 1 - onda(i + 1) * 0.6, lg = 1 + onda(i + 1);
+    g.save(); g.translate(x, y); g.rotate(Math.atan2(m.dy, m.dx)); g.scale(lg, an); g.rotate(-Math.atan2(m.dy, m.dx)); pon(g, sp); g.restore();
   }
   const s = aplana(m.s), volteo = -s; // la portada mira a la izquierda
   const inclina = va ? m.s * Math.atan2(m.dy, abs(m.dx) + 0.12) * 0.34 + m.dx * 0.16 : 0, lanza = va && muerde ? ab * 5 : 0;
@@ -338,16 +341,22 @@ export function pintaJuego(g, img, H, p, k) {
   const ojos = e === 'dolor' || roca?.duele ? 'dolor' : e === 'feliz' ? 'feliz' : parp ? 'parp' : e === 'furia' ? 'furia' : casa ? `${Math.round(sen(t * 0.9))},${G > 0.5 ? -1 : 0}` : `${volteo < 0 ? -gx : gx},${gy}`;
   if (roca) { g.save(); g.translate(m.dx * roca.d, m.dy * roca.d); }
   if (casa) { g.save(); g.translate(0, sen(t * 2.4) * 2.5 - G * 9); g.rotate(sen(t * 0.55) * 0.16); }
-  g.save(); g.translate(m.dx * (lanza + golpe * 11), m.dy * (lanza + golpe * 11)); g.rotate(inclina + golpe * 0.16 * m.s); g.scale(volteo * d.escala * (1 + golpe * 0.07), d.escala * (1 - golpe * 0.07));
+  const rumbo = Math.atan2(m.dy, m.dx), vuelta = t - m.vuelta < 0.07 && t >= m.vuelta, edad = t - m.dolor;
+  g.save();
+  if (cava) { g.translate(m.dx * b.d, m.dy * b.d); g.rotate(rumbo); g.scale(b.s, 1 / Math.sqrt(b.s)); g.rotate(-rumbo); }
+  if (e === 'dolor') { const r = max(0, 1 - edad / 0.3); g.translate(-m.dx * 16 * r, -m.dy * 16 * r); }
+  if (vuelta) g.scale(0.92, 1.12);
+  g.translate(m.dx * lanza, m.dy * lanza); g.rotate(inclina); g.scale(volteo * d.escala, d.escala);
   pon(g, h.base[(((t * 4) | 0) % 2)]);
   const [bx, by] = d.boca, hx = (volteo < 0 ? -m.dx : m.dx) * 9, hy = m.dy * 6; // cara hacia donde va
   if (e === 'dolor') linea(g, [bx - 42, by + 42, bx - 10, by + 30, bx + 22, by + 44, bx + 52, by + 26], d.linea, 7);
-  else { g.save(); g.translate(bx + hx, by + 6 + hy); g.scale(1, 0.28 + (e === 'habilidad' ? 1.2 : casa ? 0.1 + G * 1.3 : cava ? max(0, sen(w * TAU + 1.6)) * 1.15 : ab) * 0.72); g.translate(-bx, -by - 6); pon(g, h.boca); g.restore(); }
+  else { g.save(); g.translate(bx + hx, by + 6 + hy); g.scale(1, 0.28 + (e === 'habilidad' ? 1.2 : casa ? 0.1 + G * 1.3 : cava ? [0.5, 1.2, 0.12, 0.35][b.k] : ab) * 0.72); g.translate(-bx, -by - 6); pon(g, h.boca); g.restore(); }
   pon(g, h.gesto(ojos), hx * 0.7, hy * 0.7);
   g.restore();
   if (casa) g.restore();
   if (roca) { g.restore(); chispazo(g, m.dx * 50, m.dy * 50 + 6, m.dx, m.dy, roca.chispa); }
-  else if (cava) terrones(g, m.dx * 34, m.dy * 34 + 22, w - 0.25);
+  else if (cava && b.f >= 7 && b.f < 13) terrones(g, m.dx * 46, m.dy * 46 + 8, m.dx, m.dy, (b.f - 7) / 6);
+  if (e === 'dolor' && edad >= 0 && edad < 0.07) { g.save(); g.globalAlpha = 0.75; g.fillStyle = '#fff'; g.beginPath(); g.arc(-m.dx * 16, -m.dy * 16, 44, 0, TAU); g.fill(); g.restore(); }
 }
 
 /** Cómo colocar la figura en una caja de retrato de 100x100: [escala del títere, x, y]. */

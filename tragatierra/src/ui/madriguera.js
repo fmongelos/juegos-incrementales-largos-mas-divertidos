@@ -2,7 +2,7 @@
 import { el, boton, marco, pic, ic, barra, mete } from './componentes.js';
 import { aliado } from '../arte/aliados.js';
 import { mascota } from '../arte/mascotas.js';
-import { retratoEquipado } from '../arte/equipo.js';
+import { pintaCriatura, mimos } from './criatura.js';
 import { sombraSuave } from '../arte/materiales.js';
 import { planeta } from './dibujos.js';
 import { equipoPuesto, avisos } from './sistemas.js';
@@ -38,12 +38,14 @@ export function monta(raiz, app) {
   mete(cuerpo, meta, hueco,
     p.mundos.huerto?.corazon ? boton([ic('mision_llevar', 28), el('span', {}, hoy ? 'Preparar: ' + hoy.nombre : 'Preparar el viaje')], () => app.abrir('previo'), 'quieta') : null,
     app.sinGuardar ? boton([ic('est_peligro', 26), el('span', {}, 'No se está guardando. Copia tu partida.')], () => app.abrir('ajustes'), 'quieta') : null);
-  const H = Math.max(150, hueco.clientHeight), R = Math.min(H * 0.7, W * 0.66);
-  hueco.append(pic(W - 16, H, (g, w, h, t) => {
-    const x = w / 2, y = h * 0.62;
-    sombraSuave(g, x, y + R * 0.46, R * 0.55, R * 0.14, 0.55);
-    retratoEquipado(g, x, y, R, t, { id: p.personaje, equipo: equipoPuesto(app), estado: (t % 6) > 5 ? 'feliz' : 'reposo' });
-    p.equipo.slice(0, 2).forEach((id, i) => { if (abierta(p, 'aliados')) aliado(g, x + (i ? 1 : -1) * R * 0.52, y + R * 0.22, R * 0.34, t + i, { id, ang: Math.PI / 2, nivel: p.aliados[id]?.nivel, formas: p.aliados[id]?.formas }); });
-    if (p.mascota) mascota(g, x + R * 0.55, y - R * 0.45, R * 0.26, t, { id: p.mascota });
-  }, { vivo: true }));
+  const H = Math.max(150, hueco.clientHeight);
+  let contenta = () => false;
+  const casa = pic(W - 16, H, (g, w, h, t) => {
+    const x = w / 2, lado = Math.min(w, h), alto = Math.min(h * 0.78, w * 0.7), y = h * 0.54;
+    pintaCriatura(g, x, y, w * 0.9, alto, t, { id: p.personaje, equipo: equipoPuesto(app), estado: contenta() ? 'feliz' : 'reposo' });
+    p.equipo.slice(0, 2).forEach((id, i) => { if (abierta(p, 'aliados')) aliado(g, x + (i ? 1 : -1) * w * 0.33, Math.min(h - lado * 0.12, y + alto * 0.55), lado * 0.2, t + i, { id, ang: Math.PI / 2, estado: contenta() ? 'feliz' : 'reposo', nivel: p.aliados[id]?.nivel, formas: p.aliados[id]?.formas }); });
+    if (p.mascota) mascota(g, x + w * 0.36, Math.max(lado * 0.12, y - alto * 0.55), lado * 0.16, t, { id: p.mascota });
+  }, { vivo: true, clase: 'criatura' });
+  casa.agil = true; contenta = mimos(casa, () => app.suena('gema'));
+  hueco.append(casa);
 }

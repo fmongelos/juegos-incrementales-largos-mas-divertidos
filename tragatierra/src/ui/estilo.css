@@ -509,3 +509,4 @@ button.esquina[aria-label=Pausa]{left:8px!important;right:auto!important}
 /* la mano apunta desde abajo al final del rótulo, sin tapar el precio */
 .principal>.manita{right:-5px;top:64%;bottom:auto;transform:rotate(140deg)}
 @media (max-width:340px){.pantalla footer button.principal{white-space:nowrap;font-size:1.1rem;gap:6px;padding-left:4px;padding-right:4px}.pantalla .subpestanas button{font-size:.78rem;gap:3px;padding-left:2px;padding-right:2px}}
+.pantalla canvas.pic.criatura{pointer-events:auto;cursor:pointer}

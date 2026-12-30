@@ -169,8 +169,8 @@ export function configViaje(p, datos, opciones = {}) {
     mutaciones: datos.MUTACIONES.filter((m) => m.id !== p.ruleta.mutacion && (DESDE.mutacion[m.id] || 0) <= p.viajes), evoluciones: datos.EVOLUCIONES,
     evento: eventoDe(p, datos, opciones.semilla),
     // ayuda al que se atasca: varios viajes sin récord dan ánimo; un guardián que te venció sigue herido
-    animo: rm?.corazon ? 0 : Math.min(12, Math.floor((rm?.sinAvance || 0) / 3)
-      + Math.floor(Math.max(0, (rm?.viajes || 0) - 36) / 3) * (mundo.planeta ? 0 : 1)),
+    animo: rm?.corazon ? 0 : Math.min(16, Math.floor((rm?.sinAvance || 0) / 2)
+      + Math.floor(Math.max(0, (rm?.viajes || 0) - 30) / 3) * (mundo.planeta ? 0 : 1)),
     heridas: Math.min(3, rm?.heridas || 0),
     misiones: datos.MISIONES.filter((m) => m.mundo === mundo.id).map((m) => {
       const r = p.misiones[m.id];

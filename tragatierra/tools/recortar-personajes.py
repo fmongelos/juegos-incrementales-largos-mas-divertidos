@@ -11,6 +11,7 @@ C4: si llega una lámina nueva, --fuente id=archivo y repasar CONFIG (polígonos
 import argparse, importlib.util, io, json, sys
 from pathlib import Path
 
+import math
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
@@ -242,6 +243,39 @@ RIG = {
     "nox": {"cabeza": ((135, 176), [(78, 0), (100, 0), (112, 44), (120, 77), (146, 77), (160, 40), (184, 0), (197, 1), (193, 40), (170, 72), (178, 96), (191, 130), (187, 160), (193, 176), (180, 195), (152, 204), (136, 216), (118, 202), (92, 193), (83, 172), (87, 158), (79, 140), (82, 108), (96, 89), (112, 80), (94, 54), (80, 18)])},
 }
 CUERNO = [(146, 120), (158, 108), (171, 100), (178, 80), (180, 55), (174, 40), (160, 30), (143, 25), (142, 16), (158, 19), (160, 1), (170, 1), (178, 20), (188, 31), (199, 31), (208, 20), (211, 1), (222, 2), (224, 19), (237, 20), (233, 31), (216, 38), (205, 50), (203, 82), (197, 112), (189, 135), (177, 149), (163, 152), (151, 142)]
+# ---------- marionetas (esqueleto.js): extremidades recortadas de la pintura, en px de la figura ----------
+# (nombre, padre, pivote, punta, forma, capa, papel). forma: polígono o ("trazo", puntos, grosor).
+# capa: -1 detrás del torso, 1 delante. El torso es lo que queda; bajo cada pivote se conserva un disco que tapa la unión.
+def _trazo(pts, grosor=22): return ("trazo", pts, grosor)
+def _pata(n, pts, W=None, grosor=22):
+    if W: pts = [(W - x, y) for x, y in pts]
+    return (n, None, pts[0], pts[-1], _trazo(pts, grosor), -1, "pata")
+TITERE = {
+    "bolo": dict(
+        dibujado=True,  # el torso, visto de costado, se pinta abajo (pintaBolo)
+        partes=[
+            ("muslo", None, (78, 311), (58, 334), [(50, 317), (72, 301), (86, 303), (86, 320), (73, 335), (63, 343), (50, 334)], -1, "muslo"),
+            ("pierna", "muslo", (60, 333), (36, 381), [(50, 326), (74, 332), (72, 358), (64, 370), (74, 379), (60, 385), (27, 386), (30, 376), (49, 367), (50, 345)], -1, "pierna"),
+            ("brazo", None, (73, 208), (108, 245), [(61, 196), (85, 196), (101, 213), (118, 236), (116, 257), (101, 251), (85, 231), (62, 218)], 1, "brazo"),
+            ("antebrazo", "brazo", (110, 246), (164, 228), [(100, 238), (124, 232), (156, 218), (170, 223), (172, 235), (158, 242), (148, 252), (134, 259), (114, 260), (101, 254)], 1, "antebrazo"),
+        ]),
+    "hilda": dict(cabeza=True, partes=[
+        _pata("i0", [(115, 126), (97, 100), (82, 80), (82, 40), (93, 3)]), _pata("d0", [(115, 126), (97, 100), (82, 80), (82, 40), (93, 3)], 340),
+        _pata("i1", [(113, 144), (72, 120), (40, 84), (29, 47)]), _pata("d1", [(113, 144), (72, 120), (40, 84), (29, 47)], 340),
+        _pata("i2", [(113, 163), (70, 157), (39, 179), (21, 209), (3, 216)]), _pata("d2", [(113, 163), (70, 157), (39, 179), (21, 209), (3, 216)], 340),
+        _pata("i3", [(124, 181), (78, 190), (53, 230), (42, 268), (25, 284)]), _pata("d3", [(124, 181), (78, 190), (53, 230), (42, 268), (25, 284)], 340),
+        _pata("i4", [(133, 194), (91, 217), (77, 260), (72, 297), (59, 313)], grosor=23), _pata("d4", [(133, 194), (91, 217), (77, 260), (72, 297), (59, 313)], 340, 23),
+    ]),
+    "zumbo": dict(cabeza=True, partes=[
+        ("alaD", None, (182, 160), (262, 72), [(180, 124), (201, 88), (245, 55), (274, 60), (281, 86), (256, 127), (234, 142), (264, 154), (274, 174), (242, 188), (204, 184), (182, 162)], -1, "ala"),
+        ("alaI", None, (44, 124), (8, 78), [(0, 72), (16, 62), (44, 76), (48, 112), (40, 138), (22, 134), (2, 102)], -1, "alaI"),
+        ("manoD", None, (171, 176), (228, 124), _trazo([(171, 177), (199, 162), (214, 135), (223, 127)], 17), 1, "brazoD"),
+        ("manoI", None, (56, 186), (8, 155), _trazo([(55, 187), (27, 171), (15, 158), (11, 155)], 17), 1, "brazoI"),
+        ("pieI", None, (66, 210), (47, 244), _trazo([(66, 209), (51, 224), (46, 244)], 20), -1, "pata"),
+        ("piePI", None, (105, 270), (129, 314), _trazo([(104, 270), (112, 291), (127, 300), (129, 314)], 22), -1, "pata"),
+        ("piePD", None, (188, 254), (218, 312), _trazo([(188, 252), (191, 280), (212, 295), (218, 312)], 24), -1, "pata"),
+    ]),
+}
 LAMINAS = {"c3": "C3-personajes-1-4.jpg", "c4": "C4-personajes-5-8.jpg"}
 _figs = {}
 
@@ -307,6 +341,38 @@ def figura(ident, cfg, ruta):
         partes["r_cabeza"] = recorta(cabeza, (0, 0))
         partes["r_cuerno"] = recorta(pieza(rgb, limpia(alfa * cuerno, 0.05)), (0, 0))
         rig["cuerno"] = [round(168 * esc - cx, 1), round(138 * esc - cy, 1)]
+    titere = []
+    T = TITERE.get(ident)
+    if T:
+        P = lambda p: (round(p[0] * esc - cx, 1), round(p[1] * esc - cy, 1))
+        yy, xx = np.mgrid[0:tam[1], 0:tam[0]]
+        def forma_de(f):
+            if f and f[0] == "trazo":
+                return mascara(tam, trazos=[(pol(f[1]), f[2] * esc)])
+            return mascara(tam, [pol(f)])
+        torso = alfa.copy()
+        nombres = [q[0] for q in T["partes"]]
+        for nom, padre, piv, punta, f, capa, papel in T["partes"]:
+            m = forma_de(f)
+            if papel.startswith("ala"):  # el ala, sin el brazo que la cruza y con todo su filo
+                for otro in T["partes"]:
+                    if otro[6].startswith("brazo"):
+                        m = m * (1 - forma_de(otro[4]))
+                m = np.clip(m, 0, 1)
+                torso = torso * (1 - (crece(m, 5) > 0.5))
+            partes["m_" + nom] = recorta(pieza(rgb, limpia(alfa * m, 0.05)), (0, 0))
+            disco = (xx - piv[0] * esc) ** 2 + (yy - piv[1] * esc) ** 2 < (13 * esc) ** 2
+            torso = torso * (1 - ((crece(m, -1) > 0.5) & ~disco))
+            largo = math.hypot(punta[0] - piv[0], punta[1] - piv[1]) * esc
+            titere.append(["m_" + nom, nombres.index(padre) if padre else -1, *P(piv), capa, papel, round(math.atan2(punta[1] - piv[1], punta[0] - piv[0]), 3), round(largo, 1)])
+        if T.get("dibujado"):
+            partes["m_torso"] = pinta_bolo(esc, cfg["linea"])
+        else:
+            if T.get("cabeza"):  # la cabeza va aparte para que mande hacia donde se cava
+                cab = mascara(tam, [pol(RIG[ident]["cabeza"][1])])
+                partes["m_cabeza"] = recorta(pieza(rgb, limpia(torso * cab, 0.02)), (0, 0))
+                torso = torso * (1 - (crece(cab, -4) > 0.5))
+            partes["m_torso"] = recorta(pieza(rgb, limpia(torso, 0.02)), (0, 0))
     ojos = []
     for x, y, rx, ry in cfg["ojos"]:
         px, py, ra, rb = x * esc, y * esc, rx * esc, ry * esc
@@ -314,14 +380,79 @@ def figura(ident, cfg, ruta):
         anillo &= (rgb @ np.array([0.3, 0.59, 0.11])) > 55
         piel = np.median(rgb[anillo], axis=0) if anillo.any() else rgb_(cfg["linea"])
         ojos.append([round(px - cx, 1), round(py - cy, 1), round(ra * 1.05, 1), round(rb * 1.05, 1), "#%02x%02x%02x" % tuple(int(v) for v in piel)])
-    vis = [p for n, p in partes.items() if not n.startswith("r_")]
+    vis = [p for n, p in partes.items() if not n.startswith(("r_", "m_"))]
     xs = [p[1][0] for p in vis] + [p[1][0] + p[0].width for p in vis]
     ys = [p[1][1] for p in vis] + [p[1][1] + p[0].height for p in vis]
     bx, by, bz = cfg["boca"]
-    datos = {"rig": rig, "r": 0, "alto": cfg["alto"], "mira": cfg["mira"], "linea": cfg["linea"], "ojos": ojos, "anim": anim,
+    datos = {"titere": titere, "rig": rig, "r": 0, "alto": cfg["alto"], "mira": cfg["mira"], "linea": cfg["linea"], "ojos": ojos, "anim": anim,
              "boca": [round(bx * esc - cx, 1), round(by * esc - cy, 1), round(bz * esc, 1)],
              "caja": [round(min(xs) - cx, 1), round(min(ys) - cy, 1), round(max(xs) - min(xs), 1), round(max(ys) - min(ys), 1)]}
     return partes, (cx, cy), datos, (max(ys) - min(ys)) / cfg["alto"]
+
+def pinta_bolo(esc, linea):
+    """Torso de Bolo visto de costado (élitro, cuello y vientre) con la paleta y la línea de su pintura.
+    Coordenadas de la figura; el caparazón sale por detrás de la cabeza."""
+    S, ox, oy = 4, 90, 0
+    tam = (int(250 * esc), int(300 * esc))
+    P = lambda pts: [((x + ox) * esc, (y - oy) * esc) for x, y in pts]
+    concha = [(122, 122), (96, 98), (52, 86), (4, 94), (-36, 118), (-66, 158), (-80, 200), (-74, 226), (-48, 236), (0, 232), (50, 232), (96, 222), (124, 196), (132, 158)]
+    vientre = [(-52, 222), (0, 222), (60, 222), (118, 196), (120, 228), (96, 252), (50, 266), (6, 266), (-32, 252)]
+    cuello = [(122, 122), (96, 98), (74, 90), (60, 120), (54, 165), (62, 205), (78, 226), (96, 222), (124, 196), (132, 158)]
+    yy, xx = np.mgrid[0:tam[1], 0:tam[0]]
+    fx, fy = xx / esc - ox, yy / esc + oy
+    def capa(forma, base, claro, oscuro, luz, radio):
+        m = mascara(tam, [P(suave_pts(forma))])
+        rgb = np.zeros((tam[1], tam[0], 3)) + rgb_(base)
+        d = np.hypot((fx - luz[0]) / radio[0], (fy - luz[1]) / radio[1])
+        k = np.clip(1 - d / 0.6, 0, 1)[..., None]
+        rgb = rgb + (rgb_(claro) - rgb) * k * 0.9
+        k = np.clip((d - 0.85) / 0.45, 0, 1)[..., None]
+        rgb = rgb + (rgb_(oscuro) - rgb) * k
+        return m, rgb
+    lienzo = np.zeros((tam[1], tam[0], 4))
+    def sobre(m, rgb, borde=5.0):
+        rgb = contorno(rgb, m, linea, max(3, int(round(borde * esc))))
+        a = m[..., None]
+        lienzo[..., :3] = rgb * a + lienzo[..., :3] * (1 - a)
+        lienzo[..., 3] = np.clip(m + lienzo[..., 3] * (1 - m), 0, 1)
+    def detalles(rgb, lista):
+        im = Image.fromarray(np.clip(rgb, 0, 255).astype(np.uint8), "RGB").resize((tam[0] * S, tam[1] * S), Image.LANCZOS)
+        d = ImageDraw.Draw(im)
+        for tipo, datos, color, an in lista:
+            if tipo == "linea":
+                d.line([(x * S, y * S) for x, y in P(datos)], fill=color, width=int(an * esc * S), joint="curve")
+            else:
+                (cx, cy, rx, ry) = datos
+                (px, py), = P([(cx, cy)])
+                d.ellipse([(px - rx * esc) * S, (py - ry * esc) * S, (px + rx * esc) * S, (py + ry * esc) * S], fill=color)
+        return np.asarray(im.resize(tam, Image.LANCZOS), float)
+    m, rgb = capa(vientre, "#8fc3da", "#d6f0f6", "#4f7fae", (40, 232), (90, 44))
+    rgb = detalles(rgb, [("linea", [(x, 210), (x - 6, 244), (x - 16, 270)], "#2c4f80", 2.6) for x in (-10, 30, 68, 100)])
+    sobre(m, rgb)
+    m, rgb = capa(concha, "#4a93c9", "#8fd2ea", "#29508f", (0, 118), (120, 100))
+    rgb = detalles(rgb, [
+        ("linea", [(-78, 212), (-60, 222), (-20, 219), (40, 220), (100, 210), (128, 188)], "#d8a24e", 9),
+        ("linea", [(-76, 204), (-58, 212), (-20, 209), (40, 210), (96, 200), (124, 180)], linea, 2.8),
+        ("linea", [(70, 92), (20, 100), (-24, 122), (-56, 160), (-72, 200)], "#2a5591", 3),
+        ("elipse", (-18, 152, 17, 22), "#f4cf6c", 0), ("elipse", (-48, 190, 11, 12), "#e9b857", 0),
+        ("elipse", (20, 184, 10, 11), "#f4cf6c", 0), ("elipse", (26, 126, 13, 10), "#f9dc86", 0),
+        ("elipse", (-2, 108, 20, 6), "#c4ecf6", 0), ("elipse", (-36, 130, 5, 8), "#c4ecf6", 0), ("elipse", (26, 104, 4, 3), "#e8fbff", 0)])
+    sobre(m, rgb)
+    m, rgb = capa(cuello, "#3f7fbb", "#7cc4e4", "#27477f", (84, 116), (60, 80))
+    rgb = detalles(rgb, [("elipse", (84, 116, 11, 6), "#b9e6f4", 0), ("elipse", (73, 134, 4, 4), "#b9e6f4", 0)])
+    sobre(m, rgb)
+    img = Image.fromarray(np.dstack([np.clip(lienzo[..., :3], 0, 255), lienzo[..., 3] * 255]).astype(np.uint8), "RGBA")
+    return recorta(img, (-ox * esc, oy * esc))
+
+def suave_pts(pts, n=6):
+    """Curva cerrada que pasa por los puntos (Catmull-Rom)."""
+    out = []
+    for i in range(len(pts)):
+        p0, p1, p2, p3 = (pts[(i + k - 1) % len(pts)] for k in range(4))
+        for j in range(n):
+            t = j / n
+            out.append(tuple(0.5 * (2 * p1[c] + (p2[c] - p0[c]) * t + (2 * p0[c] - 5 * p1[c] + 4 * p2[c] - p3[c]) * t * t + (3 * p1[c] - p0[c] - 3 * p2[c] + p3[c]) * t ** 3) for c in (0, 1)))
+    return out
 
 # ---------- atlas ----------
 def empaqueta(partes, centro):

@@ -13,7 +13,7 @@ if (process.env.SIN === 'cierres') for (const m of datos.MUTACIONES) delete m.de
 const MENU = 15; // segundos entre viajes
 
 export function simula(tipoBot, semilla, max = 600) {
-  const p = P.nuevoPerfil();
+  const p = P.nuevoPerfil(); p.semilla = semilla * 40503 + 1;          // botín y ruleta repetibles
   const h = { viajes: [], freno: [], vistas: new Map(), tiempo: 0, corazon: {}, atajos: [], foto: null };
   const MUNDOS = datos.MUNDOS;
   let fraguas = 0;

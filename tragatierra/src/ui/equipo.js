@@ -1,8 +1,9 @@
 // Equipo: Personaje, Aliados y Objetos. En cada una, una sola cosa grande que hacer; lo demás, detrás de una fila.
 import { el, boton, marco, pic, ic, hoja, conPrecio, botonGrande } from './componentes.js';
 import { retrato, silueta, PERSONAJES as ARTE_P } from '../arte/personajes.js';
-import { retratoEquipado, dibujaEquipo, NOMBRE_HUECO, cofre } from '../arte/equipo.js';
+import { dibujaEquipo, NOMBRE_HUECO, cofre } from '../arte/equipo.js';
 import { aliado, huevo } from '../arte/aliados.js';
+import { criaturaViva } from './criatura.js';
 import { mascota } from '../arte/mascotas.js';
 import { MASCOTAS } from '../datos/mascotas.js';
 import { equipoPuesto } from './sistemas.js';
@@ -68,7 +69,7 @@ export function monta(raiz, app, extra) {
     const eligeTalento = () => hoja(raiz, [el('h2', {}, 'Elige un talento'), ...talento.slice(0, 3).map((t) => fila(ic('est_nuevo', 36), t.nombre, t.desc, () => { app.cambia((q) => P.elegirTalento(q, datos, sel, t.id)); app.suena('premio'); raiz.querySelector('.velo')?.remove(); rehaz(); }))]);
     return pinta({ pestanas, lanzar: !talento.length && !a, cuerpo: [
       el('div', { class: 'destacado' },
-        pic(figuraLado, figuraLado, (g, w, h, t) => retratoEquipado(g, w / 2, h * 0.53, w * 0.76, t, { id: sel, equipo: equipoPuesto(app), estado: (t % 5) > 4 ? 'feliz' : 'reposo' }), { vivo: true }),
+        criaturaViva(Math.min(innerWidth - 40, 340), figuraLado, { id: sel, equipo: equipoPuesto(app) }),
         el('h2', {}, `${ARTE_P[sel].nombre} · nivel ${mio.nivel}`), el('p', {}, def?.pasivo || '')),
       boton([ic('est_vida', 28), el('span', {}, 'Cambiar de criatura')], () => otra('todos'), 'quieta corta'),
     ], principal: talento.length ? { texto: 'ELEGIR TALENTO', onclick: eligeTalento } : subeONo(a, () => sube('personaje', sel)) });
@@ -153,7 +154,7 @@ export function monta(raiz, app, extra) {
   const lado = chica ? 110 : Math.min(200, innerWidth - 190);
   pinta({ pestanas, monedas: ['gemas', 'chatarra'], arriba: mias.length ? album : null, lanzar: !pend.total && !mejor, cuerpo: [
     el('div', { class: 'maniqui' }, el('div', { class: 'col' }, HUECOS.slice(0, 2).map(ranura)),
-      pic(lado, lado + 50, (g, w, h, t) => retratoEquipado(g, w / 2, h * 0.55, w * 0.86, t, { id: p.personaje, equipo: eq }), { vivo: true }),
+      criaturaViva(lado, lado + 50, { id: p.personaje }),
       el('div', { class: 'col' }, HUECOS.slice(2).map(ranura))),
     pend.total ? el('div', { class: 'destacado' }, pic(chica ? 90 : 150, chica ? 64 : 120, (g, w, h, t) => cofre(g, w / 2, h * 0.62, w * 0.7, t, { tipo: pend[0].tipo, estado: 'tiembla' }), { vivo: true }), el('h2', {}, pend.total === 1 ? 'Tienes un cofre' : `Tienes ${pend.total} cofres`))
       : mejor ? el('div', { class: 'destacado' }, el('div', { class: 'fila' }, icoPieza(mejor, 72), el('h2', {}, mejor.nombre)), el('small', {}, mejor.porque), cambioPieza(mejor))
