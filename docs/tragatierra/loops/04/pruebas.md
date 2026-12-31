@@ -68,3 +68,5 @@ Cambiadas, y por qué:
 - «fmt»: desde 1000 se abrevia («9,5 k»).
 
 Nuevas: nueve huecos estables; comprar todo; cada compra cambia una cifra; metas en enteros y sin subir; aviso con la cifra real; pieza repetida sin confirmación; 1 s = 1 s en todos los estratos; el cañón no cuesta energía.
+
+Reequilibrio: salir a propósito cobra además solo el 70 % de lo comido (con el suelo más duro, entrar y salir a los 8 s rendía un 31 % más por minuto). Un viaje cortado solo sigue cobrando todo.

@@ -273,9 +273,11 @@ export function ponerse(p, id, datos = DATOS) {
 const CIFRA = { boca: 'rad', iman: 'iman', rapidez: 'vel', energia: 'energia', valor: 'valor', furia: 'frenesi', taladro: 'roca' };
 const TASAS = { mineral: { huerto: 100, cristal: 600, panal: 2500 }, ficha: 400, chatarra: 4 };   // generosas
 // v4.1: las cifras se leen diez veces menores. Lo que se tiene y lo que cuesta bajan a la par: compra lo mismo.
+// El cambio de lo ya ganado es fijo y no depende de cuánto pague hoy un viaje (MONEDA): tocar la paga no empobrece a nadie.
+const CAMBIO_VIEJO = 0.1;
 function empequenece(p) {
-  p.gemas = Math.round(p.gemas * MONEDA); p.ganado = Math.round(p.ganado * MONEDA);
-  if (p.enCurso) { p.enCurso.gemas = Math.round(p.enCurso.gemas * MONEDA); p.enCurso.bonoProf = Math.round((p.enCurso.bonoProf || 0) * MONEDA); }
+  p.gemas = Math.round(p.gemas * CAMBIO_VIEJO); p.ganado = Math.round(p.ganado * CAMBIO_VIEJO);
+  if (p.enCurso) { p.enCurso.gemas = Math.round(p.enCurso.gemas * CAMBIO_VIEJO); p.enCurso.bonoProf = Math.round((p.enCurso.bonoProf || 0) * CAMBIO_VIEJO); }
 }
 /** Un aliado ganado entra ya, a nivel 1. */
 export function daAliado(p, datos, id) {

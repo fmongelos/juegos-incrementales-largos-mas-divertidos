@@ -350,3 +350,26 @@ test('v4.3: solo salir desde la pausa paga menos hondura; lo que se corta solo, 
   assert.equal(salido.gemas, dicho.sales, 'lo que dice el aviso');
   assert.ok(salido.bonoProf < cortado.bonoProf * 0.2);
 });
+
+// Precios de las tiendas publicadas (0.5 y 0.6): base × 1,9^nivel, redondeado a 5. Carta por carta donde hay equivalencia.
+const NODOS = [['boca', 'bocaza', 250, 4, 1], ['iman', 'iman', 450, 4, 3], ['rapidez', 'patas', 260, 5, 3], ['energia', 'panza', 160, 7, 1],
+  ['valor', 'brillo', 500, 5, 3], ['furia', 'furor', 350, 4, 3], ['taladro', 'cuerno', 2200, 3, 3]];   // [tarjeta, nodo, base, máximo, factor de la 0.6]
+const alcanza = (gemas, precio, desde, max) => { let l = desde; for (; l < max && gemas >= precio(l); l++) gemas -= precio(l); return l - desde; };
+
+test('v4.3: una partida publicada puede comprar con sus gemas al menos lo mismo que antes', () => {
+  for (const v of ['05', '06']) for (const n of [0, 5, 20, 40]) for (const extra of [0, 500000, 5000000]) {
+    const viejo = carga(v, n); viejo.gemas += extra;
+    const p = carga(v, n); p.gemas += extra; const tenia = p.gemas; T.migrar(p);
+    assert.ok(p.gemas >= Math.round(tenia * 0.1), `${v}-${n}: no se pierde nada`);
+    let antes = 0, ahora = 0;
+    for (const [id, nodo, base, max, f06] of NODOS) {
+      const precio = (l) => Math.round(base * (v === '05' ? 2 : 2 * f06) * 1.9 ** l / 5) * 5;
+      const a = alcanza(viejo.gemas, precio, viejo.arbol[nodo] || 0, max);
+      const t = T.TARJETAS.find((x) => x.id === id), l = p.cartas[id] || 0;
+      const b = alcanza(p.gemas, (k) => T.precioDe(t, k), l, t.max);
+      assert.ok(b >= Math.min(a, t.max - l), `${v}-${n}+${extra} ${id}: antes ${a} niveles, ahora ${b}`);
+      antes += a; ahora += b;
+    }
+    assert.ok(ahora >= antes, `${v}-${n}+${extra}: ${antes} antes, ${ahora} ahora`);
+  }
+});
