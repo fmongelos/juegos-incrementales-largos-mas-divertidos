@@ -136,11 +136,8 @@ async function actos(p) {
   await p.evaluate(() => { const q = window.__tt.estado.perfil; q.gemas = 5000; q.cartas = {}; });
   await abre('mejoras', {}); await toca('.p-carta.p-comprable'); await espera(150);
   const cartel = await p.evaluate(() => {
-    const c = document.querySelector('.p-anuncio'); if (!c) return 'no sale el cartel de compra';
-    const b = c.getBoundingClientRect(), a = document.querySelector('.p-arriba').getBoundingClientRect(), t = document.querySelector('.p-cartas').getBoundingClientRect();
-    if (b.bottom > t.top + 1 || b.bottom > a.bottom + 1 || b.top < a.top - 1 || c.scrollHeight > c.clientHeight + 1) return `el cartel no cabe sobre los metros (${b.top | 0}-${b.bottom | 0}, zona ${a.top | 0}-${a.bottom | 0})`;
-    if (getComputedStyle(c).pointerEvents !== 'none') return 'el cartel para los toques';
-    return /▸/.test(c.textContent) ? '' : 'el cartel no dice antes y después';
+    const c = document.querySelector('.p-carta .p-salto'); if (!c) return 'la compra no se ve en la tarjeta';
+    return /▸/.test(c.textContent) ? '' : 'la tarjeta no dice antes y después';
   });
   if (cartel) mal.push(cartel);
   // «Comprar todo»: solo con cinco o más al alcance; un toque y desaparece

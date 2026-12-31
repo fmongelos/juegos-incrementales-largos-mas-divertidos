@@ -51,8 +51,12 @@ function figura(g, w, h, id, tengo) {
   g.drawImage(c, 0, 0, w, h);
 }
 
+let nuevos = new Set();   // lo que ha llegado desde la última visita: brilla mientras se está aquí
 export function monta(raiz, app) {
   const p = app.perfil, datos = app.datos, baja = innerHeight < 640, todas = B.piezas(p);
+  if (raiz.dataset.pantalla !== 'Equipo') nuevos = new Set((p.sinVer || []).map((x) => x.id));
+  if (p.sinVer?.length) { P.visto(p); app.persiste(); }
+  const brilla = (id) => (nuevos.has(id) ? ' p-nuevo' : '');
   const rehaz = () => monta(raiz, app);
   const pone = (id) => { if (app.haz(T.ponerse(p, id), 'premio')) { raiz.querySelector('.velo')?.remove(); rehaz(); } };
 
@@ -71,37 +75,44 @@ export function monta(raiz, app) {
   const ranura = (h) => {
     const q = todas.find((x) => x.id === p.puesto[h]), hay = todas.some((x) => x.hallada && x.hueco === h);
     const dibujo = q ? icoPieza(q, 58) : pic(58, 58, (g) => { g.globalAlpha = hay ? 0.8 : 0.3; dibujaEquipo(g, 29, 29, 52, 1, { conjunto: 'topo', hueco: h, marco: false }); g.globalAlpha = 1; });
-    return boton([dibujo, el('span', {}, NOMBRE_HUECO[h])], () => hueco(h), 'e-ranura' + (q ? ' puesta' : hay ? ' hay' : ''));
+    return boton([dibujo, el('span', {}, NOMBRE_HUECO[h])], () => hueco(h), 'e-ranura' + (q ? ' puesta' : hay ? ' hay' : '') + (todas.some((x) => x.hueco === h && nuevos.has(x.id)) ? ' p-nuevo' : ''));
   };
 
   // la mejora de un conjunto, en palabras de jugador
   const premio = (c) => CONJUNTOS.find((x) => x.id === c.id).premio || llano(c.bono);
 
+  // cualquier personaje, abierto o no, cuenta lo mismo en la hoja de abajo: quién es, qué hace y cómo se consigue
   const elige = (id) => {
-    if (PRONTO.includes(id)) return porque(raiz, app, { dibujo: pic(130, 150, (g, w, h) => figura(g, w, h, id, false)), titulo: ARTE_P[id].nombre, texto: 'Pronto.' });
-    if (!p.personajes[id]) return porque(raiz, app, { dibujo: pic(130, 150, (g, w, h) => figura(g, w, h, id, false)), titulo: ARTE_P[id].nombre, texto: como(datos, id) });
-    app.cambia((q) => P.elegirPersonaje(q, id)); app.suena('premio'); rehaz();
+    const pronto = PRONTO.includes(id), tengo = !pronto && !!p.personajes[id], per = datos.PERSONAJES.find((x) => x.id === id);
+    porque(raiz, app, { dibujo: pic(130, 150, (g, w, h) => figura(g, w, h, id, tengo)), titulo: ARTE_P[id].nombre,
+      texto: [per?.pasivo ? [per.pasivo, el('br')] : null, el('strong', {}, tengo ? (p.personaje === id ? 'Excava contigo.' : 'Ya es tuyo.') : pronto ? 'Llega pronto.' : como(datos, id))].flat().filter(Boolean),
+      accion: tengo && p.personaje !== id ? { texto: 'ELEGIR', onclick: () => { app.cambia((q) => P.elegirPersonaje(q, id)); app.suena('premio'); raiz.querySelector('.velo')?.remove(); rehaz(); } } : undefined });
   };
   const gente = Object.keys(ARTE_P).map((id) => {
-    const pronto = PRONTO.includes(id), tengo = !pronto && !!p.personajes[id], b = boton([pic(58, baja ? 58 : 74, (g, w, h) => figura(g, w, h, id, tengo)), pronto ? el('small', {}, 'Pronto') : null], () => elige(id), 'e-quien' + (p.personaje === id ? ' puesto' : '') + (tengo ? '' : ' no'));
+    const pronto = PRONTO.includes(id), tengo = !pronto && !!p.personajes[id], b = boton([pic(58, baja ? 58 : 74, (g, w, h) => figura(g, w, h, id, tengo)), pronto ? el('small', {}, 'Pronto') : null], () => elige(id), 'e-quien' + (p.personaje === id ? ' puesto' : '') + (tengo ? '' : ' no') + brilla(id));
     b.setAttribute('aria-label', ARTE_P[id].nombre);
     return b;
   });
   const colores = ASPECTOS.filter((a) => p.aspectos.tenidos.includes(a.id) && a.color && (!a.personaje || a.personaje === p.personaje));
   const viste = (a) => { const puesto = Object.values(p.aspectos.puestos).includes(a.id); app.cambia((q) => { const clave = a.personaje || a.tipo === 'estela' ? (a.tipo === 'estela' ? 'estela' : a.personaje) : q.personaje; if (puesto) delete q.aspectos.puestos[clave]; else q.aspectos.puestos[clave] = a.id; }); app.suena('clic'); rehaz(); };
 
-  // conjuntos: los completos, como insignias; y solo los dos que están más cerca de completarse
-  const conj = B.conjuntos(p).filter((c) => c.tengo > 0).sort((a, b) => b.tengo - a.tengo);
-  const verConjunto = (c) => hoja(raiz, [el('h2', {}, c.nombre), el('div', { class: 'fila' }, c.piezas.map((id) => { const q = todas.find((x) => x.id === id); return icoPieza(q, 56, { bloqueada: !q.hallada }); })),
+  // conjuntos en un renglón: el que está más cerca, con sus cuatro piezas, y «Ver todos»
+  const conj = B.conjuntos(p), hechos = conj.filter((c) => c.completo).length;
+  const cuatro = (c, lado) => c.piezas.map((id) => { const q = todas.find((x) => x.id === id); return icoPieza(q, lado, { bloqueada: !q.hallada }); });
+  const verConjunto = (c) => hoja(raiz, [el('h2', {}, c.nombre), el('div', { class: 'fila' }, cuatro(c, 56)),
     el('p', { class: c.completo ? 'bueno' : 'e-falta' }, `Con 4 piezas: ${premio(c)}.`), el('p', {}, c.completo ? '¡Completo!' : `Llevas ${c.tengo} de 4`)]);
-  const icoConj = (c) => icoPieza(todas.find((x) => x.id === c.piezas.find((id) => todas.find((y) => y.id === id).hallada)), 40);
-  const hechos = conj.filter((c) => c.completo);
-  const verHechos = () => hoja(raiz, [el('h2', {}, 'Conjuntos'), ...hechos.map((c) => boton([icoConj(c), el('span', {}, el('strong', {}, c.nombre), ` · Con 4 piezas: ${premio(c)}`)], () => verConjunto(c), 'e-insignia'))]);
-  const cerca = conj.filter((c) => !c.completo && c.tengo > 0).map((c) => boton([icoConj(c), el('span', {}, el('strong', {}, `${c.nombre} ${c.tengo}/4`), el('span', { class: 'e-falta' }, ` · Con 4 piezas: ${premio(c)}`))], () => verConjunto(c), 'e-insignia'));
+  const verTodos = () => hoja(raiz, [el('h2', {}, 'Conjuntos'), ...[...conj].sort((a, b) => b.tengo - a.tengo).map((c) => boton([el('strong', {}, c.nombre), el('span', {}, `${c.tengo}/4`)], () => verConjunto(c), 'e-insignia'))]);
+  const cerca = conj.filter((c) => !c.completo && c.tengo > 0).sort((a, b) => b.tengo - a.tengo)[0] || conj.find((c) => c.completo) || conj[0];
+  const boton1 = boton([...cuatro(cerca, baja ? 26 : 36), el('span', {}, `${cerca.tengo}/4`)], () => verConjunto(cerca), 'e-cerca');
+  boton1.setAttribute('aria-label', `${cerca.nombre} ${cerca.tengo} de 4`);
 
-  // tus aliados: quién viene contigo, a qué nivel y qué hace
-  const fichas = T.aliadosDe(p, datos).sort((a, b) => b.nivel - a.nivel).map((a) => el('div', { class: 'e-amigo' }, pic(46, 46, (g) => aliado(g, 23, 27, 44, 0.2, { id: a.id, ang: Math.PI / 2, nivel: a.nivel, sombra: false })),
-    el('span', {}, el('strong', {}, `${a.nombre} · nivel ${a.nivel}`), el('small', {}, a.que))));
+  // tus aliados: una fila de caras con su nivel; al tocar, su frase
+  const fichas = T.aliadosDe(p, datos).sort((a, b) => b.nivel - a.nivel).map((a) => {
+    const cara = (lado) => pic(lado, lado, (g) => aliado(g, lado / 2, lado * 0.58, lado * 0.95, 0.2, { id: a.id, ang: Math.PI / 2, nivel: a.nivel, sombra: false }));
+    const b = boton([cara(40), el('small', {}, `nv ${a.nivel}`)], () => porque(raiz, app, { dibujo: cara(120), titulo: `${a.nombre} · nivel ${a.nivel}`, texto: a.que }), 'e-amigo' + brilla(a.id));
+    b.setAttribute('aria-label', `${a.nombre}, nivel ${a.nivel}`);
+    return b;
+  });
   const lado = baja ? 108 : Math.min(230, innerWidth - 200);
   marco(raiz, app, { titulo: 'Equipo', cuerpo: [
     el('div', { class: 'e-maniqui' }, el('div', { class: 'e-col' }, HUECOS.slice(0, 2).map(ranura)),
@@ -110,7 +121,6 @@ export function monta(raiz, app) {
     el('div', { class: 'e-gente' }, gente),
     fichas.length ? el('div', { class: 'e-amigos' }, fichas) : null,
     colores.length ? el('div', { class: 'e-fila' }, colores.map((a) => { const b = boton(el('i', { style: 'background:' + a.color }), () => viste(a), 'e-color' + (Object.values(p.aspectos.puestos).includes(a.id) ? ' puesto' : '')); b.setAttribute('aria-label', a.nombre); return b; })) : null,
-    hechos.length ? el('div', { class: 'e-fila' }, boton(`Conjuntos ${hechos.length}`, verHechos, 'e-conjuntos')) : null,
-    cerca.length ? el('div', { class: 'e-sets' }, cerca) : hechos.length ? null : el('p', { class: 'pronto' }, 'Junta 4 piezas iguales.'),
+    el('div', { class: 'e-linea' }, boton1, boton(`Ver todos ${hechos}/${conj.length}`, verTodos, 'e-conjuntos')),
   ] });
 }

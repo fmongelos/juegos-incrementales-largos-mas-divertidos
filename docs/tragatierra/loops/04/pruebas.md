@@ -83,3 +83,6 @@ Pruebas cambiadas: las piezas ya no tienen `contra`; `migrar` devuelve cuatro l�
 
 ## Loop 7
 Cambiadas: salir paga lo comido entero y ningún premio por hondura, así que `abuso` ya no exige que un corte a media bajada rinda igual que terminar (hasta +25 %); lo elegido a mano no lo cambia ni una pieza mejor; el aviso de vuelta tiene otras líneas.
+
+## Loop 8
+Nuevas (v4.6): las partes del resultado suman lo que sube el saldo (300 viajes), corazón despierto, «comprar todo» desde diez, frases de seis palabras, lo nuevo pendiente de Equipo, excavar 100 m cuenta.

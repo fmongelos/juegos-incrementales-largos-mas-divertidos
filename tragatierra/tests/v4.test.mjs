@@ -455,7 +455,7 @@ test('v4.4: no hay columnas de metal; lo único irrompible es el suelo del guard
 });
 
 test('v4.4: comprar todo dice qué subió, con su antes y su después', () => {
-  const p = P.nuevoPerfil(); p.viajes = 20; p.gemas = 5000;
+  const p = P.nuevoPerfil(); p.viajes = 20; p.gemas = 50000;
   const r = T.comprarTodo(p, datos);
   assert.ok(r.n > 3 && r.lista.length && r.lista.reduce((s, c) => s + c.niveles, 0) === r.n);
   for (const c of r.lista) assert.ok(c.nombre && c.antes && c.despues && c.antes !== c.despues, c.id);
@@ -576,7 +576,7 @@ test('v4.5: ni con todo al máximo se avanza más de una casilla por fotograma',
 });
 
 test('v4.5: comidas + premio = lo pagado; comprar todo abre primero lo nuevo y se puede ver antes', () => {
-  const p = P.nuevoPerfil(); p.viajes = 20; p.gemas = 5000;
+  const p = P.nuevoPerfil(); p.viajes = 20; p.gemas = 50000;
   const i = P.aplicaViaje(p, datos, juega(P.configViaje(p, datos, { semilla: 3 }), 'normal'));
   assert.ok(i.premio > 0 && i.comidas > 0 && i.comidas + i.premio === i.total);
   assert.equal(i.partes.reduce((s, x) => s + x.gemas, 0), i.gemas);
@@ -592,4 +592,43 @@ test('v4.5: ninguna meta nombra la habilidad, ni aliados ni personajes', async (
   const METAS = (await import('../src/datos/metas.js')).default;
   const nombres = [...datos.ALIADOS, ...datos.PERSONAJES].map((x) => x.nombre);
   for (const l of Object.values(METAS)) for (const [id, , texto] of l) assert.ok(!/habilidad|de una\b/i.test(texto) && !nombres.some((n) => texto.includes(n)), `${id} ${texto}`);
+});
+
+test('v4.6: en 300 viajes por los tres mundos, las partes suman lo que sube el saldo', () => {
+  const p = P.nuevoPerfil(); let claves = new Set();
+  for (let i = 0; i < 300; i++) {
+    const mundo = ['huerto', 'cristal', 'panal'][Math.floor(i / 100)];
+    if (i % 100 === 0) { p.mundo = mundo; for (const k of ['huerto', 'cristal', 'panal']) if (k !== mundo) p.mundos[k] ||= { record: 100, corazon: true, viajes: 1 }; }
+    const antes = p.gemas, r = juega(P.configViaje(p, datos, { semilla: 900 + i, mundo }), ['bueno', 'normal', 'torpe'][i % 3]);
+    const inf = P.aplicaViaje(p, datos, r);
+    assert.equal(inf.partes.reduce((s, x) => s + x.gemas, 0), p.gemas - antes, `viaje ${i}: ${JSON.stringify(inf.partes)}`);
+    assert.equal(inf.ganadas, p.gemas - antes);
+    assert.ok(inf.partes.every((x) => x.clave && x.texto && x.gemas > 0), JSON.stringify(inf.partes));
+    for (const x of inf.partes) claves.add(x.clave);
+    for (let k = 0; k < 20; k++) { const c = T.tarjetas(p, datos).filter((x) => x.estado === 'comprable').sort((a, b) => a.precio - b.precio)[0]; if (!c) break; T.comprar(p, c.id, datos); }
+  }
+  for (const c of ['comidas', 'hondura', 'corazon', 'cofres', 'meta']) assert.ok(claves.has(c), c);
+});
+
+test('v4.6: despierto no se pide el corazón; comprar todo desde diez; frases de seis palabras; lo nuevo espera a Equipo', () => {
+  const p = P.nuevoPerfil(); p.viajes = 30; p.mundos.huerto = { record: 1600, corazon: true, viajes: 30 };
+  for (let i = 0; i < 20; i++) { const x = T.metaActual(p, datos); assert.ok(!['corazon', 'guardian'].includes(x.s.cuenta), x.s.texto); if (x.libre) break; (p.misiones[x.m.id] ||= { estrellas: [], total: {} }).estrellas[x.i] = true; }
+  const q = P.nuevoPerfil(); q.viajes = 20; q.gemas = 300;
+  assert.deepEqual(T.previoTodo(q, datos), { n: 0, coste: 0 }); assert.equal(T.comprarTodo(q, datos).n, 0); assert.equal(q.gemas, 300);
+  q.gemas = 50000; assert.ok(T.previoTodo(q, datos).n >= 10);
+  for (const t of T.TARJETAS) for (let n = 1; n <= t.max; n++) assert.ok(t.que(n) && t.que(n).split(' ').length <= 6, `${t.id}: ${t.que(n)}`);
+  const r = P.nuevoPerfil(); r.viajes = 30; r.mundos.huerto = { record: 500, viajes: 30 };
+  const inf = P.aplicaViaje(r, datos, { mundo: 'huerto', prof: 200, gemas: 5, cofres: ['cristal'], hallazgos: [], estrellas: [], cuenta: {} });
+  assert.ok(inf.nuevo.length && inf.nuevo.every((x) => x.nombre && x.donde === 'Equipo') && r.sinVer.length === inf.nuevo.length);
+  assert.deepEqual(repara(JSON.parse(JSON.stringify(r)), { 1: (x) => ({ ...x, v: 2 }) }).sinVer, r.sinVer);
+  P.visto(r); assert.deepEqual(r.sinVer, []);
+});
+
+test('v4.6: cortar o salir tras excavar más de 100 m cuenta como viaje', async () => {
+  const { creaViaje } = await import('../src/motor/viaje.js'), { creaBot } = await import('../tools/bot.mjs');
+  const p = P.nuevoPerfil(); p.viajes = 10; for (const t of T.TARJETAS) p.cartas[t.id] = Math.min(t.max, 6); p.cartas.canon = 0;
+  const V = creaViaje(P.configViaje(p, datos, { semilla: 4 })), bot = creaBot('bueno', 4);
+  while (V.fase !== 'fin' && V.cuenta.prof <= 110) { bot(V); V.paso(1 / 60); }
+  assert.ok(V.tActivo < 30 && V.resumen().vale, `${V.tActivo} ${V.cuenta.prof}`);
+  V.abandona(); assert.ok(V.resumen().vale);
 });

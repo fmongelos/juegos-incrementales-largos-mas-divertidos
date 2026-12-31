@@ -13,6 +13,7 @@ export const TECHO_ALIADOS = 0.2;  // parte máxima de lo comido que aportan los
 const PAGA_SALTADO = 0.25, PAGA_QUIETO = 0.15;
 export const TIEMPO_REGLA = 22;
 export const VIAJE_VALE = 30;
+export const VALE_METROS = 100;     // cortado o abandonado cuenta como viaje si excavó más que esto
 export const PAGA_METRO = 6;
 // gemas por metro jugado (x valor del estrato): que llegar hondo pague aunque comas regular
 
@@ -431,11 +432,11 @@ export function creaViaje(cfg) {
     for (let y = 0; y < prof; y += 5) metros += Math.min(5, prof - y) * (mundo.estratos[g.estratoDe(y)].val || 1) * (y < saltado ? PAGA_SALTADO : 1);
     const bonoProf = !V.abandonado && prof > 3 ? Math.round(MONEDA * (metros * PAGA_METRO * st.valor * st.bono * activo + 10)) : 0;   // lo comido es siempre tuyo entero; el premio por hondura es solo por acabar (lo que se corta solo cuenta como acabado)
     // y el viaje solo «vale» (cofres, Oficio, puestos...) si acabó jugando o llevaba 30 s de excavación activa.
-    const entero = V.gano || (V.fase === 'fin' && !V.abandonado), vale = entero || V.tActivo >= VIAJE_VALE;
+    const entero = V.gano || (V.fase === 'fin' && !V.abandonado), vale = entero || V.tActivo >= VIAJE_VALE || prof - saltado > VALE_METROS;
     const premioSellos = (cfg.sellos || []).reduce((s, x) => s + (x.premio || 0), 0);
     const mult = (1 + premioSellos) * (1 + 0.2 * P), gemas = Math.round((V.gan + bonoProf) * mult), premio = Math.min(gemas, Math.round(bonoProf * mult));
     return {
-      comidas: gemas - premio, premio, mundo: mundo.id, presion: P, prof, gemas, comido: V.comido, comidoAliado: V.comidoAliado, bonoProf,
+      comidas: gemas - premio, premio, delCorazon: V.gano ? Math.round(MONEDA * (mundo.premioCorazon || 1500) * mult) : 0, mundo: mundo.id, presion: P, prof, gemas, comido: V.comido, comidoAliado: V.comidoAliado, bonoProf,
       visto: !!V.visto, entero, vale, dur: V.dur, gano: V.gano, guardianCaido: V.guardianCaido, hallazgos: V.hallazgos.slice(), cofres: V.cofres.slice(),
       cuenta: { ...V.cuenta, prof }, estrellas: V.estrellas.map((s) => s.slice()), valorPermanente: st.valorPermanente, semilla: cfg.semilla,
     };

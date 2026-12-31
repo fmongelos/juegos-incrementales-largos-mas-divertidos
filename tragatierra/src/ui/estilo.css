@@ -791,9 +791,9 @@ html:not(.grande) .principal-p.baja .p-carta>.p-cambio{grid-area:2/2/3/3;display
 html:not(.grande) .principal-p.baja .p-carta>.p-precio{grid-area:3/1/4/3;justify-self:stretch}
 
 /* a 320 con «Comprar todo»: la meta y el botón se turnan en la misma fila, sin crecer */
-.principal-p.baja .p-fila.turno button.p-todo{display:none}
-.principal-p.baja .p-fila:not(.turno):has(.p-todo) .p-meta:not(.vacia){flex:1;justify-content:center;gap:3px;padding-left:4px;padding-right:4px}
-.principal-p.baja .p-fila:not(.turno):has(.p-todo) .p-meta:not(.vacia)>span{display:none}
+.principal-p .p-fila.turno button.p-todo{display:none}
+.principal-p .p-fila:not(.turno):has(.p-todo) .p-meta:not(.vacia){flex:1;justify-content:center;gap:3px;padding-left:4px;padding-right:4px}
+.principal-p .p-fila:not(.turno):has(.p-todo) .p-meta:not(.vacia)>span{display:none}
 /* el nombre de la pieza baja a otro renglón antes que cortarse */
 .p-linea strong{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.05}
 
@@ -830,3 +830,36 @@ button.p-todo{padding-left:3px;padding-right:3px;max-width:108px;font-size:.8125
 html:not(.grande) .principal-p:not(.baja) .p-carta .p-cambio b.p-texto{font-size:.75rem;white-space:nowrap;padding:0}
 html:not(.grande) .principal-p:not(.baja) .p-cifra .p-partes{font-size:.8125rem;line-height:1.05}
 html:not(.grande) .principal-p:not(.baja) .p-cifra:has(.p-partes) .p-metros b{font-size:3.3rem}
+
+button.p-carta{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.p-que{position:absolute;inset:0;z-index:3;display:flex;align-items:center;justify-content:center;padding:4px;border-radius:11px;background:#43226af8;font:700 .875rem/1.15 Rubik,system-ui;font-style:normal;color:#fff;text-shadow:none;text-align:center;pointer-events:none}
+.dialogo button.destaca{border:3px solid var(--tinta);border-image:none;border-radius:16px;min-height:60px;background:linear-gradient(#ff70bd,#f0409a);font:400 1.15rem var(--tit)}
+.e-amigos{flex-direction:row;flex-wrap:wrap;justify-content:center;gap:6px}
+button.e-amigo{flex:none;width:58px;min-height:58px;flex-direction:column;justify-content:center;gap:0;padding:2px}
+button.e-amigo>*{margin:0}
+button.e-amigo small{font:900 .75rem Rubik,system-ui}
+.e-linea{display:flex;align-items:center;justify-content:center;gap:6px}
+button.e-cerca{display:flex;align-items:center;gap:3px;flex:none;width:auto;min-height:50px;padding:3px 8px;border:2px solid var(--tinta);border-image:none;border-radius:14px;background:#46335e;font:400 .875rem var(--tit);color:#ffe14d}
+button.e-cerca>*{margin:0}
+.e-linea button.e-conjuntos{flex:none;padding:0 8px;font-size:.875rem}
+
+/* loop 8: menos cosas. La meta, sola y legible; las cuentas, en un renglón */
+.principal-p .p-fila:not(:has(.p-todo)) .p-meta,html:not(.grande) .principal-p .p-fila:not(:has(.p-todo)) .p-meta:not(.lograda):not(.vacia){font-size:.875rem;line-height:1.1}
+.p-meta.lograda strong{font-weight:900}
+html:not(.grande) .principal-p .p-cifra .p-partes,.principal-p.baja .p-cifra .p-partes{display:block;white-space:nowrap;font-size:.75rem;line-height:1.2}
+.principal-p.baja .p-cifra .p-partes{order:3;width:100%}
+.p-cifra.toca{cursor:pointer}
+.p-cuentas p{display:flex;justify-content:space-between;gap:12px;margin:4px 0;font:700 1rem Rubik,system-ui}
+.p-cuentas b{color:#7dffb4}
+button.p-redondo{position:relative}
+.p-punto{position:absolute;top:-2px;right:-2px;width:16px;height:16px;border-radius:50%;background:#ff2f6e;border:2px solid #fff}
+.p-sub .p-nuevo{animation:p-brilla 1.2s ease-in-out infinite;box-shadow:0 0 0 4px #fff27a}
+@keyframes p-brilla{50%{box-shadow:0 0 14px 6px #fff27a}}
+/* a 320 la meta cumplida dice cuál en dos renglones: las gemas ya van en la cuenta de arriba */
+html:not(.grande) .principal-p.baja .p-meta.lograda em{display:none}
+html:not(.grande) .principal-p.baja .p-meta.lograda{padding-left:6px;padding-right:6px}
+.principal-p.baja button.e-cerca{padding:3px 4px;gap:2px}
+.principal-p.baja .e-linea button.e-conjuntos{padding:0 6px}
+.e-linea{flex-wrap:wrap}
+html.grande .principal-p .p-cifra .p-partes,html.grande .principal-p.baja .p-cifra .p-partes{white-space:normal;max-width:100%}
+html.grande .p-cifra{min-width:0;flex-shrink:1}

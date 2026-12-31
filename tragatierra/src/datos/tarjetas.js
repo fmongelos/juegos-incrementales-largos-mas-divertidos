@@ -71,7 +71,7 @@ const TODAS = [
 // una línea en palabras llanas, con la cifra que tendrás al comprar
 const QUE = {
   boca: () => 'Muerdes más ancho',
-  iman: (n) => `Las gemas vienen desde ${num(iman(n))} m`,
+  iman: (n) => `Atraes gemas a ${num(iman(n))} m`,
   rapidez: () => 'Excavas más deprisa',
   energia: () => 'Cada viaje dura más',
   valor: () => 'Cada gema vale más',
@@ -82,7 +82,7 @@ const QUE = {
   pelusa: () => 'Te trae gemas',
   eco: () => 'Las gemas gordas atraen otras',
   onda: (n) => `Un golpe cada ${30 - 3 * n} gemas`,
-  escudo: (n) => `Aguantas ${n} golpes sin daño`,
+  escudo: (n) => (n === 1 ? 'Aguantas 1 golpe sin daño' : `Aguantas ${n} golpes sin daño`),
   turbo: (n) => `Un acelerón cada ${12 - n} s`,
   farol: (n) => `Una luz cada ${15 - n} s`,
   olfa: () => 'Busca tesoros por ti',

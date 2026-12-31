@@ -11,10 +11,10 @@ function copiar(raiz, app) {
   const elige = () => { t.focus(); t.select(); t.setSelectionRange(0, texto.length); };
   const copia = async () => {
     try { await navigator.clipboard.writeText(texto); app.avisa('Copiada. Guárdala en tus notas.'); }
-    catch { elige(); app.avisa('Mantén pulsado el texto marcado y elige Copiar.'); }
+    catch { t.hidden = false; elige(); app.avisa('Mantén pulsado el texto marcado y elige Copiar.'); }
   };
-  hoja(raiz, [el('h2', {}, 'Tu partida'), el('p', { class: 'nota' }, resumen(app.perfil)), t], boton('COPIAR', copia, 'principal'));
-  t.onclick = elige;
+  t.hidden = true; t.onclick = elige;   // el código solo se enseña si el móvil no deja copiarlo
+  hoja(raiz, [el('h2', {}, 'Tu partida'), el('p', { class: 'nota' }, `${n(app.perfil.viajes, 'viaje', 'viajes')}, ${n(app.perfil.gemas, 'gema', 'gemas')}`), t], boton('COPIAR', copia, 'principal'));
 }
 
 function pegar(raiz, app) {
@@ -35,7 +35,7 @@ export function monta(raiz, app) {
   const grupo = (titulo, partes) => () => {
     const a = { efectos: 0.8, musica: 0.6, ...app.perfil.ajustes };
     const pon = (k, v) => { app.cambia((p) => { p.ajustes[k] = v; }); app.suena('clic'); grupo(titulo, partes)(); };
-    const sino = (k, t, icono) => boton([ic(icono, 32), el('div', { class: 'datos' }, el('strong', {}, t)), el('span', { class: 'interruptor' + (a[k] ? ' si' : '') })], () => pon(k, !a[k]), 'quieta' + (a[k] ? ' lista' : ''));
+    const sino = (k, t, icono, sub) => boton([ic(icono, 32), el('div', { class: 'datos' }, el('strong', {}, t), sub ? el('small', {}, sub) : null), el('span', { class: 'interruptor' + (a[k] ? ' si' : '') })], () => pon(k, !a[k]), 'quieta' + (a[k] ? ' lista' : ''));
     const volumen = (k, t, icono) => el('div', { class: 'volumen' }, ic(icono, 32), el('strong', {}, t),
       boton('−', () => pon(k, Math.max(0, Math.round((a[k] - 0.2) * 10) / 10)), 'paso'), el('b', {}, Math.round(a[k] * 5) + '/5'), boton('+', () => pon(k, Math.min(1, Math.round((a[k] + 0.2) * 10) / 10)), 'paso'));
     hoja(raiz, [el('h2', {}, titulo), ...partes.map(([tipo, ...x]) => (tipo === 'v' ? volumen(...x) : sino(...x)))]);
@@ -44,7 +44,7 @@ export function monta(raiz, app) {
     titulo: 'Ajustes',
     cuerpo: [
       fila('ritmo', 'Sonido', 'Música, efectos y silencio', grupo('Sonido', [['s', 'mudo', 'Silencio', 'est_cerrar'], ['v', 'musica', 'Música', 'ritmo'], ['v', 'efectos', 'Efectos', 'eco']])),
-      fila('brujula', 'Mando y lectura', 'Letra grande, movimiento', grupo('Mando y lectura', [['s', 'relativo', 'Timón relativo', 'brujula'], ['s', 'grande', 'Letra grande', 'mision_cazar'], ['s', 'quieto', 'Menos movimiento', 'mision_tiempo'], ['s', 'sinVibrar', 'Sin vibración', 'rayo']])),
+      fila('brujula', 'Mando y lectura', 'Letra grande, movimiento', grupo('Mando y lectura', [['s', 'relativo', 'Arrastrar desde cualquier sitio', 'brujula', 'El dedo hace de palanca'], ['s', 'grande', 'Letra grande', 'mision_cazar'], ['s', 'quieto', 'Menos movimiento', 'mision_tiempo'], ['s', 'sinVibrar', 'Sin vibración', 'rayo']])),
       fila('mision_cofre', 'Copiar partida', 'Para guardarla', () => copiar(raiz, app)),
       fila('huevo', 'Pegar partida', 'Recupera una guardada', () => pegar(raiz, app)),
       !location.hash.includes('debug') ? null : boton(app.perfil.ajustes.fps ? 'Ocultar FPS' : 'Ver FPS', () => { app.cambia((p) => { p.ajustes.fps = !p.ajustes.fps; }); monta(raiz, app); }, 'quieta corta'),

@@ -13,7 +13,7 @@ import * as mapa from './ui/mapa.js';
 import * as mejoras from './ui/mejoras.js';
 import * as equipo from './ui/equipo.js';
 import * as ajustes from './ui/ajustes.js';
-import { confirmaSalida, NO_CUENTA } from './ui/salir.js';
+import { confirmaSalida } from './ui/salir.js';
 import { datosDeViaje, visteAspectos } from './ui/aspecto.js';
 import { migrar } from './meta/tarjetas.js';
 import { PRONTO } from './datos/pronto.js';
@@ -33,7 +33,7 @@ let colaDialogo = Promise.resolve();
 function pregunta(titulo, texto, opciones) {
   const p = colaDialogo.then(() => new Promise((ok) => {
     ui.append(dialogos); bloquea();
-    dialogos.replaceChildren(el('div', { class: 'dialogo', role: 'dialog' }, el('h2', {}, titulo), el('p', {}, texto), ...opciones.map(([t, v]) => boton(t, () => { dialogos.replaceChildren(); bloquea(); ok(v); }))));
+    dialogos.replaceChildren(el('div', { class: 'dialogo', role: 'dialog' }, el('h2', {}, titulo), el('p', {}, texto), ...opciones.map(([t, v, clase]) => boton(t, () => { dialogos.replaceChildren(); bloquea(); ok(v); }, clase))));
   }));
   colaDialogo = p;
   return p;
@@ -85,6 +85,7 @@ function adopta(otro) {
 }
 
 const app = {
+  capa: () => capa,   // donde suben las hojas
   datos, sonido, ui: null,
   get perfil() { return perfil; },
   get viaje() { return V; },
@@ -325,7 +326,6 @@ function viajeCortado(r) {
     el('h2', {}, 'Tu viaje se cortó'), el('p', {}, 'Lo que comiste ya es tuyo:'),
     el('div', { class: 'totales' }, el('div', {}, ic('gema', 40), el('b', {}, '+' + cifra(r.gemas)), el('small', {}, 'gemas')),
       el('div', {}, ic('mision_bajar', 40), el('b', {}, r.prof + ' m'), el('small', {}, 'hondo'))),
-    r.noCuenta ? el('p', {}, NO_CUENTA) : null,
   ], [boton('SEGUIR', () => { cierra(); avisaV4(); }, 'principal')], { sinX: true });
 }
 async function arranca() {

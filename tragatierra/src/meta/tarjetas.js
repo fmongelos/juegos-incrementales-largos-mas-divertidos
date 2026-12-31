@@ -86,7 +86,9 @@ function acomoda(p, datos, mide) {
   for (let i = 0; i < h.length; i++) {
     if (sitio(p, datos, porId(h[i]), mide) !== 'fuera') continue;
     const peso = (t) => (sitio(p, datos, t, mide) === 'abierta' ? 0 : 2) + (nivelDe(p, t) ? 1 : 0);   // antes lo nunca comprado
-    const nueva = libres().sort((a, b) => peso(a) - peso(b))[0];
+    const vieja = porId(h[i]), n = nivelDe(p, vieja);
+    const topada = n < vieja.max && !!cambio(vieja, n, mide);         // solo espera a otro mundo: un aliado de fuera no le quita el sitio
+    const nueva = libres().filter((t) => !(topada && t.aliado && t.mundo !== vieja.mundo)).sort((a, b) => peso(a) - peso(b))[0];
     if (nueva) h[i] = nueva.id;
   }
   while (h.length < CUANTAS) {
@@ -114,6 +116,11 @@ export function tarjetas(p, datos = DATOS) {
 /** De la más barata a la más cara mientras alcance, rellenando huecos. */
 /** → {n, gastado, lista: [{id, nombre, dibujo, niveles, antes, despues}]}: una entrada por tarjeta subida, en orden de compra. */
 export function comprarTodo(p, datos = DATOS) {
+  // con menos, el jugador elige una a una
+  return todoDe(structuredClone(p), datos).n < TODO_DESDE ? { n: 0, gastado: 0, lista: [] } : todoDe(p, datos);
+}
+export const TODO_DESDE = 10;
+function todoDe(p, datos) {
   let n = 0, gastado = 0;
   const lista = [];
   for (;;) {
@@ -128,7 +135,7 @@ export function comprarTodo(p, datos = DATOS) {
   return { n, gastado, lista };
 }
 
-/** Lo que haría «Comprar todo», sin comprar: {n, coste}. */
+/** Lo que haría «Comprar todo», sin comprar: {n, coste}. n = 0 si no llega a diez compras. */
 export function previoTodo(p, datos = DATOS) {
   const r = comprarTodo(structuredClone(p), datos);
   return { n: r.n, coste: r.gastado };
@@ -207,6 +214,8 @@ function candidatas(p, datos, conPasadas) {
     const m = datos.MISIONES.find((x) => x.id === id);
     if (!m || p.misiones[id]?.estrellas[i]) continue;
     const s = { texto, cuenta, meta, premio: m.estrellas[i].premio || {}, ...extra };
+    const w = p.mundos[mundo.id];
+    if ((cuenta === 'corazon' && w?.corazon) || (cuenta === 'guardian' && (w?.corazon || w?.guardian))) continue;   // ya está logrado
     if (!aTiro(s, record, min, conPasadas, mundo.profundo)) continue;
     l.push({ m: { ...m, estrellas: m.estrellas.map((e, k) => (k === i ? s : e)) }, s, i });
   }
