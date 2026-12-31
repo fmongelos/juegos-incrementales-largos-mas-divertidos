@@ -9,3 +9,13 @@ Tres jueces (juego ocasional, animación, jugador impaciente) sobre fotogramas c
 | Mordi (referencia) | sin nota | 9 | 9 | 54° | 8 |
 
 Decisión: b. Falta que cara, cuerno y cuerpo apunten juntos, que las patas den pasos y que no sea rígida. Objetivo tras el arreglo: 8/10.
+
+## Segunda ronda (jueces nuevos)
+| | Animación | Ocasional |
+| --- | --- | --- |
+| Mordi | 9 | 8,5 |
+| Bolo, desde arriba | 5 | 4 |
+| Hilda, desde arriba | 6 | 4,5 |
+| Zumbo, desde arriba | 7 | 5,5 |
+
+Dirección clara y sin saltos, pero «una pegatina que gira». Decisión: todos usan el movimiento de Mordi (cabeza que muerde y se aplasta, cuerpo en cadena que se dobla siguiendo el camino) con otra piel.
