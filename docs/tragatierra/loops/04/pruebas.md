@@ -86,3 +86,6 @@ Cambiadas: salir paga lo comido entero y ningún premio por hondura, así que `a
 
 ## Loop 8
 Nuevas (v4.6): las partes del resultado suman lo que sube el saldo (300 viajes), corazón despierto, «comprar todo» desde diez, frases de seis palabras, lo nuevo pendiente de Equipo, excavar 100 m cuenta.
+
+## Loop 9
+Cambiadas: los personajes ya no salen de metas ni esperan un número de viajes; la carta de otro mundo se abre en el viaje que dice, jugando donde sea. Nuevas (v4.7): condiciones a la vista, cifras sin equipo, adormilarse sin dedo.
