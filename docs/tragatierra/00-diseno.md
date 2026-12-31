@@ -264,3 +264,5 @@ Un dedo, cero decisiones con texto a mitad de viaje. Lo que no se entiende sin l
 **Excavar siempre es rápido.** El juego no se alarga frenando al personaje. En cualquier zona donde se pase más de 5 s, al menos 4 casillas por segundo de media y como mucho un 40 % del tiempo casi parado. La duración sale de la distancia: corazones y zonas más hondos. Un reequilibrio que duraba 6 h se rechazó porque en el viaje 30 el personaje estaba casi parado el 84 % del tiempo.
 
 **El equipo no pide decisiones** (loop 6). Una pieza mejor se pone sola y lo dice en una línea que se va. Ninguna pieza tiene desventajas. La pantalla Equipo es para mirar la colección y cambiar por gusto. Esto sustituye a la idea anterior de piezas con desventaja. Fuera la columna metálica de los antiguos desvíos.
+
+**Cuentas claras** (loop 7). Lo comido es siempre tuyo entero; el premio por hondura solo se cobra al acabar el viaje. Un corte accidental paga como un viaje acabado. El resultado enseña las dos partes y suman lo cobrado. Ningún aviso promete algo que no esté puesto. Lo elegido a mano no se cambia solo. Sustituye al pago de 70 % + 10 % al salir.
