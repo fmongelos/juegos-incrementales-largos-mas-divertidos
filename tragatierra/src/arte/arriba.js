@@ -1,4 +1,4 @@
-// Bolo, Hilda y Zumbo en partida: juguetes rechonchos con la hechura y EL MOVIMIENTO DE MORDI (pintados.js: compás,
+// Versión compacta (?mov=compacto#debug; en partida se usa primos.js). Bolo, Hilda y Zumbo: juguetes rechonchos con la hechura y EL MOVIMIENTO DE MORDI (pintados.js: compás,
 // cabezazo, bocado, parpadeo, rastro). Cabeza grande vista desde arriba, UN cuerpo que nunca se despega y va como mucho
 // 35° detrás, y patas cortas. Sin volteos. Los retratos siguen de frente.
 import { TAU, TINTA } from './materiales.js';
@@ -54,6 +54,8 @@ const BICHOS = {
   },
 };
 export const VISTA_ARRIBA = BICHOS;
+/** La versión rechoncha queda aparte, solo en depuración (?mov=compacto#debug). */
+export const COMPACTO = typeof location !== 'undefined' && location.hash.includes('debug') && /[?&#]mov=compacto/.test(location.search + location.hash);
 
 // ---------- pintura de las piezas ----------
 const ovalo = (g, x, y, rx, ry) => { g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, TAU); };

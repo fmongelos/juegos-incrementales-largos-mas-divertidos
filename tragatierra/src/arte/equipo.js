@@ -1,6 +1,6 @@
 // Equipo modular: hueco (forma base) x material x motivo x colores x rareza. También sobre el personaje, y los cofres.
 import { TAU, TINTA, mezcla, alfa, sombra, luz, hash, pieza, destello, disco, linea, halo, sombraSuave, sprite, estampa, pCirculo, pElipse, pPoli, pBlando, estrella } from './materiales.js';
-import { VISTA_ARRIBA } from './arriba.js';
+import { VISTA_ARRIBA, COMPACTO } from './arriba.js';
 import { personaje, retrato, anclas } from './personajes.js';
 
 const sen = Math.sin, cos = Math.cos, NADA = {};
@@ -219,9 +219,9 @@ export function dibujaPieza(g, x, y, tam, conjunto, hueco) {
  */
 export function personajeEquipado(g, x, y, tam, t, o) {
   const eq = o.equipo || NADA, id = (h) => { const v = eq[h]?.conjunto || eq[h]; return v && conjuntoDe(v); };
-  const a = o.ang || 0, r = tam / 2, A = anclas(tam, a, o.id);
+  const a = o.ang || 0, r = tam / 2, A = anclas(tam, a, VISTA_ARRIBA[o.id] && o.cola && !COMPACTO ? 'mordi' : o.id); // los primos llevan el equipo como Mordi
   const am = id('amuleto'), li = id('linterna'), co = id('coraza'), di = id('dientes');
-  if (VISTA_ARRIBA[o.id] && o.cola) { A.inclina = 0; A.cuello = { x: -Math.cos(a) * r * 0.55, y: -Math.sin(a) * r * 0.55 }; } // vista desde arriba: el amuleto, en la nuca
+  if (COMPACTO && VISTA_ARRIBA[o.id] && o.cola) { A.inclina = 0; A.cuello = { x: -Math.cos(a) * r * 0.55, y: -Math.sin(a) * r * 0.55 }; } // vista desde arriba: el amuleto, en la nuca
   if (li) { // farolillo que flota a un lado
     const c = CONJUNTOS[li], lx = x + A.costado.x * 1.12, ly = y - r * 0.55 + sen(t * 3) * r * 0.15;
     linea(g, [x + A.costado.x * 0.55, y, lx, ly - r * 0.3], alfa(TINTA, 0.7), r * 0.1);

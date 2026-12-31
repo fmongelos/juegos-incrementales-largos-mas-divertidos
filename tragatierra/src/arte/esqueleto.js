@@ -32,7 +32,7 @@ function segun(b, v) {
 /** Ciclo del rebote (3 golpes por segundo): embiste, sale despedido y vuelve. */
 export function rebote(t) {
   const h = frac(t * 3.2), d = h < 0.16 ? (h / 0.16) * 10 : -17 * (1 - (h - 0.16) / 0.84) ** 1.4 + (h < 0.55 ? sen(t * 70) * 2.5 : 0);
-  return { d, duele: h > 0.12 && h < 0.72, chispa: h > 0.1 && h < 0.52 ? (h - 0.1) / 0.42 : -1 };
+  return { d, duele: h > 0.12 && h < 0.33, chispa: h > 0.1 && h < 0.52 ? (h - 0.1) / 0.42 : -1 }; // ojos cerrados: dos cuadros
 }
 /** Estallido en el punto de contacto (x,y), con rumbo (ux,uy); v de 0 a 1. */
 export function chispazo(g, x, y, ux, uy, v) {

@@ -3,7 +3,8 @@
 import { RECORTES } from './recortes-datos.js';
 import { imagen } from './imagenes.js';
 import { ESQUELETOS, hojaEsqueleto, pintaEsqueleto, golpe, rebote, chispazo } from './esqueleto.js';
-import { VISTA_ARRIBA, pintaArriba } from './arriba.js';
+import { VISTA_ARRIBA, COMPACTO, pintaArriba } from './arriba.js';
+import { HAY_PRIMO, hojaPrimo } from './primos.js';
 import { TAU, TINTA, mezcla, disco, linea, halo, pElipse } from './materiales.js';
 
 const sen = Math.sin, cos = Math.cos, abs = Math.abs, max = Math.max, min = Math.min;
@@ -240,6 +241,15 @@ function hoja(img, d, id, col, q, retrato) {
   return H;
 }
 
+const SITIO = new Float64Array(20); // x, y y dirección de los cuatro anillos y la cola
+const PRIMOS_HECHOS = new Map();
+function hojaDePrimo(img, d, id, mordi, a) {
+  const dm = RECORTES.mordi, q = min(a / dm.escala * 1.6, 1 / dm.escala);
+  let H = PRIMOS_HECHOS.get(id);
+  if (!H || H.img !== img || H.q * 1.05 < min(q, a / dm.escala)) { H = hojaPrimo(img, d, id, { img: mordi, d: dm }, q); H.img = img; PRIMOS_HECHOS.set(id, H); }
+  return H;
+}
+
 // ---------- dirección: suavizada en el tiempo, para que ni el giro ni la vuelta den saltos a 30 cuadros ----------
 const MEMORIA = new WeakMap(); // por objeto de opciones: en partida es siempre el mismo
 function direccion(p, mira) {
@@ -304,11 +314,17 @@ export function terronesLados(g, dx, dy, f) {
  */
 export function pintaJuego(g, img, H, p, k) {
   const { id, t, e } = p, d = RECORTES[id], col = p.color || '';
-  const va = p.vel > 0.15, m = direccion(p, d.mira || 1), parp = (t % 3.4) > 3.24 && e !== 'furia';
+  const va = p.vel > 0.15, m = direccion(p, d.mira || 1), parp = (t % 3.4) > 3.34 && e !== 'furia'; // dos cuadros
   const muerde = e === 'muerde' || e === 'furia' || e === 'habilidad', ab = entre(p.ab, 0, 1.2);
-  if (VISTA_ARRIBA[id] && !p.retrato && p.o.cola) { pintaArriba(g, img, d, p, k, H); return; }
-  if (ESQUELETOS[id] && !p.retrato) { estela(g, p, d, va); pintaEsqueleto(g, hoja(img, d, id, col, k * d.escala), d, id, p, m); return; }
-  if (id !== 'mordi') {
+  // en partida, Bolo, Hilda y Zumbo se dibujan como primos de Mordi (con ?mov=compacto, la versión rechoncha)
+  let primo = null;
+  if (HAY_PRIMO[id] && !p.retrato && p.o.cola) {
+    const mordi = atlas('mordi');
+    if (COMPACTO || !mordi) { pintaArriba(g, img, d, p, k, H); return; }
+    primo = hojaDePrimo(img, d, id, mordi, k * RECORTES.mordi.escala);
+  }
+  if (!primo && ESQUELETOS[id] && !p.retrato) { estela(g, p, d, va); pintaEsqueleto(g, hoja(img, d, id, col, k * d.escala), d, id, p, m); return; }
+  if (!primo && id !== 'mordi') {
     const h = hoja(img, d, id, col, k * d.escala, p.retrato), s = d.mira ? aplana(m.s) : 1, volteo = d.mira ? s / d.mira : 1;
     // nunca cabeza abajo: se inclina hacia el rumbo (hasta ~55°) y se lanza hacia él
     const inclina = !va ? 0 : d.mira ? m.s * Math.atan2(m.dy, abs(m.dx) + 0.12) * 0.62 + m.dx * 0.12 : m.dx * 0.5 * (m.dy > 0.3 ? 0.85 : 1);
@@ -350,15 +366,26 @@ export function pintaJuego(g, img, H, p, k) {
     return;
   }
   // Mordi: 1 cuenta, 4 anillos sobre el recorrido real y la cabeza (base + boca + ojos) = 8 estampas como mucho
-  const h = hoja(img, d, id, col, k);
+  const h = primo || hoja(img, d, id, col, k), dm = h.d || d; // dm: escala, boca y línea de la piel puesta
   H.ruta(p);
   const casa = !p.retrato && !p.o.cola && p.o.vel === undefined && e === 'reposo', vez = (t / 3.6 + 0.6) % 1, G = casa && vez < 0.34 ? sen((vez / 0.34) * Math.PI) : 0; // bosteza
   const roca = p.o.choque && muerde ? rebote(t) : null;
   // cavando: estira el cuello, clava el bocado y traga; el cuerpo lo empuja en ondas, anillo a anillo
   const { cava, b, atras, onda, meneo } = compas(p, muerde), D = [33, 55, 74, 91], pies = abs(m.dy) < 0.75;
-  { const [x, y] = H.punto(108, meneo * 1.6, t); g.drawImage(h.bola.c, x - 28, y - 28, h.bola.w, h.bola.h); }
+  // separación mínima: en una media vuelta el cuerpo no se apelotona detrás de la cabeza (yendo normal no actúa)
+  for (let i = 0, ax = 0, ay = 0; i < 5; i++) {
+    let [x, y, ux, uy] = i < 4 ? H.punto(D[i], meneo, t) : H.punto(108, meneo * 1.6, t);
+    const min_ = i === 4 ? 8 : i ? 11 : 20, l = Math.hypot(x - ax, y - ay);
+    if (l < min_) { const w = 1 - l / min_, ox = x - ax - m.dy * w * min_, oy = y - ay + m.dx * w * min_, n = Math.hypot(ox, oy) || 1; x = ax + (ox / n) * min_; y = ay + (oy / n) * min_; }
+    SITIO[i * 4] = x; SITIO[i * 4 + 1] = y; SITIO[i * 4 + 2] = ux; SITIO[i * 4 + 3] = uy; ax = x; ay = y;
+  }
+  {
+    const x = SITIO[16], y = SITIO[17];
+    if (h.punta) { g.save(); g.translate(x, y); g.rotate(Math.atan2(SITIO[19], SITIO[18])); pon(g, h.bola); g.restore(); }
+    else g.drawImage(h.bola.c, x - 28, y - 28, h.bola.w, h.bola.h);
+  }
   for (let i = 3; i >= 0; i--) {
-    const [x0, y0] = H.punto(D[i], meneo, t), empuje = cava ? atras(i + 1).d * (0.85 - i * 0.13) : 0, x = x0 + m.dx * empuje, y = y0 + m.dy * empuje, f = (((t * (p.vel > 0.5 ? 9 : 5)) | 0) + i) % 2;
+    const x0 = SITIO[i * 4], y0 = SITIO[i * 4 + 1], empuje = cava ? atras(i + 1).d * (0.85 - i * 0.13) : 0, x = x0 + m.dx * empuje, y = y0 + m.dy * empuje, f = (((t * (p.vel > 0.5 ? 9 : 5)) | 0) + i) % 2;
     const sp = h.anillo[i][pies ? 1 : 0][f], an = 1 - onda(i + 1) * 0.6, lg = 1 + onda(i + 1);
     g.save(); g.translate(x, y); g.rotate(Math.atan2(m.dy, m.dx)); g.scale(lg, an); g.rotate(-Math.atan2(m.dy, m.dx)); pon(g, sp); g.restore();
   }
@@ -374,10 +401,10 @@ export function pintaJuego(g, img, H, p, k) {
   if (cava) cabezazo(g, b, m.dx, m.dy);
   if (e === 'dolor') { const r = max(0, 1 - edad / 0.3); g.translate(-m.dx * 16 * r, -m.dy * 16 * r); }
   if (vuelta) g.scale(0.92, 1.12);
-  g.translate(m.dx * lanza, m.dy * lanza); g.rotate(inclina + (cava ? CABECEO[b.k] * s : 0)); g.scale(volteo * d.escala, d.escala); // la cabeza cabecea con el compás
+  g.translate(m.dx * lanza, m.dy * lanza); g.rotate(inclina + (cava ? CABECEO[b.k] * s : 0)); g.scale(volteo * dm.escala, dm.escala); // la cabeza cabecea con el compás
   pon(g, h.base[(((t * 4) | 0) % 2)]);
-  const [bx, by] = d.boca, hx = (volteo < 0 ? -m.dx : m.dx) * 9, hy = m.dy * (m.dy > 0 ? 14 : 12); // la cara entera mira por donde va
-  if (e === 'dolor') linea(g, [bx - 42, by + 42, bx - 10, by + 30, bx + 22, by + 44, bx + 52, by + 26], d.linea, 7);
+  const [bx, by] = dm.boca, hx = (volteo < 0 ? -m.dx : m.dx) * 9, hy = m.dy * (m.dy > 0 ? 14 : 12); // la cara entera mira por donde va
+  if (e === 'dolor') linea(g, [bx - 42, by + 42, bx - 10, by + 30, bx + 22, by + 44, bx + 52, by + 26], dm.linea, 7);
   else { g.save(); g.translate(bx + hx, by + 6 + hy); g.scale(1, 0.28 + (e === 'habilidad' ? 1.2 : casa ? 0.1 + G * 1.3 : cava ? BOCADO[b.k] : ab) * 0.72); g.translate(-bx, -by - 6); pon(g, h.boca); g.restore(); }
   pon(g, h.gesto(ojos), hx * 0.7, hy * 0.8);
   g.restore();

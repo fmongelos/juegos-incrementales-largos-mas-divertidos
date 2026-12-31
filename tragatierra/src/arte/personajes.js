@@ -4,7 +4,7 @@
 // Unidades del títere: cabeza de radio 34 centrada en (0,0).
 import { imagen, cabe, alCargar } from './imagenes.js';
 import { atlas, pintaJuego, pintaSilueta, encuadre, anclasPintadas } from './pintados.js';
-import { VISTA_ARRIBA } from './arriba.js';
+import { VISTA_ARRIBA, COMPACTO } from './arriba.js';
 import { TAU, TINTA, mezcla, alfa, sombra, luz, pieza, disco, linea, sombraSuave, halo, sprite, escala, lienzo, pCirculo, pElipse, pPoli, pBlando } from './materiales.js';
 
 const sen = Math.sin, cos = Math.cos, abs = Math.abs, min = Math.min, max = Math.max, hyp = Math.hypot;
@@ -507,7 +507,7 @@ export function personaje(g, x, y, tam, t, o = NADA) {
     if (o.sombra !== false) { g.fillStyle = 'rgba(20,4,30,.26)'; g.beginPath(); g.ellipse(-cos(ang) * 10 + 4, -sen(ang) * 10 + 12, 46, 40, 0, 0, TAU); g.fill(); }
     if (A) { const color = A[0] || P.claro, r = g.createRadialGradient(0, 0, 0, 0, 0, A[1]); r.addColorStop(0.3, alfa(color, A[2])); r.addColorStop(1, alfa(color, 0)); g.fillStyle = r; g.beginPath(); g.arc(0, 0, A[1], 0, TAU); g.fill(); }
     if (e === 'dolor') g.translate(sen(t * 40) * 2.5, 0);
-    else if (VISTA_ARRIBA[id] && o.cola) { /* vista cenital: se mueve sola, sin vaivén */ }
+    else if (COMPACTO && VISTA_ARRIBA[id] && o.cola) { /* vista cenital: se mueve sola, sin vaivén */ }
     else g.translate(0, e === 'feliz' ? -abs(sen(t * 9)) * 5 : sen(t * (e === 'muerde' ? 9 : 2.6)) * 1.2);
   } else {
     if (o.sombra !== false) capa(g, k, 'sombra', -54, -50, 108, 100, -cos(ang) * 12 + 5, -sen(ang) * 12 + 9, (q) => sombraSuave(q, 0, 0, 52, 48, 0.32));
