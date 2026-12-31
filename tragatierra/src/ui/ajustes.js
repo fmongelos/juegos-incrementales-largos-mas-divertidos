@@ -2,7 +2,8 @@
 import { el, boton, marco, ic, hoja } from './componentes.js';
 import { serializa, deserializa } from '../meta/guardado.js';
 
-const resumen = (q) => `${q.viajes} viajes, ${q.gemas} gemas, ${Object.values(q.misiones || {}).reduce((s, m) => s + (m.estrellas || []).filter(Boolean).length, 0)} estrellas, ${Object.values(q.mundos || {}).filter((m) => m.corazon).length} planetas despiertos, ${Object.keys(q.piezas || {}).length} piezas`;
+const n = (v, uno, varios) => `${v} ${v === 1 ? uno : varios}`;
+const resumen = (q) => `${n(q.viajes, 'viaje', 'viajes')}, ${n(q.gemas, 'gema', 'gemas')}, ${n(Object.values(q.misiones || {}).reduce((s, m) => s + (m.estrellas || []).filter(Boolean).length, 0), 'estrella', 'estrellas')}, ${n(Object.values(q.mundos || {}).filter((m) => m.corazon).length, 'planeta despierto', 'planetas despiertos')}, ${n(Object.keys(q.piezas || {}).length, 'pieza', 'piezas')}`;
 const caja = (valor, soloLeer) => { const t = el('textarea', { class: 'codigo', rows: 5, spellcheck: 'false', 'aria-label': 'Código de la partida', placeholder: 'Pega aquí el código de tu partida' }); t.value = valor; t.readOnly = soloLeer; return t; };
 
 function copiar(raiz, app) {
@@ -30,7 +31,7 @@ function pegar(raiz, app) {
 }
 
 export function monta(raiz, app) {
-  const fila = (icono, titulo, sub, fn) => boton([ic(icono, 56), el('div', { class: 'datos' }, el('strong', {}, titulo), el('small', {}, sub))], fn, 'quieta alta');
+  const fila = (icono, titulo, sub, fn) => boton([el('div', { class: 'datos' }, el('strong', {}, titulo), el('small', {}, sub))], fn, 'quieta');
   const grupo = (titulo, partes) => () => {
     const a = { efectos: 0.8, musica: 0.6, ...app.perfil.ajustes };
     const pon = (k, v) => { app.cambia((p) => { p.ajustes[k] = v; }); app.suena('clic'); grupo(titulo, partes)(); };

@@ -130,7 +130,7 @@ function pausa() {
 
 // tras el primer viaje, dos láminas al volver a casa (nunca entre el resultado y Mejoras ni al pulsar VIAJAR)
 function cuentaHistoria(sigue) {
-  if (trasHistoria || perfil.viajes < 1 || perfil.ajustes.historia) return false;
+  if (trasHistoria || perfil.viajes < 3 || perfil.ajustes.historia) return false;   // nunca entre el primer resultado y Mejoras
   trasHistoria = sigue; pantalla = 'historia';
   historia.monta(capa, app, () => { app.cambia((p) => { p.ajustes.historia = true; }); const s = trasHistoria; trasHistoria = null; s(); });
   return true;
@@ -182,7 +182,9 @@ for (const t of ['touchstart', 'touchmove']) cv.addEventListener(t, (e) => e.pre
 let caja = null;   // medir el lienzo en cada movimiento del dedo obliga a recalcular la página
 const toque = (e) => { const b = caja ||= cv.getBoundingClientRect(); dedo.x = e.clientX - b.left; dedo.y = e.clientY - b.top; };
 cv.addEventListener('pointerdown', (e) => {
-  e.preventDefault(); sonido.audio(); caja = null; toque(e);
+  e.preventDefault(); sonido.audio();
+  if (dedo.activo && !e.isPrimary) return;   // un segundo dedo no le quita el mando al primero
+  caja = null; toque(e);
   if (pantalla !== 'juego' || !V) return;
   if (pausado) return;
   if (performance.now() - subida < 300 && Math.hypot(dedo.x - subX, dedo.y - subY) < 48) V.usaHabilidad();   // soltar y tocar dos veces

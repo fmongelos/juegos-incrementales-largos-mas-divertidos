@@ -17,7 +17,7 @@ export function monta(raiz, app) {
     ...retos.slice(desde, desde + 3).map((s) => boton([ic(s.activo ? 'est_hecho' : 'est_peligro', 36), el('div', { class: 'datos' }, el('strong', {}, s.nombre), el('small', {}, `${s.desc}. Paga ${s.paga}`))], () => { app.haz(P.alternarSello(p, datos, s.id), 'clic'); rehaz(); verRetos(desde); }, 'quieta' + (s.activo ? ' lista' : ''))),
     retos.length > 3 ? boton('Más retos', () => verRetos(desde + 3 >= retos.length ? 0 : desde + 3), 'quieta corta') : null]);
   marco(raiz, app, {
-    titulo: 'Preparar viaje', volver: 'madriguera', monedas: ['gemas', 'mineral'], clase: 'calma-cueva',
+    titulo: 'Preparar viaje', volver: 'madriguera', monedas: [], clase: 'calma-cueva',
     cuerpo: [
       el('div', { class: 'destacado' }, pic(lado, lado, (g, w, h, t) => planeta(g, w / 2, h / 2, w * 0.29, t, mundo.id, { despierto }), { vivo: true }), el('h2', {}, mundo.nombre), ev ? el('p', {}, `${ev.nombre}: ${ev.desc}`) : null),
       fila(pic(48, 48, (g) => retrato(g, 24, 26, 46, 1, { id: p.personaje })), datos.PERSONAJES.find((x) => x.id === p.personaje)?.nombre, 'Cambiar criatura', () => app.abrir('equipo', { pestana: 'personajes' })),

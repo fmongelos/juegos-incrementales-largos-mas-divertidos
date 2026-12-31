@@ -1,5 +1,5 @@
 // Sastrería: solo estética. Se ve puesto antes de comprar.
-import { pic, conPrecio } from './componentes.js';
+import { pic, conPrecio, llano } from './componentes.js';
 import { escaparate } from './escaparate.js';
 import { visteAspectos } from './sistemas.js';
 import { retrato, PERSONAJES } from '../arte/personajes.js';
@@ -18,10 +18,10 @@ export function monta(raiz, app) {
   const items = A.lista(p).map((a) => {
     const falta = a.coste ? Object.fromEntries(Object.entries(a.coste).map(([k, v]) => [k, Math.max(0, v - (k === 'gemas' ? p.gemas : p.minerales[k] || 0))])) : null;
     return {
-      id: a.id, nombre: a.nombre, sub: a.tengo ? (a.elegido ? 'Lo llevas puesto' : 'En tu armario') : a.donde, dibuja: muestra(a),
+      id: a.id, nombre: a.nombre, sub: a.tengo ? (a.elegido ? 'Lo llevas puesto' : 'En tu armario') : a.coste ? 'Se cose aquí' : llano(app, a.donde), coste: a.tengo ? null : a.coste, dibuja: muestra(a),
       accion: a.tengo ? { texto: a.elegido ? 'QUITAR' : 'PONÉRMELO', onclick: () => pon(A.elegir(p, a.id)) }
         : !a.coste ? null : a.puede ? { texto: conPrecio(app, 'COSER', a.coste), onclick: () => pon(A.comprar(p, a.id)) } : { texto: conPrecio(app, 'VIAJAR · te faltan', falta), onclick: () => app.viajar() },
     };
   }).sort((a, b) => !!b.accion - !!a.accion);
-  escaparate(raiz, app, { titulo: 'Sastrería', volver: 'plaza', monedas: ['gemas', 'mineral'], clase: 'calma-plaza', rehaz, items });
+  escaparate(raiz, app, { titulo: 'Sastrería', volver: 'plaza', monedas: [], clase: 'calma-plaza', rehaz, items });
 }

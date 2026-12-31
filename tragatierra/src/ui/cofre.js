@@ -8,7 +8,7 @@ const PCT = (v) => String(Math.round(v * 10) / 10).replace('.', ',') + ' %';
 const COLOR = { comun: '#b9b2c8', raro: '#4fb4ff', epico: '#c070ff', legendario: '#ffc23d', mitico: '#ff4f86' };
 const NOMBRE = { comun: 'Común', raro: 'Raro', epico: 'Épico', legendario: 'Legendario', mitico: 'Mítico' };
 
-export function monta(raiz, app) {
+export function monta(raiz, app, extra) {
   const p = app.perfil, pend = B.cofresPendientes(p);
   if (!pend.total) return app.abrir('equipo', { pestana: 'objetos' });
   const tipo = pend[0].tipo, prob = B.probabilidades(p, tipo), gar = B.garantias(p);
@@ -70,4 +70,5 @@ export function monta(raiz, app) {
 
   marco(raiz, app, { titulo: 'Cofre', volver: () => app.abrir('equipo', { pestana: 'objetos' }), monedas: ['chatarra'], clase: 'calma-armeria', escena, seccion: 'equipo',
     cuerpo: [salida, novato ? null : boton('Probabilidades', probabilidades, 'quieta corta')], principal: { texto: 'ABRIR', onclick: abre, mano: novato } });
+  if (extra?.abre) abre();
 }

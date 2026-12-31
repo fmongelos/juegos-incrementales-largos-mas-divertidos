@@ -1,16 +1,17 @@
 import { imagen } from '../arte/imagenes.js';
 // Ruleta del Topo: cada sector mide exactamente su probabilidad de este giro.
 // El premio se decide y se guarda antes de girar; tocar la rueda salta la animación.
-import { el, boton, marco, pic, ic, hoja, conPrecio, estaQuieto, repinta } from './componentes.js';
+import { el, boton, marco, pic, ic, hoja, conPrecio, estaQuieto, repinta, llano } from './componentes.js';
 import { PREMIOS } from '../arte/ruleta.js';
 import { icono } from '../arte/iconos.js';
 import { pieza, pCirculo, TINTA, disco, sombraSuave } from '../arte/materiales.js';
 import * as R from '../meta/ruleta.js';
+import { fmt } from '../meta/numeros.js';
 
 const TAU = Math.PI * 2, PCT = (v) => String(Math.round(v * 10) / 10).replace('.', ',') + ' %';
 const ICONO = { gemas: 'gema', mineral: 'ambar', mutacion: 'mandibula', especial: 'estrellaPremio' };
 
-export function monta(raiz, app) {
+export function monta(raiz, app, extra) {
   const p = app.perfil, tabla = R.tabla(p), c = R.contador(p), precio = R.precioFicha(p);
   const L = Math.min(innerWidth - 24, innerHeight < 640 ? 210 : 340);
   let ang = 0, giro = null;
@@ -30,12 +31,7 @@ export function monta(raiz, app) {
     }
     g.restore();
     pieza(g, pCirculo(x, y, R0 * 0.24), { color: '#8a5a44', contorno: TINTA, grosor: 3, d: 6 });
-    const cara = imagen('tend_feria'); // el topo feriante pintado; hasta que llega, la carita de siempre
-    if (cara) { const an = R0 * 0.6, w = cara.naturalWidth * 0.83, h = cara.naturalHeight * 0.56; disco(g, x, y, R0 * 0.22, '#ffe9b0'); g.drawImage(cara, cara.naturalWidth * 0.17, 0, w, h, x - an / 2, y - (an * h) / w / 2 - 3, an, (an * h) / w); }
-    else {
-      for (const s of [-1, 1]) { disco(g, x + s * R0 * 0.08, y - 3, R0 * 0.045, '#fff'); disco(g, x + s * R0 * 0.08, y - 2, R0 * 0.025, TINTA); }
-      disco(g, x, y + R0 * 0.07, R0 * 0.05, '#ff9a90');
-    }
+    icono(g, 'estrellaPremio', x, y, R0 * 0.3);
     g.fillStyle = '#fffaf0'; g.strokeStyle = TINTA; g.lineWidth = 3; g.beginPath(); g.moveTo(x - 14, y - R0 * 1.17); g.lineTo(x + 14, y - R0 * 1.17); g.lineTo(x, y - R0 * 0.86); g.closePath(); g.fill(); g.stroke();
   }, { vivo: true });
 
@@ -43,10 +39,10 @@ export function monta(raiz, app) {
     if (!giro) return;
     const g = giro; giro = null; ang = g.hasta; app.suena('premio');
     const pr = g.r.premio;
-    const texto = pr.tipo === 'gemas' ? `${pr.cantidad} gemas` : pr.tipo === 'mineral' ? `${pr.cantidad} de ${pr.elegir ? 'mineral' : R.opcionesMineral(p)[0].nombre.toLowerCase()}` : pr.tipo === 'mutacion' ? pr.nombre : pr.nombre;
+    const texto = pr.tipo === 'gemas' ? `${pr.cantidad} gemas` : pr.tipo === 'mineral' ? pr.elegir ? `${pr.cantidad} a elegir` : `${pr.cantidad} de ${R.opcionesMineral(p)[0].nombre.toLowerCase()}` : pr.tipo === 'mutacion' ? pr.nombre : pr.nombre;
     const elegir = pr.tipo === 'mineral' && pr.elegir;
     hoja(raiz, [ic(ICONO[pr.tipo], 100), el('h2', {}, '¡' + texto + '!'),
-      el('p', {}, pr.tipo === 'mutacion' ? 'Empiezas el próximo viaje con ella: ' + pr.desc : pr.tipo === 'especial' ? 'Premio único: no se repite.' : elegir ? '¿Qué mineral quieres?' : 'Ya está en tu bolsa.'),
+      el('p', {}, pr.tipo === 'mutacion' ? 'Empiezas el próximo viaje con ella: ' + pr.desc : pr.tipo === 'especial' ? 'Premio único: no se repite.' : elegir ? '¿Cuál quieres?' : 'Ya está en tu bolsa.'),
       elegir ? el('div', { class: 'fila' }, R.opcionesMineral(p).map((m) => boton(m.nombre, () => { app.haz(R.elegirMineral(p, m.id)); monta(raiz, app); }, 'verde'))) : null,
     ], elegir ? [] : boton('¡BIEN!', () => monta(raiz, app), 'principal'));
   }
@@ -64,13 +60,14 @@ export function monta(raiz, app) {
   rueda.style.pointerEvents = 'auto'; rueda.onclick = gira;
 
   const premios = () => hoja(raiz, [el('h2', {}, 'Premios'),
-    el('div', { class: 'leyenda' }, tabla.map((s) => el('div', {}, el('i', { style: 'background:' + PREMIOS[s.sector].color }), ic(ICONO[s.sector], 22), el('span', {}, s.nombre), el('b', {}, PCT(s.ahora))))),
+    el('div', { class: 'leyenda' }, tabla.map((s) => el('div', {}, el('i', { style: 'background:' + PREMIOS[s.sector].color }), ic(ICONO[s.sector], 22), el('span', {}, llano(app, s.nombre)), el('b', {}, PCT(s.ahora))))),
     c.faltan ? el('p', {}, c.faltan === 1 ? '¡Especial seguro en este giro!' : `Especial seguro en ${c.faltan} giros`) : null]);
   const cambia = !p.fichas && p.chatarra >= precio;
   marco(raiz, app, {
-    titulo: 'Ruleta del Topo', volver: 'plaza', monedas: ['fichas', 'chatarra'], clase: 'calma-plaza',
+    titulo: 'Ruleta', volver: 'plaza', monedas: ['fichas', 'chatarra'], clase: 'calma-plaza',
     cuerpo: [
-      el('div', { class: 'destacado' }, rueda, el('h2', {}, p.fichas === 1 ? 'Tienes 1 ficha' : p.fichas ? `Tienes ${p.fichas} fichas` : 'Sin fichas'),
+      el('div', { class: 'destacado' }, rueda, el('div', { class: 'fila' }, pic(64, 72, (g, w, h) => { const t = imagen('tend_feria'); if (t) { const al = (w * t.naturalHeight) / t.naturalWidth; g.drawImage(t, 0, h - al, w, al); } }),
+        el('h2', {}, p.fichas === 1 ? 'Tienes 1 ficha' : p.fichas ? `Tienes ${fmt(p.fichas)} fichas` : 'Sin fichas')),
         p.fichas || cambia ? null : el('p', {}, 'Se ganan con las misiones y excavando.')),
       c.mineralPendiente ? el('div', { class: 'fila' }, R.opcionesMineral(p).map((m) => boton(m.nombre, () => { app.haz(R.elegirMineral(p, m.id)); monta(raiz, app); }, 'quieta corta'))) : null,
       boton([ic('estrellaPremio', 24), el('span', {}, 'Premios y probabilidades')], premios, 'quieta corta'),
@@ -78,4 +75,5 @@ export function monta(raiz, app) {
     ],
     principal: p.fichas ? { texto: 'GIRAR', icono: 'ficha', onclick: gira } : cambia ? { texto: conPrecio(app, 'UNA FICHA', { chatarra: precio }), onclick: () => { app.haz(R.comprarFicha(p)); monta(raiz, app); } } : { texto: 'VIAJAR', onclick: () => app.viajar() },
   });
+  if (extra?.girar && p.fichas) gira();   // «GIRAR» en la Plaza gira ya
 }

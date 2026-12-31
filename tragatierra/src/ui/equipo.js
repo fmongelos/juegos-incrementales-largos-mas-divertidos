@@ -159,5 +159,5 @@ export function monta(raiz, app, extra) {
     pend.total ? el('div', { class: 'destacado' }, pic(chica ? 90 : 150, chica ? 64 : 120, (g, w, h, t) => cofre(g, w / 2, h * 0.62, w * 0.7, t, { tipo: pend[0].tipo, estado: 'tiembla' }), { vivo: true }), el('h2', {}, pend.total === 1 ? 'Tienes un cofre' : `Tienes ${pend.total} cofres`))
       : mejor ? el('div', { class: 'destacado' }, el('div', { class: 'fila' }, icoPieza(mejor, 72), el('h2', {}, mejor.nombre)), el('small', {}, mejor.porque), cambioPieza(mejor))
         : el('p', { class: 'pronto' }, mias.length ? 'Toca un hueco para cambiar de pieza.' : 'Los cofres traen piezas: aparecen excavando.'),
-  ], principal: pend.total ? { texto: 'ABRIR COFRE', onclick: () => app.abrir('cofre') } : mejor ? { texto: 'PONÉRMELO', mano: !Object.keys(p.puesto).length, onclick: () => pone(mejor.id) } : null });
+  ], principal: pend.total ? { texto: 'ABRIR COFRE', onclick: () => app.abrir('cofre', { abre: true }) } : mejor ? { texto: 'PONÉRMELO', mano: !Object.keys(p.puesto).length, onclick: () => pone(mejor.id) } : null });
 }

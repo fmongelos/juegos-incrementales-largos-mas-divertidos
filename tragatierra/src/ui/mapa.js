@@ -1,5 +1,5 @@
 // Planetas: el elegido en grande, los demás abiertos en filas y una línea con el que viene.
-import { el, boton, pic, ic, hoja, barra, conPrecio } from './componentes.js';
+import { el, boton, pic, ic, hoja, barra, conPrecio, porque, pronto } from './componentes.js';
 import { escaparate } from './escaparate.js';
 import { planeta, ORDEN_MUNDOS } from './dibujos.js';
 import { MUNDOS as ARTE } from '../arte/mundos.js';
@@ -35,6 +35,6 @@ export function monta(raiz, app) {
     dibuja: (lado, vivo) => pic(lado, lado, (g, w, h, t) => planeta(g, w / 2, h / 2, w * 0.36, t, ORDEN_MUNDOS[p.planeta % 3], { despierto: true }), { vivo }),
     accion: { texto: 'EXPLORAR', onclick: () => app.abrir('universo') },
   });
-  escaparate(raiz, app, { titulo: 'Planetas', volver: 'madriguera', monedas: ['gemas', 'mineral'], clase: 'calma-mapa', rehaz, items,
-    extra: siguiente ? [el('p', { class: 'pronto' }, `Pronto: ${ARTE[siguiente].nombre}${requiere() === 'Llega pronto' ? '' : '. ' + requiere()}`)] : null });
+  escaparate(raiz, app, { titulo: 'Planetas', volver: 'madriguera', monedas: [], clase: 'calma-mapa', rehaz, items,
+    extra: siguiente ? [pronto(`Pronto: ${ARTE[siguiente].nombre}${requiere() === 'Llega pronto' ? '' : '. ' + requiere()}`, () => porque(raiz, app, { titulo: ARTE[siguiente].nombre, texto: requiere() === 'Llega pronto' ? 'Este planeta todavía se está preparando.' : `Se abre así: ${requiere()}.` }))] : null });
 }

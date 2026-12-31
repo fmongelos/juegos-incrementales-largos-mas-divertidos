@@ -62,34 +62,62 @@ export function terrones(g, x, y, ux, uy, v) {
 }
 
 // ---------- marionetas ----------
-// angulo(a, i): giro de la pieza respecto a como está pintada. a: {modo, b (compás), t, fase de paso, G, rumbo local}
-// Brazos y patas de dos piezas apuntan a un rumbo absoluto (0 = hacia delante, positivo hacia abajo).
+// angulo(a, q): a = {modo, b (compás), t, paso, G (gesto en casa), lejos, rumbo}; q = {n, papel}.
+// Los papeles de "abs" devuelven el rumbo de la pieza (0 = hacia delante, positivo hacia abajo); el resto, un giro
+// respecto a como está pintada. Coordenadas "fig": píxeles de la figura en la lámina (atlas = (fig - centro)*1,35).
 const andar = (a, desfase) => sen(a.paso * TAU + desfase);
+const fig = (c, x, y) => [(x - c[0]) * 1.35, (y - c[1]) * 1.35];
+const BOLO_C = [122, 205];
+/** Movimiento común de los que no son Bolo ni Hilda. q: {n, papel, rest (ángulo pintado), en (rumbo ↔ pintura)}. */
+function comun(a, q) {
+  const { modo, b, t, id } = a, p = q.papel;
+  if (p.startsWith('ala')) { // baten; las de la polilla, grandes, más despacio
+    const polilla = id === 'nox', f = polilla ? 2.6 : 7.3;
+    return sen(t * TAU * (modo === 'casa' ? f * 0.45 : f)) * (polilla ? 0.26 : 0.5) * (p === 'ala' ? 1 : -1) - (modo === 'golpe' ? 0.3 : 0);
+  }
+  if (p === 'brazoD' || p === 'brazoI') {
+    const d = p === 'brazoD', s = d ? 1 : -1; // d: el de abajo (avanzando a la derecha); el otro, arriba
+    if (modo === 'cava') return s * segun(d ? b : golpe(t + a.medio, a.medio * 2), [1.5, 0.35, 0.05, 0.9]);
+    if (modo === 'golpe') return s * 1.9 + sen(t * 34) * 0.3;
+    if (modo === 'feliz') return s * (1.2 + sen(t * 14) * 0.6);
+    if (modo === 'casa') return q.en(q.rest) + (sen(t * 2.4) * 0.12 + (d ? a.G * 0.6 : 0)) * s; // como en la pintura
+    return s * (0.7 + andar(a, d ? 0 : PI) * 0.4);
+  }
+  if (p === 'cola') return sen(t * (modo === 'casa' ? 2.4 : 11)) * (modo === 'casa' ? 0.1 : 0.22) + (modo === 'cava' ? segun(b, [0.2, -0.25, -0.1, 0]) : 0);
+  const i = q.n.charCodeAt(q.n.length - 1) % 5; // patas: cada una a su compás
+  if (modo === 'cava') return segun(b, [-0.55, 0.6, 0.35, -0.1]) * (i % 2 ? 1 : -0.75);
+  if (modo === 'golpe') return sen(t * 34 + i * 2) * 0.3;
+  return andar(a, i * 2.1) * (modo === 'casa' ? 0.1 : 0.45);
+}
 const MARIONETAS = {
+  // escarabajo visto de costado: todo el cuerpo gira con el rumbo, el cuerno apunta a donde cava
   bolo: {
-    lejos: [['muslo', 'muslo', 34, -6], ['pierna', 'pierna', 34, -6], ['brazo', 'brazo', 40, -8], ['antebrazo', 'antebrazo', 40, -8]], // copias sombreadas, detrás
-    talla: { muslo: 1.2, pierna: 1.2, brazo: 1.1, antebrazo: 1.12 }, cabeza: true, inclina: (dy) => 0.5 + (dy > 0 ? dy * 0.8 : dy * 0.5), escala: 1.04,
+    costado: true, escala: 1.0, ajuste: fig(BOLO_C, 80, 180),
+    anclas: { brazo: fig(BOLO_C, 112, 212), muslo: fig(BOLO_C, 4, 236) },
+    lejos: { muslo: [62, -4], brazo: [30, -34] }, // la otra pata y el otro brazo: la misma pieza en sombra
+    talla: { muslo: 1.45, pierna: 1.45, brazo: 1.3, antebrazo: 1.35 }, abs: ['brazo', 'antebrazo', 'muslo', 'pierna'],
     angulo(a, q) {
-      const { modo, b, t, lejos } = a, r = a.rumbo;
-      if (q.papel === 'brazo' || q.papel === 'antebrazo') {
+      const { modo, t, lejos } = a, b = lejos ? golpe(t + a.medio, a.medio * 2) : a.b;
+      if (q.papel === 'brazo' || q.papel === 'antebrazo') { // palean por delante de la cabeza
         const i = q.papel === 'brazo' ? 0 : 1;
-        if (modo === 'cava') return r + segun(b, i ? [-1.9, 0.05, 1.1, 2.5] : [-0.9, 0.25, 0.9, 1.9]) + (lejos ? -0.45 : 0) - a.th;
-        if (modo === 'anda') return (i ? 0.1 : 0.9) + andar(a, lejos ? PI : 0) * 0.65 - a.th * 0.4;
-        if (modo === 'embiste') return (i ? -0.2 : 0.3) + andar(a, lejos ? 1 : 0) * 0.4;
-        if (modo === 'golpe') return (i ? -0.4 : 0.9) + sen(t * 34 + (lejos ? 2 : 0)) * 0.3;
-        if (modo === 'feliz') return (i ? -1.7 : -1.1) + sen(t * 14 + (lejos ? PI : 0)) * 0.5;
-        return (i ? 0.2 : 1.0) + sen(t * 2.4 + (lejos ? 2 : 0)) * 0.12 - (lejos ? 0 : a.G * (i ? 1.7 : 1.3)); // en casa: se rasca el cuerno
+        if (modo === 'cava') return segun(b, i ? [-1.15, -0.2, 0.55, 1.0] : [-0.15, 0.3, 1.0, 1.35]);
+        if (modo === 'anda') return (i ? 0.05 : 0.8) + andar(a, lejos ? PI : 0) * 0.6;
+        if (modo === 'embiste') return (i ? -0.25 : 0.1) + andar(a, lejos ? 1.5 : 0) * 0.3;
+        if (modo === 'golpe') return (i ? 0.1 : 1.3) + sen(t * 34 + (lejos ? 2 : 0)) * 0.3;
+        if (modo === 'feliz') return (i ? -1.3 : -0.5) + sen(t * 14 + (lejos ? PI : 0)) * 0.5;
+        return (i ? 0.1 : 1.1) + sen(t * 2.4 + (lejos ? 2 : 0)) * 0.12 - (lejos ? 0 : a.G * (i ? 1.2 : 1.1));
       }
-      const i = q.papel === 'muslo' ? 0 : 1, base = i ? 1.75 : 2.4;
-      if (modo === 'cava') return base + segun(b, i ? [0.9, -0.1, 0.2, 0.6] : [-0.55, 0.55, 0.35, -0.1]) * (lejos ? 0.7 : 1) - a.th * 0.7;
-      if (modo === 'anda' || modo === 'embiste') return base + andar(a, lejos ? 0 : PI) * 0.55 - a.th * 0.5;
-      if (modo === 'golpe') return base - 0.4 + sen(t * 34) * 0.25;
-      if (modo === 'feliz') return base - 0.2 + abs(sen(t * 7)) * 0.5 * (i ? 1 : -1);
-      return (i ? 1.65 : 2.1) - a.th;
+      const i = q.papel === 'muslo' ? 0 : 1; // empujan por detrás
+      if (modo === 'cava') return segun(a.b, i ? [1.0, 2.5, 2.35, 1.6] : [1.9, 3.0, 2.8, 2.3]) + (lejos ? -0.25 : 0);
+      if (modo === 'anda' || modo === 'embiste') return (i ? 1.9 : 2.4) + andar(a, lejos ? 0 : PI) * 0.6;
+      if (modo === 'golpe') return (i ? 1.2 : 2.0) + sen(t * 34) * 0.25;
+      if (modo === 'feliz') return (i ? 1.7 : 2.2) + abs(sen(t * 7)) * 0.5 * (i ? 1 : -1);
+      return i ? 1.6 : 2.2;
     },
   },
+  // araña: el cuerpo (con sus ocho patas) gira para ir en cabeza; la cabeza va aparte y nunca queda boca abajo
   hilda: {
-    inclina: () => 0, escala: 1.0,
+    escala: 0.94, guia: { centro: fig([170, 150], 168, 210), cabeza: fig([170, 150], 166, 100), eje: -PI / 2, cuello: 138, tope: 0.5, giro: [-9, 9] },
     angulo(a, q) {
       const izq = q.n[2] === 'i', i = +q.n[3], lado = izq ? 1 : -1, grupo = (i + (izq ? 0 : 1)) % 2, { modo, b, t } = a;
       let v;
@@ -101,22 +129,33 @@ const MARIONETAS = {
       return v * lado;
     },
   },
+  // abeja: vuela con la cabeza por delante, el abdomen detrás y los dos brazos paleando
   zumbo: {
-    inclina: (dy) => 0.12 + max(0, dy) * 0.3, escala: 1.0,
-    angulo(a, q) {
-      const { modo, b, t } = a, p = q.papel;
-      if (p.startsWith('ala')) return sen(t * TAU * (modo === 'casa' ? 3.6 : 7.3)) * 0.5 * (p === 'ala' ? 1 : -1) - (modo === 'golpe' ? 0.4 : 0);
-      if (p === 'brazoD' || p === 'brazoI') {
-        const d = p === 'brazoD';
-        if (modo === 'cava') return d ? segun(b, [-0.5, 1.25, 1.7, 0.4]) : segun(b, [1.1, -2.6, -2.9, -0.6]);
-        if (modo === 'golpe') return (d ? -0.5 : 0.5) + sen(t * 34) * 0.3;
-        if (modo === 'feliz') return sen(t * 14) * 0.6 * (d ? 1 : -1);
-        return andar(a, d ? 0 : PI) * (modo === 'casa' ? 0.15 : 0.45) + (d && modo === 'casa' ? -a.G * 0.6 : 0);
-      }
-      const i = q.n === 'm_pieI' ? 0 : q.n === 'm_piePI' ? 1 : 2;
-      if (modo === 'cava') return segun(b, [-0.5, 0.65, 0.35, -0.1]) * (i ? 1 : 0.7);
-      return andar(a, i * 2.1) * (modo === 'casa' ? 0.14 : 0.4);
-    },
+    escala: 0.98, talla: { brazoD: 1.7, brazoI: 1.7, pata: 1.25 }, abs: ['brazoD', 'brazoI'], angulo: comun,
+    guia: { centro: fig([112, 165], 140, 232), cabeza: fig([112, 165], 100, 108), eje: -1.24, cuello: 150, tope: 0.6, giro: [0.1, 2.3],
+      brazos: { brazoD: [0, 62], brazoI: [0, -62] } }, // hombros: [delante, al lado] del centro de la cabeza, ocultos bajo ella
+  },
+  // ajolote: la cabeza con sus branquias por delante, cuerpo y cola detrás
+  perla: {
+    escala: 0.92, talla: { brazoD: 1.7, brazoI: 1.7, pata: 1.2 }, abs: ['brazoD', 'brazoI'], angulo: comun,
+    guia: { centro: fig([118, 140], 118, 205), cabeza: fig([118, 140], 118, 92), eje: -PI / 2, cuello: 135, tope: 0.55, giro: [-9, 9],
+      brazos: { brazoD: [10, 74], brazoI: [10, -74] } },
+  },
+  // salamandra: pintada ya de costado; gira entera hacia el rumbo, como Bolo
+  brasa: {
+    escala: 0.98, talla: { pata: 1.15 }, angulo: comun,
+    guia: { entero: true, centro: fig([190, 165], 160, 180), cabeza: fig([190, 165], 230, 135), eje: 0, giro: [-9, 9] },
+  },
+  // robot: la caja con su ojo manda; las piernas van detrás
+  tictac: {
+    escala: 0.92, talla: { brazoD: 1.5, brazoI: 1.5, pata: 1.1 }, abs: ['brazoD', 'brazoI'], angulo: comun,
+    guia: { centro: fig([137, 145], 137, 200), cabeza: fig([137, 145], 141, 110), eje: -PI / 2, cuello: 112, tope: 0.45, giro: [-9, 9],
+      brazos: { brazoD: [6, 78], brazoI: [6, -78] } },
+  },
+  // polilla: cabeza por delante, las grandes alas detrás
+  nox: {
+    escala: 0.94, talla: { pata: 1.25 }, angulo: comun,
+    guia: { centro: fig([137, 150], 137, 205), cabeza: fig([137, 150], 137, 128), eje: -PI / 2, cuello: 104, tope: 0.55, giro: [-9, 9] },
   },
 };
 export const ESQUELETOS = MARIONETAS;
@@ -127,13 +166,15 @@ export function hojaEsqueleto(img, d, id, q) {
   const E = MARIONETAS[id], H = { q, piezas: {}, caras: {}, blancas: new Map() };
   const de = (n) => { const r = d.partes[n]; return hornea(q, r[4], r[5], r[2], r[3], (g) => g.drawImage(img, r[0], r[1], r[2], r[3], r[4], r[5], r[2], r[3])); };
   for (const [n] of d.titere) H.piezas[n] = de(n);
-  if (E.lejos) for (const [papel] of E.lejos) { // la pieza del otro lado: la misma, en sombra
-    const [n] = d.titere.find((x) => x[5] === papel), r = d.partes[n];
+  for (const papel of Object.keys(E.lejos ?? {})) for (const [n, , , , , p] of d.titere) { // la pieza del otro lado: la misma, en sombra
+    if (p !== papel && !(papel === 'brazo' && p === 'antebrazo') && !(papel === 'muslo' && p === 'pierna')) continue;
+    const r = d.partes[n];
     H.piezas[n + '~'] = hornea(q, r[4], r[5], r[2], r[3], (g) => { g.drawImage(img, r[0], r[1], r[2], r[3], r[4], r[5], r[2], r[3]); tenir(g, 'rgba(22,12,60,.42)'); });
   }
-  if (E.cabeza) { H.piezas.cuerno = de('r_cuerno'); H.piezas.m_torso = de('m_torso'); }
+  H.piezas.m_torso = de('m_torso');
+  if (E.costado) H.piezas.cuerno = de('r_cuerno');
   // la cara: en la cabeza suelta (Bolo) o en el torso, con sus gestos
-  const n = E.cabeza ? 'r_cabeza' : 'm_torso', r = d.partes[n];
+  const n = E.costado ? 'r_cabeza' : 'm_cabeza', r = d.partes[n];
   H.cara = (g) => (H.caras[g] ||= hornea(q, r[4], r[5], r[2], r[3], (o) => {
     o.drawImage(img, r[0], r[1], r[2], r[3], r[4], r[5], r[2], r[3]);
     if (g === 'parp' || g === 'feliz' || g === 'dolor') d.ojos.forEach(([x, y, rx, ry, piel], i) => parpado(o, x, y, rx, ry, piel, d.linea, g === 'parp' ? 'cierra' : g, i ? -1 : 1));
@@ -165,61 +206,99 @@ export function pintaEsqueleto(g, H, d, id, p, m) {
   const vez = frac(t / 3.6 + semilla), G = casa && vez < 0.34 ? sen((vez / 0.34) * PI) : 0;
   const edad = t - m.dolor, blanco = modo === 'golpe' && edad >= 0 && edad < 0.07;
   const gesto = modo === 'golpe' || roca?.duele ? 'dolor' : e === 'feliz' ? 'feliz' : e === 'furia' ? 'furia' : (t % 3.4) > 3.24 ? 'parp' : 'n';
-  // el torso se inclina hacia el rumbo y acompaña al golpe: se echa atrás y se vence hacia delante
-  let th = casa ? 0 : modo === 'anda' || modo === 'cava' || modo === 'embiste' ? E.inclina(m.dy) : modo === 'golpe' ? -0.35 : 0;
-  if (cava) th += segun(b, [-0.3, 0.28, 0.4, 0]);
-  if (modo === 'embiste') th += 0.2;
+  const activo = modo === 'anda' || modo === 'cava' || modo === 'embiste';
   const vuelta = t - m.vuelta < 0.07 && t >= m.vuelta; // al cambiar de lado: estirón de dos cuadros, sin aplastarse
+  const paso = cava ? segun(b, [-0.22, 0.14, 0.22, 0]) : 0;
   g.save();
   if (roca) g.translate(m.dx * roca.d, m.dy * roca.d);
   else if (cava) { // todo el cuerpo viaja en el golpe y se estira a lo largo del rumbo
-    const a = Math.atan2(m.dy, m.dx);
-    g.translate(m.dx * b.d, m.dy * b.d); g.rotate(a); g.scale(b.s, 1 / Math.sqrt(b.s)); g.rotate(-a);
+    const an = Math.atan2(m.dy, m.dx);
+    g.translate(m.dx * b.d, m.dy * b.d); g.rotate(an); g.scale(b.s, 1 / Math.sqrt(b.s)); g.rotate(-an);
   } else if (modo === 'golpe') { const r = max(0, 1 - edad / 0.3); g.translate(-m.dx * 16 * r + sen(t * 40) * 2.5, -m.dy * 16 * r); }
   else if (modo === 'feliz') g.translate(0, -abs(sen(t * 7)) * 14);
   else if (casa) { const r = sen(t * 2.4); g.translate(0, r * 1.5 - (id === 'zumbo' ? G * 16 : 0)); g.scale(1 - r * 0.02, 1 + r * 0.025); }
-  else { const paso = abs(sen(t * 2.2 * PI)); g.translate(0, -paso * 5); }
+  else { const c = abs(sen(t * 2.2 * PI)); g.translate(0, -c * 5); }
   if (id === 'zumbo' && !casa) g.translate(0, sen(t * TAU * 2.1) * 4);
   g.scale(lado * (vuelta ? 0.92 : 1), vuelta ? 1.12 : 1);
-  g.scale(E.escala * d.escala * mira, E.escala * d.escala); // desde aquí, píxeles de la pintura mirando a +x
-  const a = { modo: roca ? 'cava' : modo, b, t, G, rumbo, th, paso: t * (1.4 + min(1, p.vel)), lejos: false };
+  g.scale(E.escala * d.escala * mira, E.escala * d.escala); // desde aquí, píxeles de la pintura mirando a +x (mira)
+  const en = (v) => (mira > 0 ? v : PI - v); // rumbo (0 = delante) → ángulo en la pintura
+  const a = { id, modo: roca ? 'cava' : modo, b, t, G, rumbo, medio: CADENCIA[e === 'furia' ? 'furia' : 'cava'] / 2, paso: t * (1.4 + min(1, p.vel)), lejos: false };
   const dibuja = (s) => pon(g, blanco ? blanca(H, s) : s);
-  // cada pieza gira sobre su articulación; las hijas cuelgan de la punta movida de su madre
-  const sitio = (q, giro, lejos) => {
-    const [, padre, px, py, , , rest] = q, dos = q[5] === 'brazo' || q[5] === 'antebrazo' || q[5] === 'muslo' || q[5] === 'pierna';
-    let x = px, y = py, ang = giro;
-    if (dos) ang = giro - rest; // giro es el rumbo absoluto de la pieza, en el marco del torso
-    if (padre >= 0) { const M = d.titere[padre], s = puesto[M[0] + (lejos ? '~' : '')]; const c = cos(s.ang), sn = sen(s.ang), rx = px - M[2], ry = py - M[3]; const k = E.talla?.[M[5]] ?? 1; x = s.x + (rx * c - ry * sn) * k; y = s.y + (rx * sn + ry * c) * k; }
-    return { x, y, ang };
-  };
   const puesto = {};
-  const coloca = (q, lejos, dx, dy) => {
+  // cada pieza gira sobre su articulación; las hijas cuelgan de la punta movida de su madre
+  const coloca = (q, lejos, x, y) => {
     a.lejos = lejos;
-    const nombre = q[0] + (lejos ? '~' : ''), info = { n: q[0], papel: q[5] }, s = sitio(q, E.angulo(a, info), lejos);
-    s.x += q[1] < 0 ? dx : 0; s.y += q[1] < 0 ? dy : 0; puesto[nombre] = s;
-    const k = E.talla?.[q[5]] ?? 1;
-    g.save(); g.translate(s.x, s.y); g.rotate(s.ang); g.scale(k, k); g.translate(-q[2], -q[3]); dibuja(H.piezas[nombre]); g.restore();
+    const [nom, padre, px, py, , papel, rest] = q, clave = nom + (lejos ? '~' : '');
+    let ang = E.angulo(a, { n: nom, papel, rest, en });
+    if (E.abs?.includes(papel)) ang = en(ang) - rest;
+    if (padre >= 0) {
+      const M = d.titere[padre], s = puesto[M[0] + (lejos ? '~' : '')], c = cos(s.ang), sn = sen(s.ang), rx = px - M[2], ry = py - M[3], k = E.talla?.[M[5]] ?? 1;
+      x = s.x + (rx * c - ry * sn) * k; y = s.y + (rx * sn + ry * c) * k;
+    } else { x ??= px; y ??= py; }
+    puesto[clave] = { x, y, ang };
+    const k = E.talla?.[papel] ?? 1;
+    g.save(); g.translate(x, y); g.rotate(ang); g.scale(k, k); g.translate(-px, -py); dibuja(H.piezas[clave]); g.restore();
   };
-  // el torso gira sobre su centro
-  g.rotate(th);
-  if (E.lejos) for (const [papel, , dx, dy] of E.lejos) coloca(d.titere.find((x) => x[5] === papel), true, dx, dy);
-  for (const q of d.titere) if (q[4] < 0) coloca(q, false, 0, 0);
-  if (E.cabeza) {
+  const raiz = (q) => (q[1] < 0 ? q : d.titere[q[1]]);
+  if (E.costado) {
+    // ----- de costado: todo el personaje gira hacia el rumbo (hasta 90°, así nunca queda del revés) -----
+    const th = (activo ? rumbo : modo === 'golpe' ? rumbo - 0.35 : casa ? -0.3 : -0.15) + paso;
+    g.rotate(th); g.translate(-E.ajuste[0], -E.ajuste[1]);
+    const miembro = (lejos, papeles) => {
+      for (const q of d.titere) if (papeles.includes(q[5])) {
+        const r = raiz(q), an = E.anclas[r[5]], o2 = lejos ? E.lejos[r[5]] : [0, 0];
+        coloca(q, lejos, an[0] + o2[0], an[1] + o2[1]);
+      }
+    };
+    miembro(true, ['muslo', 'pierna']);
     dibuja(H.piezas.m_torso);
+    miembro(true, ['brazo', 'antebrazo']);
     const [nx, ny] = d.rig.cabeza, [hx, hy] = d.rig.cuerno;
-    // la cabeza se echa atrás y embiste; la cara nunca queda boca abajo
-    const cab = -th * 0.5 + (cava ? segun(b, [-0.25, 0.2, 0.32, 0]) : casa ? sen(t * 0.9) * 0.16 - G * 0.18 : modo === 'golpe' ? -0.3 : 0);
-    const cx = cava ? segun(b, [-14, 16, 10, 0]) : 0;
+    const cab = cava ? segun(b, [-0.18, 0.14, 0.2, 0]) : casa ? sen(t * 0.9) * 0.12 - G * 0.18 : modo === 'golpe' ? -0.3 : 0;
+    const cx = cava ? segun(b, [-14, 18, 10, 0]) : 0;
     g.save(); g.translate(nx + cx, ny); g.rotate(cab); g.translate(-nx, -ny);
     dibuja(H.cara(gesto));
-    // el cuerno apunta a donde cava (pintado mira casi hacia arriba)
-    let cuerno = casa ? G * sen(t * 16) * 0.12 : modo === 'golpe' ? -0.3 : modo === 'feliz' ? sen(t * 14) * 0.25 : modo === 'anda' ? 0.5 : rumbo + 1.4 - th - cab;
-    if (cava) cuerno += segun(b, [-0.9, 0.1, 0.35, -0.3]);
-    g.translate(hx, hy); g.rotate(cuerno); g.scale(0.82, 0.82); g.translate(-hx, -hy); dibuja(H.piezas.cuerno);
+    // el cuerno (pintado hacia arriba) se tiende hacia delante: apunta a donde se cava
+    const cuerno = casa ? 0.55 + G * sen(t * 16) * 0.12 : modo === 'golpe' ? 0.5 : modo === 'feliz' ? 0.6 + sen(t * 14) * 0.25 : 1.3 + (cava ? segun(b, [-0.35, 0.1, 0.25, -0.05]) : 0);
+    g.translate(hx, hy); g.rotate(cuerno); g.scale(0.9, 0.9); g.translate(-hx, -hy); dibuja(H.piezas.cuerno);
     g.restore();
-  } else dibuja(H.cara(gesto));
-  for (const q of d.titere) if (q[4] > 0) coloca(q, false, 0, 0);
+    miembro(false, ['muslo', 'pierna']);
+    miembro(false, ['brazo', 'antebrazo']);
+  } else {
+    // ----- cabeza por delante: el cuerpo gira detrás y la cabeza, aparte, solo se ladea -----
+    const Q = E.guia, rv = casa || !(activo || modo === 'golpe') ? Q.eje : rumbo;
+    const ux = cos(en(rv)), uy = sen(en(rv)), delta = casa ? 0 : entre(rv - Q.eje, Q.giro[0], Q.giro[1]);
+    // en casa, la pose pintada; en viaje, el centro del conjunto queda en el origen
+    const vx = Q.cabeza[0] - Q.centro[0], vy = Q.cabeza[1] - Q.centro[1];
+    const cx = casa || rv === Q.eje ? Q.centro[0] : -ux * Q.cuello * 0.45, cy = casa || rv === Q.eje ? Q.centro[1] : -uy * Q.cuello * 0.45;
+    const hx = casa || rv === Q.eje ? cx + vx : cx + ux * Q.cuello, hy = casa || rv === Q.eje ? cy + vy : cy + uy * Q.cuello;
+    const esBrazo = (q) => !Q.entero && (q[5] === 'brazoD' || q[5] === 'brazoI');
+    if (Q.entero) { // de costado: todo en el mismo giro y la cabeza solo asiente
+      const th = (activo ? rumbo : modo === 'golpe' ? rumbo - 0.35 : 0) + paso;
+      g.rotate(th * mira); g.translate(-Q.centro[0], -Q.centro[1]);
+      for (const q of d.titere) if (q[4] < 0) coloca(q, false);
+      dibuja(H.piezas.m_torso);
+      const cab = cava ? segun(b, [-0.2, 0.15, 0.22, 0]) : casa ? sen(t * 0.9) * 0.1 - G * 0.2 : 0;
+      const [kx, ky] = [Q.cabeza[0] - 50, Q.cabeza[1] + 30];
+      g.save(); g.translate(kx + (cava ? segun(b, [-12, 16, 9, 0]) : 0), ky); g.rotate(cab); g.translate(-kx, -ky); dibuja(H.cara(gesto)); g.restore();
+      for (const q of d.titere) if (q[4] > 0) coloca(q, false);
+    } else {
+    g.save(); g.translate(cx, cy); g.rotate((delta + paso * 0.7) * mira); g.translate(-Q.centro[0], -Q.centro[1]);
+    for (const q of d.titere) if (q[4] < 0) coloca(q, false);
+    dibuja(H.piezas.m_torso);
+    for (const q of d.titere) if (q[4] > 0 && !esBrazo(q)) coloca(q, false);
+    g.restore();
+    for (const q of d.titere) if (esBrazo(q)) { // los hombros cuelgan de la cabeza, por delante
+      const [ad, al] = Q.brazos[q[5]], fx = casa ? q[2] : hx + (ux * ad - uy * al * mira) * 1, fy = casa ? q[3] : hy + (uy * ad + ux * al * mira);
+      coloca(q, false, fx, fy);
+    }
+    const lejos = cava ? segun(b, [-18, 16, 8, 0]) : 0;
+    g.save(); g.translate(hx + ux * lejos, hy + uy * lejos); g.rotate((casa ? sen(t * 0.9) * 0.1 : entre(rv * 0.45, -Q.tope, Q.tope) + paso * 0.5) * mira); g.translate(-Q.cabeza[0], -Q.cabeza[1]);
+    dibuja(H.cara(gesto));
+    g.restore();
+    }
+  }
   g.restore();
-  if (roca) chispazo(g, m.dx * 52, m.dy * 52 + 4, m.dx, m.dy, roca.chispa);
-  else if (cava && b.f >= 7 && b.f < 13) terrones(g, m.dx * 48, m.dy * 48 + 8, m.dx, m.dy, (b.f - 7) / 6);
+  if (roca) chispazo(g, m.dx * 58, m.dy * 58 + 4, m.dx, m.dy, roca.chispa);
+  else if (cava && b.f >= 7 && b.f < 13) terrones(g, m.dx * 58, m.dy * 58 + 8, m.dx, m.dy, (b.f - 7) / 6);
 }

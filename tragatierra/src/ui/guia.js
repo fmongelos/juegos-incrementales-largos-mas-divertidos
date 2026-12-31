@@ -2,14 +2,16 @@
 // Nadie pierde nada: una partida que ya venía jugando lo encuentra todo abierto.
 import { puestos, fragua } from '../meta/progreso.js';
 import { cofresPendientes, piezas } from '../meta/botin.js';
+import * as Museo from '../meta/museo.js';
+import * as Logros from '../meta/logros.js';
 
-export function modo(p) { if (!p.ajustes.nav) p.ajustes.nav = p.viajes > 2 ? 'todo' : 'paso'; return p.ajustes.nav; }
+export function modo(p) { if (!p.ajustes.nav) p.ajustes.nav = p.viajes > 0 ? 'todo' : 'paso'; return p.ajustes.nav; }
 
 const REGLA = {
   mejoras: { viajes: 1, ya: () => false },
-  equipo: { viajes: 2, ya: () => false },
-  aliados: { viajes: 3, ya: () => false },
-  misiones: { viajes: 4, ya: () => false },
+  equipo: { viajes: 2, ya: (p) => Object.keys(p.piezas).length > 0 || Object.keys(p.aliados).length > 0 || Object.keys(p.personajes).length > 1 },
+  aliados: { viajes: 3, ya: (p) => Object.keys(p.aliados).length > 0 },
+  misiones: { viajes: 4, ya: (p) => Object.values(p.misiones || {}).some((m) => m.estrellas.some(Boolean)) },
   plaza: { viajes: 6, ya: (p) => p.ruleta.giros > 0 },
 };
 export function abierta(p, id) {
@@ -47,8 +49,10 @@ export function punto(app, aqui) {
   const p = app.perfil, vistos = (p.ajustes.puntos ||= {});
   const serie = (pre, n) => Array.from({ length: Math.min(99, n) }, (_, i) => pre + i);
   const hay = {
+    misiones: () => (p.ajustes.celebrar || []).map((x) => x.id + x.i),
     equipo: () => [...serie('c', cofresPendientes(p).total), ...piezas(p).filter((q) => q.hallada && !p.puesto[q.hueco]).map((q) => q.id)],
     plaza: () => (tiendas(app)[0].abierto ? serie('f', p.fichas) : []),
+    museo: () => premiosMuseo(p),
   };
   let dot = null;
   for (const id in hay) {
@@ -59,3 +63,4 @@ export function punto(app, aqui) {
   }
   return dot;
 }
+export const premiosMuseo = (p) => [...Museo.lista(p).filter((x) => x.puede), ...Logros.lista(p).filter((x) => x.puede)].map((x) => x.id);

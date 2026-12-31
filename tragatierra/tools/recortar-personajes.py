@@ -275,6 +275,33 @@ TITERE = {
         ("piePI", None, (105, 270), (129, 314), _trazo([(104, 270), (112, 291), (127, 300), (129, 314)], 22), -1, "pata"),
         ("piePD", None, (188, 254), (218, 312), _trazo([(188, 252), (191, 280), (212, 295), (218, 312)], 24), -1, "pata"),
     ]),
+    "perla": dict(cabeza=True, partes=[
+        ("cola", None, (182, 238), (290, 182), [(174, 226), (188, 210), (206, 204), (236, 183), (262, 170), (301, 176), (298, 196), (266, 212), (240, 245), (205, 260), (180, 256)], -1, "cola"),
+        ("pieI", None, (98, 238), (92, 276), [(84, 232), (110, 240), (112, 270), (102, 282), (78, 282), (80, 262), (86, 250)], -1, "pata"),
+        ("pieD", None, (170, 238), (185, 276), [(158, 232), (180, 232), (185, 260), (196, 272), (190, 283), (165, 281), (160, 260)], -1, "pata"),
+        ("manoI", None, (82, 194), (45, 212), [(84, 184), (70, 192), (40, 197), (36, 212), (50, 221), (60, 219), (84, 208)], -1, "pata"),
+        ("manoD", None, (156, 194), (198, 210), [(150, 186), (172, 190), (206, 200), (208, 215), (192, 216), (170, 213), (150, 204)], -1, "pata"),
+        ("brazoI", None, (80, 164), (30, 155), [(86, 150), (46, 152), (38, 140), (25, 142), (22, 165), (40, 172), (66, 180), (86, 174)], 1, "brazoI"),
+        ("brazoD", None, (158, 164), (210, 155), [(150, 150), (190, 153), (196, 139), (216, 142), (219, 165), (200, 173), (170, 180), (150, 174)], 1, "brazoD"),
+    ]),
+    "brasa": dict(cabeza=True, partes=[
+        ("cola", None, (86, 196), (35, 60), [(0, 0), (90, 0), (90, 90), (52, 115), (57, 145), (80, 172), (104, 190), (86, 214), (50, 182), (32, 135), (0, 105)], -1, "cola"),
+        ("pieL", None, (232, 198), (270, 232), [(222, 192), (246, 188), (264, 215), (290, 224), (286, 244), (248, 240), (236, 222), (224, 208)], -1, "pata"),
+        ("pieT", None, (92, 214), (55, 260), [(72, 205), (105, 200), (110, 225), (86, 240), (73, 262), (56, 272), (37, 254), (62, 240), (68, 222)], 1, "pata"),
+        ("pieD", None, (166, 214), (205, 268), [(152, 206), (176, 198), (190, 235), (220, 255), (216, 279), (184, 277), (170, 250), (153, 232)], 1, "pata"),
+    ]),
+    "tictac": dict(cabeza=True, cabeza_poli=[(94, 0), (196, 0), (196, 40), (168, 56), (206, 60), (218, 78), (218, 196), (200, 201), (76, 201), (66, 190), (66, 66), (112, 55), (112, 46), (94, 36)], partes=[
+        ("pieI", None, (100, 205), (85, 270), [(88, 200), (114, 202), (108, 225), (118, 268), (116, 283), (52, 283), (54, 258), (74, 222), (90, 215)], -1, "pata"),
+        ("pieD", None, (173, 205), (188, 270), [(162, 200), (184, 200), (186, 220), (205, 228), (216, 268), (214, 283), (155, 283), (153, 268), (166, 228), (160, 215)], -1, "pata"),
+        ("brazoI", None, (68, 160), (20, 110), [(0, 96), (44, 96), (46, 128), (44, 140), (58, 158), (70, 146), (72, 166), (58, 178), (34, 176), (0, 140)], 1, "brazoI"),
+        ("brazoD", None, (205, 160), (250, 115), [(228, 104), (273, 104), (273, 142), (256, 160), (240, 178), (222, 180), (204, 170), (204, 150), (222, 156), (236, 144), (232, 134)], 1, "brazoD"),
+    ]),
+    "nox": dict(cabeza=True, torso_poli=[(108, 150), (168, 150), (182, 170), (198, 192), (200, 215), (186, 232), (180, 244), (164, 252), (148, 260), (126, 258), (108, 244), (94, 236), (78, 222), (78, 192), (96, 168)], partes=[
+        ("alaI", None, (102, 160), (20, 70), [(98, 100), (80, 84), (40, 40), (10, 45), (0, 75), (22, 140), (66, 170), (62, 195), (36, 200), (38, 250), (28, 268), (48, 282), (62, 258), (98, 238), (112, 215), (96, 180), (102, 150), (96, 120)], -1, "alaI"),
+        ("alaD", None, (176, 160), (285, 65), [(182, 98), (200, 80), (240, 42), (285, 34), (305, 60), (296, 130), (262, 172), (262, 195), (265, 245), (280, 265), (262, 282), (238, 250), (188, 236), (168, 214), (184, 180), (176, 150), (184, 120)], -1, "ala"),
+        ("pieI", None, (110, 244), (96, 278), _trazo([(112, 242), (110, 262), (104, 274), (92, 278)], 20), -1, "pata"),
+        ("pieD", None, (170, 240), (188, 278), _trazo([(168, 238), (176, 262), (178, 274), (190, 278)], 20), -1, "pata"),
+    ]),
 }
 LAMINAS = {"c3": "C3-personajes-1-4.jpg", "c4": "C4-personajes-5-8.jpg"}
 _figs = {}
@@ -358,21 +385,27 @@ def figura(ident, cfg, ruta):
                 for otro in T["partes"]:
                     if otro[6].startswith("brazo"):
                         m = m * (1 - forma_de(otro[4]))
+                if T.get("cabeza"):
+                    m = m * (1 - mascara(tam, [pol(T.get("cabeza_poli") or RIG[ident]["cabeza"][1])]))
                 m = np.clip(m, 0, 1)
                 torso = torso * (1 - (crece(m, 5) > 0.5))
+            if T.get("torso_poli") and papel.startswith("ala"):  # el ala sigue por debajo del cuerpo
+                m = m * (1 - crece(mascara(tam, [pol(T["torso_poli"])]), -9))
             partes["m_" + nom] = recorta(pieza(rgb, limpia(alfa * m, 0.05)), (0, 0))
             disco = (xx - piv[0] * esc) ** 2 + (yy - piv[1] * esc) ** 2 < (13 * esc) ** 2
             torso = torso * (1 - ((crece(m, -1) > 0.5) & ~disco))
             largo = math.hypot(punta[0] - piv[0], punta[1] - piv[1]) * esc
             titere.append(["m_" + nom, nombres.index(padre) if padre else -1, *P(piv), capa, papel, round(math.atan2(punta[1] - piv[1], punta[0] - piv[0]), 3), round(largo, 1)])
+        if T.get("torso_poli"):
+            torso = alfa * mascara(tam, [pol(T["torso_poli"])])
         if T.get("dibujado"):
             partes["m_torso"] = pinta_bolo(esc, cfg["linea"])
         else:
             if T.get("cabeza"):  # la cabeza va aparte para que mande hacia donde se cava
-                cab = mascara(tam, [pol(RIG[ident]["cabeza"][1])])
-                partes["m_cabeza"] = recorta(pieza(rgb, limpia(torso * cab, 0.02)), (0, 0))
+                cab = mascara(tam, [pol(T.get("cabeza_poli") or RIG[ident]["cabeza"][1])])
+                partes["m_cabeza"] = recorta(pieza(rgb, limpia((alfa if T.get("torso_poli") else torso) * cab, 0.02)), (0, 0))
                 torso = torso * (1 - (crece(cab, -4) > 0.5))
-            partes["m_torso"] = recorta(pieza(rgb, limpia(torso, 0.02)), (0, 0))
+            partes["m_torso"] = recorta(pieza(rgb, limpia(torso * mayor(torso), 0.02)), (0, 0))
     ojos = []
     for x, y, rx, ry in cfg["ojos"]:
         px, py, ra, rb = x * esc, y * esc, rx * esc, ry * esc
@@ -443,6 +476,23 @@ def pinta_bolo(esc, linea):
     sobre(m, rgb)
     img = Image.fromarray(np.dstack([np.clip(lienzo[..., :3], 0, 255), lienzo[..., 3] * 255]).astype(np.uint8), "RGBA")
     return recorta(img, (-ox * esc, oy * esc))
+
+def mayor(m):
+    """1 en el trozo más grande de la máscara (y su borde suave): fuera esquirlas sueltas."""
+    b = Image.fromarray(((m > 0.35) * 255).astype(np.uint8)).copy()
+    mejor, n = None, 0
+    while True:
+        a = np.asarray(b)
+        quedan = np.argwhere(a == 255)
+        if len(quedan) <= n:
+            break
+        y, x = quedan[0]
+        ImageDraw.floodfill(b, (int(x), int(y)), 128)
+        trozo = np.asarray(b) == 128
+        if trozo.sum() > n:
+            mejor, n = trozo.copy(), int(trozo.sum())
+        b = Image.fromarray(np.where(trozo, 0, np.asarray(b)).astype(np.uint8)).copy()
+    return crece(mejor.astype(float), 3)
 
 def suave_pts(pts, n=6):
     """Curva cerrada que pasa por los puntos (Catmull-Rom)."""

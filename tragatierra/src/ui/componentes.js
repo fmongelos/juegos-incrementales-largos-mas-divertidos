@@ -19,7 +19,25 @@ export const boton = (contenido, onclick, clase = '') => el('button', { type: 'b
 let libre = 0, tocado = 0;
 export function bloquea(ms = 350) { libre = performance.now() + ms; tocado = performance.now(); }
 if (typeof addEventListener === 'function') {
-  addEventListener('click', (e) => { if (performance.now() < libre) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);
+  // Un toque, una acción: tras pulsar, lo siguiente se ignora hasta que el dedo se levanta y pasan 350 ms;
+  // si al pulsar ese botón pasa a decir o hacer otra cosa, 650. Vale también para el dedo que ya estaba puesto.
+  let pisadoEnGuarda = false, pulsado = null;
+  const cuenta = (b) => b.matches('button, .chip') && !b.matches('.paso, [role=tab], .volver, .cuadrado');
+  const firma = () => { const b = document.querySelector('.velo button.principal') || document.querySelector('#ui footer button.principal'); return b ? b.textContent : ''; };
+  const grande = (b) => !!b && b.matches('.principal, [data-nav=viajar]');
+  let libreP = 0;   // el botón grande, cuando ha cambiado, espera un poco más
+  addEventListener('pointerdown', (e) => { pisadoEnGuarda = performance.now() < libre || (grande(e.target.closest?.('button')) && performance.now() < libreP); }, true);
+  addEventListener('click', (e) => {
+    const pisado = pisadoEnGuarda && e.detail > 0, t = performance.now(), b = e.target.closest?.('button, .chip'); pisadoEnGuarda = false;
+    if (pisado || t < libre || (grande(b) && t < libreP)) { e.stopImmediatePropagation(); e.preventDefault(); return; }
+    pulsado = b ? firma() : null;
+  }, true);
+  addEventListener('click', (e) => {
+    const b = e.target.closest?.('button, .chip');
+    if (!b || !cuenta(b)) return;
+    libre = Math.max(libre, performance.now() + 350);
+    if (firma() !== pulsado) libreP = performance.now() + 650;
+  });
   // sin tocar, las animaciones CSS se paran (ver html.reposo en estilo.css)
   setInterval(() => document.documentElement.classList.toggle('reposo', performance.now() - tocado > 4000), 1000);
   addEventListener('pointerdown', () => document.documentElement.classList.remove('reposo'), true);
@@ -81,7 +99,7 @@ export const chip = (datos, k, n, clase = '') => el('span', { class: 'chip ' + c
 export function monedas(app, claves) {
   const p = app.perfil, m = app.mundo().mineral.id;
   // como mucho dos, y una moneda no sale hasta que se ha ganado
-  return el('div', { class: 'monedas' }, (claves || ['gemas', m]).map((k) => (k === 'mineral' ? m : k)).filter((k) => k === 'gemas' || saldo(p, k) > 0).slice(0, 2).map((k) => chip(app.datos, k, saldo(p, k))));
+  return el('div', { class: 'monedas' }, [...new Set((claves || ['gemas', m]).map((k) => (k === 'mineral' ? m : k)))].filter((k) => k === 'gemas' || saldo(p, k) > 0).slice(0, 2).map((k) => chip(app.datos, k, saldo(p, k))));
 }
 export function precio(app, coste, falta) {
   return el('span', { class: 'precio' }, Object.entries(coste || {}).filter(([, n]) => n).map(([k, n]) => el('span', { class: 'parte' + (falta?.[k] ? ' falta' : '') }, ic(iconoMoneda(app.datos, k), 20, nombreMoneda(app.datos, k)), fmt(n), k === 'gemas' || k === 'fichas' || k === 'chatarra' ? null : el('i', {}, nombreMoneda(app.datos, k)))));
@@ -98,6 +116,19 @@ const limpios = (hijos) => hijos.flat(Infinity).filter((h) => h !== null && h !=
 /** replaceChildren y append sin que un «null» o «false» acabe escrito en pantalla. */
 export const pon = (nodo, ...hijos) => nodo.replaceChildren(...limpios(hijos));
 export const mete = (nodo, ...hijos) => nodo.append(...limpios(hijos));
+
+// ---------- palabras claras ----------
+/** Nada de «mineral» suelto ni frases raras venidas de los datos. */
+export const llano = (app, texto) => String(texto ?? '').replace(/bien más/g, 'mucho más').replace(/Mineral a elegir/g, 'Material de un planeta, a elegir')
+  .replace(/\bmineral\b/g, nombreMoneda(app.datos, app.mundo().mineral.id)).replace(/\bIman\b/g, 'Imán').replace(/\biman\b/g, 'imán');
+
+/** «Pronto: …», que también se puede tocar. */
+export function pronto(texto, fn) { const b = boton(texto, fn, 'llano pronto'); b.dataset.porque = ''; return b; }
+
+// ---------- listas largas ----------
+/** Ficha de una rejilla de dos columnas: dibujo grande, nombre y una línea. */
+export const carta = (dibujo, titulo, sub, fn, clase = '') => boton([dibujo, el('strong', {}, titulo), sub ? el('small', {}, sub) : null], fn, 'quieta ficha-l ' + clase);
+export const rejilla = (cartas) => el('div', { class: 'rejilla' }, cartas);
 
 // ---------- el botón grande ----------
 /** {texto (cadena o nodos), onclick, icono, apagado, mano} */
@@ -122,17 +153,39 @@ function barraNav(app, aqui, lanzar) {
     return el('button', {
       type: 'button', class: (casa ? 'centro' : '') + (lanza ? ' principal viajar' : '') + (ab ? '' : ' cerrada') + (aqui === id ? ' aqui' : ''),
       'aria-current': aqui === id ? 'page' : null, 'data-nav': id,
-      onclick: () => { if (!ab) return app.avisa(faltaPara(p, id)); if (lanza || (casa && aqui === 'viajar')) return app.viajar(); app.abrir(casa ? 'madriguera' : id, {}); },
-    }, ic(ab ? icono : 'est_candado', casa ? 40 : 30), el('span', {}, lanza ? 'VIAJAR' : texto),
+      onclick: (e) => { if (casa) return app.viajar(); if (!ab) return porqueCerrado(e.currentTarget.closest('.pantalla').parentElement, app, id); app.abrir(id, {}); },
+    }, ic(ab ? icono : 'est_candado', casa ? 40 : 30), el('span', {}, casa ? 'VIAJAR' : texto),
       punto_ === id ? el('i', { class: 'punto', 'aria-label': 'Hay algo listo' }) : null);
   }));
+}
+/** Lo vacío o cerrado contesta al tocarlo: qué es, cómo se consigue y un solo botón. */
+export function porque(raiz, app, { dibujo, titulo, texto, accion }) {
+  hoja(raiz, [dibujo || ic('est_candado', 96), el('h2', {}, titulo), el('p', {}, texto)], botonGrande(accion || { texto: 'VIAJAR', onclick: () => app.viajar() }));
+}
+const PESTANA = { mejoras: ['Mejoras', 'Gasta tus gemas para excavar más y mejor.'], equipo: ['Equipo', 'Tu criatura, sus piezas y quien te acompaña.'], aliados: ['Aliados', 'Compañeros que nacen de huevos y excavan contigo.'], misiones: ['Misiones', 'Retos con premio. Se abre con tu primer premio.'], plaza: ['La Plaza', 'Las tiendas y la Ruleta.'] };
+export const porqueCerrado = (raiz, app, id) => porque(raiz, app, { titulo: PESTANA[id][0], texto: `${PESTANA[id][1]} ${faltaPara(app.perfil, id)}.` });
+const PARA = { gemas: ['Pagan las mejoras, subir de nivel y el Bazar.', 'Se ganan excavando.'], fichas: ['Hacen girar la Ruleta.', 'Se ganan con las misiones y los hallazgos.'], chatarra: ['Sube y fabrica piezas.', 'Sale de los cofres y de las piezas repetidas.'], estelar: ['Paga la Constelación.', 'Se gana en los planetas sin fin.'] };
+function explicaMoneda(raiz, app, k) {
+  const mundo = app.datos.MUNDOS.find((x) => x.mineral.id === k), n = nombreMoneda(app.datos, k);
+  const [para, de] = PARA[k] || ['Paga las mejoras grandes.', `Se excava en ${mundo?.nombre || 'los planetas'}.`];
+  porque(raiz, app, { dibujo: ic(iconoMoneda(app.datos, k), 96, n), titulo: n[0].toUpperCase() + n.slice(1), texto: `${para} ${de}` });
 }
 /**
  * o: {titulo, seccion: pestaña de la barra, monedas:[claves], escena, cuerpo:[nodos], pestanas: nodo (sub-pestañas, arriba),
  *     principal: {texto, onclick, apagado, icono}, volver: fn | id de pantalla, arriba: [botones pequeños], clase}
  */
-const SECCION = { 'Mejoras': 'mejoras', 'Equipo': 'equipo', 'Misiones': 'misiones', 'La Plaza': 'plaza', 'Madriguera': 'viajar', 'Armería': 'equipo', 'Mascotas': 'equipo', 'Sastrería': 'plaza', 'Bazar viajero': 'plaza', 'Ruleta del Topo': 'plaza', 'Fragua': 'plaza' };
+const SECCION = { 'Mejoras': 'mejoras', 'Equipo': 'equipo', 'Misiones': 'misiones', 'La Plaza': 'plaza', 'Madriguera': 'viajar', 'Armería': 'equipo', 'Mascotas': 'equipo', 'Sastrería': 'plaza', 'Bazar viajero': 'plaza', 'Ruleta': 'plaza', 'Fragua': 'plaza' };
 const RAIZ = ['Mejoras', 'Equipo', 'Misiones', 'La Plaza', 'Madriguera'];
+function casita(g, w, h) {
+  g.translate(w / 2, h / 2); g.lineJoin = 'round'; g.lineWidth = 3; g.strokeStyle = '#1d0926';
+  g.fillStyle = '#ffd86a'; g.beginPath(); g.moveTo(-13, -2); g.lineTo(0, -13); g.lineTo(13, -2); g.lineTo(13, 13); g.lineTo(-13, 13); g.closePath(); g.stroke(); g.fill();
+  g.fillStyle = '#c2571a'; g.beginPath(); g.roundRect(-4, 2, 8, 11, 2); g.fill();
+}
+function casaBoton(app) {
+  const b = boton(pic(32, 32, casita), () => app.abrir('madriguera'), 'llano casa-b');
+  b.setAttribute('aria-label', 'Madriguera');
+  return b;
+}
 export function marco(raiz, app, o) {
   if (raiz.dataset.pantalla !== o.titulo || raiz.querySelector('.velo')) bloquea();
   const foco = raiz.contains(document.activeElement) ? document.activeElement.textContent : null;
@@ -147,12 +200,13 @@ export function marco(raiz, app, o) {
       o.principal ? botonGrande(o.principal) : null) : null,
     barraNav(app, aqui, o.lanzar));
   const cuerpo = el('div', { class: 'cuerpo' }, o.cuerpo);
-  raiz.replaceChildren(el('section', { class: 'pantalla ' + (o.clase || '') },
-    el('header', {}, el('h1', {}, o.titulo), monedas(app, o.monedas), o.arriba || null),
+  pon(raiz, el('section', { class: 'pantalla ' + (o.clase || '') },
+    el('header', {}, o.titulo === 'Madriguera' ? null : casaBoton(app), el('h1', {}, o.titulo), monedas(app, o.monedas), o.arriba || null),
     o.pestanas || null,
     o.escena ? el('div', { class: 'escena' }, o.escena) : null,
     cuerpo, pie));
   cuerpo.scrollTop = y;
+  for (const c of raiz.querySelectorAll('header .chip')) { c.setAttribute('role', 'button'); c.tabIndex = 0; c.onclick = () => explicaMoneda(raiz, app, c.dataset.moneda); }
   if (foco) [...raiz.querySelectorAll('button')].find((b) => b.textContent === foco)?.focus();
   return cuerpo;
 }
