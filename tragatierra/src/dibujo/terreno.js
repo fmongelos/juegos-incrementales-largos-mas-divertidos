@@ -39,36 +39,31 @@ export function creaTerreno(fija, adorna) {
     for (let r = Math.max(2, y0 - 1); r <= y0 + h; r++) for (let c = Math.max(0, x0 - 1); c <= Math.min(COLS - 1, x0 + w); c++) fija(q, c, r, (c - x0 + 0.5) * C, (r - y0 + 0.5) * C);
     q.restore();
   }
-  // Sello de túnel: la unión de un círculo por celda abierta, con su canto claro y su filo, y dentro el fondo.
-  // Cuesta un recorte y un estampado, frente a rehacer contornos, texturas y adornos.
+  // Sello de túnel: solo discos y barras de color liso sobre las casillas recién abiertas. Sin recorte, sin trazos y
+  // sin imágenes: con ellos un fotograma de El Huerto costaba el doble. El dibujo fino llega después.
   function sella(t, celdas) {
-    const q = t.g, y0 = t.n * CH, camino = new Path2D(), R = C * 0.42, M = C / 2 + 0.5;   // R + medio filo = media casilla
-    let cmin = 99, cmax = -1, rmin = 1e9, rmax = -1;
+    const q = t.g, y0 = t.n * CH, R = C * 0.4, E = C / 2 + 0.5;
     const abierta = (c, r) => c >= 0 && c < COLS && r >= 2 && !lleno[V.g.ver(c, r)];
+    const M = MUNDOS[V.mundo.id] || MUNDOS[V.mundo.base] || MUNDOS.huerto;
+    const disco = (x, y, radio) => { q.moveTo(x + radio, y); q.arc(x, y, radio, 0, Math.PI * 2); };
+    q.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const col = M.estratos[estrato(celdas[1])];
+    for (const [color, radio] of [[col[2], C * 0.56], [col[3], C * 0.48]]) {
+      q.fillStyle = color; q.beginPath();
+      for (let k = 0; k < celdas.length; k += 2) disco((celdas[k] + 0.5) * C, (celdas[k + 1] + 0.5 - y0) * C, radio);
+      q.fill();
+    }
+    // el hueco, y medios pasillos hacia lo ya abierto (con medio píxel de solape)
+    q.fillStyle = M.hondo[1]; q.beginPath();
+    for (let k = 0; k < celdas.length; k += 2) disco((celdas[k] + 0.5) * C, (celdas[k + 1] + 0.5 - y0) * C, R);
+    q.fill();
     for (let k = 0; k < celdas.length; k += 2) {
       const c = celdas[k], r = celdas[k + 1], x = (c + 0.5) * C, y = (r + 0.5 - y0) * C;
-      camino.moveTo(x + R, y); camino.arc(x, y, R, 0, Math.PI * 2);
-      // medios pasillos con medio píxel de solape: en iPhone dos rectángulos a tope dentro de un recorte dejan una raya
-      const este = abierta(c + 1, r), sur = abierta(c, r + 1);
-      if (este) camino.rect(x, y - R, M, R * 2);
-      if (abierta(c - 1, r)) camino.rect(x - M, y - R, M, R * 2);
-      if (sur) camino.rect(x - R, y, R * 2, M);
-      if (abierta(c, r - 1)) camino.rect(x - R, y - M, R * 2, M);
-      if (este && sur && abierta(c + 1, r + 1)) camino.rect(x, y, C, C);
-      cmin = Math.min(cmin, c); cmax = Math.max(cmax, c); rmin = Math.min(rmin, r); rmax = Math.max(rmax, r);
+      if (abierta(c + 1, r)) q.fillRect(x, y - R, E + C / 2, R * 2);
+      if (abierta(c - 1, r)) q.fillRect(x - E - C / 2, y - R, E + C / 2, R * 2);
+      if (abierta(c, r + 1)) q.fillRect(x - R, y, R * 2, E + C / 2);
+      if (abierta(c, r - 1)) q.fillRect(x - R, y - E - C / 2, R * 2, E + C / 2);
     }
-    const col = (MUNDOS[V.mundo.id] || MUNDOS[V.mundo.base] || MUNDOS.huerto).estratos[estrato(rmin)];
-    q.setTransform(dpr, 0, 0, dpr, 0, 0);
-    // nada fuera de las casillas que el dibujo fino va a repintar: si no, quedaban cantos cruzando el túnel
-    q.save(); q.beginPath(); q.rect(cmin * C, (rmin - y0) * C, (cmax - cmin + 1) * C, (rmax - rmin + 1) * C); q.clip();
-    q.lineWidth = C * 0.4; q.strokeStyle = col[2]; q.stroke(camino);
-    q.lineWidth = C * 0.18; q.strokeStyle = col[3]; q.stroke(camino);
-    q.save(); q.clip(camino);
-    const X = Math.max(0, cmin - 1) * CP, Y = Math.max(0, rmin - y0 - 1) * CP, W = (Math.min(COLS, cmax + 2) - Math.max(0, cmin - 1)) * CP, A = (rmax - y0 + 2) * CP - Y;
-    q.setTransform(1, 0, 0, 1, 0, 0);
-    const sy = (y0 * CP) % alto + Y;
-    if (A > 0) q.drawImage(fondo, ox + X, sy, W, A, X, Y, W, A);
-    q.restore(); q.restore();
   }
   // pinta hasta `tiras` tiras que falten del trozo de la fila de trozos n
   function trozo(n, tiras = TIRAS) {
@@ -120,12 +115,8 @@ export function creaTerreno(fija, adorna) {
             s.y0 = Math.min(s.y0, y); s.y1 = Math.max(s.y1, y);
           }
         }
-        // el sello de la celda y de sus vecinas abiertas (para que su filo no cruce el túnel ya hecho)
-        if (abierta) for (let n = ((Math.max(0, r - 1)) / CH) | 0; n <= (((r + 1) / CH) | 0); n++) {
-          if (trozos[n % N].n !== n) continue;
-          const l = sellos[n % N];
-          for (let y = Math.max(2, r - 1); y <= r + 1; y++) for (let x = c0; x <= c1; x++) if (!lleno[V.g.ver(x, y)]) l.push(x, y);
-        }
+        // sello solo para la casilla recién abierta, en los trozos que la tocan
+        if (abierta && r >= 2) for (let n = ((r - 1) / CH) | 0; n <= (((r + 1) / CH) | 0); n++) if (trozos[n % N].n === n) sellos[n % N].push(c, r);
       }
       sucias.length = 0;
       for (let n = 0; n < N; n++) if (sellos[n].length) sella(trozos[n], sellos[n]);
