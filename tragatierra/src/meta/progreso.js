@@ -238,7 +238,7 @@ export function aplicaViaje(p, datos, r) {
   // la meta se cobra sola
   let lograda = false;
   if (hecha && hecha.m.mundo === mundo.id) {
-    const reg = registroMision(p, hecha.m.id);
+    const reg = hecha.libre ? { estrellas: [], total: {} } : registroMision(p, hecha.m.id);
     if (hecha.s.total) reg.total[hecha.s.cuenta] = (reg.total[hecha.s.cuenta] || 0) + (r.cuenta[hecha.s.cuenta] || 0);
     lograda = r.estrellas.some((x) => x[0] === hecha.m.id && x[1] === hecha.i);
     if (lograda) {
@@ -251,7 +251,7 @@ export function aplicaViaje(p, datos, r) {
   for (let k = 0; vale && k < 3; k++) {
     const x = T.metaActual(p, datos, true);
     if (!x || x.m.mundo !== mundo.id || !T.yaCumplida(x, r.cuenta, Math.max(r.prof - salida, x.s.como || x.s.si ? 0 : rm.record))) break;
-    registroMision(p, x.m.id).estrellas[x.i] = true;
+    if (!x.libre) registroMision(p, x.m.id).estrellas[x.i] = true;
     cobraMeta(p, datos, x, informe);
     T.sigueMeta(p, datos, x, r.cuenta, true);
   }

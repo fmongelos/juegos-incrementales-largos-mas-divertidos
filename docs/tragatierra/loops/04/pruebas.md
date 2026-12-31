@@ -1,6 +1,6 @@
 # Pruebas en v4.0
 
-`npm test`: 89 de 89.
+`npm test`: 91 de 91.
 
 ## Retiradas (comprueban cosas que v4.0 quitó)
 
@@ -19,7 +19,7 @@
 ## Cambiadas (la propiedad sigue, cambia cómo se mira)
 
 - abuso, mutaciones: ninguna al principio, dos como mucho; los días especiales ya no existen.
-- estrellas, atajo: se pone con la tarjeta Cañón. Ayuno y cámara oculta: la misión debe ser la meta. En el Panal la meta de la cámara pide aliados y no se ofrece.
+- estrellas, atajo: se pone con la tarjeta Cañón. Ayuno y cámara oculta: la misión se pasa al viaje a mano (la cámara ya no sale como meta).
 - motor, mutación: con 5 viajes (se abren en el 4).
 - fuzz: además compra tarjetas y se pone piezas.
 - sistemas, primer cofre: se comprueba la pieza, porque el cofre se abre solo.
@@ -29,7 +29,7 @@
 
 ## Añadidas (tests/v4.test.mjs)
 
-Contrato de tarjetas, apertura escalonada, una moneda, meta cobrada en el mismo resultado, meta nunca ya cumplida, primera compra asegurada y migración de ocho partidas 0.5 y 0.6 (`tests/datos/`).
+Contrato de tarjetas, apertura escalonada, una moneda, meta cobrada en el mismo resultado, meta nunca ya cumplida, metas a tiro y en palabras llanas, primera compra asegurada y migración de ocho partidas 0.5 y 0.6 (`tests/datos/`).
 
 ## Arreglos que salieron de las pruebas
 

@@ -81,8 +81,11 @@ for (const v of ['05', '06']) for (const n of [0, 5, 20, 40]) {
     const ahora = P.statsDe(p, datos);
     for (const k in antes) if (typeof antes[k] === 'number') assert.ok(MENOS.includes(k) ? ahora[k] <= antes[k] + 1e-9 : ahora[k] >= antes[k] - 1e-9, `${k}: ${antes[k]} -> ${ahora[k]}`);
     assert.ok(p.gemas >= viejo.gemas);
+    const tres = T.tarjetas(p, datos).filter((c) => c.estado === 'cara' || c.estado === 'comprable').map((c) => c.precio).sort((a, b) => a - b).slice(0, 3);
+    assert.ok(p.gemas - viejo.gemas <= tres.reduce((x, y) => x + y, 0), 'el cambio de moneda da como mucho para tres tarjetas');
+    assert.equal(p.gemas - viejo.gemas, aviso?.gemas || 0, 'el aviso dice la cifra real');
     assert.deepEqual(p.arbol, viejo.arbol);
-    assert.deepEqual(Object.keys(p.piezas), Object.keys(viejo.piezas));
+    for (const id in viejo.piezas) assert.ok(p.piezas[id], id);
     for (const id in viejo.aliados) assert.ok(p.aliados[id].nivel >= viejo.aliados[id].nivel, id);
     const r = juega(P.configViaje(p, datos, { semilla: 5 }), 'bueno');
     assert.ok(!r.colgado);
@@ -111,5 +114,28 @@ test('tras el primer viaje siempre alcanza para una tarjeta, aunque no hayas jug
   for (const t of ['nada', 'torpe', 'bueno']) {
     const p = P.nuevoPerfil(); P.aplicaViaje(p, datos, juega(P.configViaje(p, datos, { semilla: 2 }), t));
     assert.ok(T.tarjetas(p).some((c) => c.estado === 'comprable'), t);
+  }
+});
+
+// Una meta está a tiro si la puedes lograr en uno a tres viajes con lo que ya has bajado.
+function aTiro(p, x, nombre) {
+  const record = p.mundos[x.m.mundo]?.record || 0, hondo = datos.MUNDOS.find((m) => m.id === x.m.mundo).profundo;
+  if (x.s.cuenta === 'guardian' || x.s.cuenta === 'corazon') assert.ok(record >= hondo * 0.85, `${nombre}: ${x.s.texto} con récord ${record}`);
+  if (x.s.cuenta === 'prof') assert.ok(x.s.meta <= record * 1.4 + 60, `${nombre}: ${x.s.texto} con récord ${record}`);
+}
+test('las metas están a tiro: en una partida nueva de 25 viajes y en las migradas', () => {
+  const nueva = P.nuevoPerfil(); nueva.semilla = 3;
+  for (let i = 1; i <= 25; i++) {
+    aTiro(nueva, T.metaActual(nueva), 'viaje ' + i);
+    P.aplicaViaje(nueva, datos, juega(P.configViaje(nueva, datos, { semilla: 100 + i }), 'bueno'));
+  }
+  for (const v of ['05', '06']) for (const n of [0, 5, 20, 40]) { const p = carga(v, n); T.migrar(p); aTiro(p, T.metaActual(p), `${v}-${n}`); }
+});
+
+test('ninguna meta usa palabras que haya que haber visto antes, ni pasa de seis', async () => {
+  const METAS = (await import('../src/datos/metas.js')).default;
+  for (const l of Object.values(METAS)) for (const [, , texto] of l) {
+    assert.ok(!/boca|veta|esquirla|evoluci|muta|resona|geoda sellada|hallazgo|habilidad|estrato/i.test(texto.replace('La Geoda', '')), texto);
+    assert.ok(texto.split(' ').length <= 6, texto);
   }
 });

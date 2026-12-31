@@ -22,8 +22,10 @@ test('salir al aterrizar de un atajo no da ni una estrella', () => {
   }
 });
 test('el imán duerme mientras un ayuno sigue vivo y despierta al romperlo', () => {
-  const p = nuevoPerfil(); p.arbol.iman = 4; p.meta = { ref: 'h-ayuno0', hay: 0, viajes: 0, saltadas: [] };     // v4: el ayuno vive si es la meta
-  const V = creaViaje(configViaje(p, datos, { mundo: 'huerto', semilla: 2 }));
+  const p = nuevoPerfil(); p.arbol.iman = 4;
+  const cfg = configViaje(p, datos, { mundo: 'huerto', semilla: 2 });
+  cfg.misiones = [{ def: datos.MISIONES.find((m) => m.id === 'h-ayuno'), estrellas: [false, true, true], total: {} }];
+  const V = creaViaje(cfg);
   V.apunta(7.5, 8); V.paso();
   const pon = () => { V.ctx.pon(2, 9, 'gema'); V.J.x = 4.5; V.J.y = 9.5; for (let i = 0; i < 30; i++) V.ctx.atrae(4.5, 9.5, V.st.iman, 1); return V.ctx.leer(2, 9); };
   assert.equal(pon(), 'gema');
@@ -34,10 +36,10 @@ test('con la estrella de la cámara oculta pendiente, la cámara sale en todos l
   for (let viajes = 0; viajes < 4; viajes++) {
     const p = completo(); for (const m of datos.MUNDOS) {
       p.mundos[m.id].viajes = viajes;
-      const x = datos.MISIONES.filter((q) => q.mundo === m.id).flatMap((q) => q.estrellas.map((e, i) => [q, e, i])).find(([, e]) => e.como?.busca === 'porAbajo' && e.como.aliados === undefined);
-      if (!x) continue;                                                      // en el Panal esa meta pide aliados y v4 no la ofrece
-      p.mundo = m.id; p.meta = { ref: x[0].id + x[2], hay: 0, viajes: 0, saltadas: [] };     // v4: la cámara sale cuando es la meta
-      const V = creaViaje(configViaje(p, datos, { mundo: m.id, semilla: 1 }));
+      const x = datos.MISIONES.filter((q) => q.mundo === m.id).find((q) => q.estrellas.some((e) => e.como?.busca === 'porAbajo'));
+      const cfg = configViaje(p, datos, { mundo: m.id, semilla: 1 });
+      cfg.misiones = [{ def: x, estrellas: x.estrellas.map((e) => e.como?.busca !== 'porAbajo'), total: {} }];
+      const V = creaViaje(cfg);
       assert.ok(V.escenas.some((s) => s.def.id.endsWith('escondite')), m.id + ' ' + viajes);
     }
   }
