@@ -258,3 +258,5 @@ Un dedo, cero decisiones con texto a mitad de viaje. Lo que no se entiende sin l
 **Lo repetido y lo que ya mejora no piden confirmación:** una línea que se va sola.
 **Aviso de compra:** arriba, sobre los metros, nunca sobre las tarjetas; con qué hace y antes ▸ después, como en la piloto.
 **Subir es natural:** al llevar el dedo hacia arriba se sube, aunque el dedo esté debajo del personaje.
+
+**Un segundo dura un segundo** (loop 5, jugador casual). La energía es tiempo y se gasta igual en todas partes; lo hondo es difícil por su suelo y sus peligros, no porque el reloj corra más. El Cañón no gasta energía. La barra es siempre proporcional a lo que queda.
