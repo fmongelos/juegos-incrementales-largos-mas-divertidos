@@ -296,6 +296,22 @@ function estela(g, p, d, v) {
 
 // ---------- el movimiento de Mordi: lo comparten él y sus primos (primos.js) ----------
 export const CABECEO = [-0.22, 0.12, 0.24, 0], BOCADO = [0.5, 1.2, 0.12, 0.35]; // por tramo del compás
+/** ¡FRENESÍ! de Mordi: la mandíbula se le agranda (su misma piel) con un labio de oro fino; los ojos quedan encima. */
+function bocaGigante(g, hx, hy, lin, t) {
+  const h = 38 + 22 * Math.abs(sen(t * 10)), w = 112;
+  g.save(); g.translate(hx - 8, hy + 66); g.rotate(-0.12); g.lineJoin = 'round';
+  g.beginPath(); g.ellipse(0, 6, w + 20, h + 34, 0, 0.02 * TAU, 0.48 * TAU); g.bezierCurveTo(-w - 16, -34, -w * 0.5, -22, 0, -24); g.bezierCurveTo(w * 0.5, -22, w + 16, -34, w + 20, 10); g.closePath();
+  g.fillStyle = '#ea6496'; g.fill(); g.beginPath(); g.ellipse(0, 6, w + 20, h + 34, 0, 0, 0.5 * TAU); g.lineWidth = 9; g.strokeStyle = lin; g.stroke();
+  const boca = () => { g.beginPath(); g.moveTo(-w, -8); g.quadraticCurveTo(0, 14, w, -8); g.bezierCurveTo(w * 0.85, h * 1.3, -w * 0.85, h * 1.3, -w, -8); g.closePath(); };
+  boca(); g.lineWidth = 20; g.strokeStyle = lin; g.stroke(); g.lineWidth = 11; g.strokeStyle = '#ffc21f'; g.stroke(); g.fillStyle = '#4a0a24'; g.fill();
+  g.save(); g.clip(); g.beginPath(); g.ellipse(0, h, w * 0.5, h * 0.5, 0, 0, TAU); g.fillStyle = '#f0587a'; g.fill(); g.restore();
+  g.beginPath();
+  for (let k = -2; k <= 2; k++) { const cx = k * w * 0.3, y = 2 - k * k * 2.2; g.moveTo(cx - 14, y); g.lineTo(cx, y + h * 0.42); g.lineTo(cx + 14, y); }
+  for (let k = -1.5; k <= 1.5; k++) { const cx = k * w * 0.34, y = h * 0.93 - k * k * h * 0.09; g.moveTo(cx - 13, y); g.lineTo(cx, y - h * 0.36); g.lineTo(cx + 13, y); }
+  g.fillStyle = '#fffbe8'; g.fill(); g.lineWidth = 3; g.strokeStyle = lin; g.stroke();
+  g.restore();
+}
+
 /** El compás de un fotograma: golpe de la cabeza, ondas que lo pasan atrás anillo a anillo y culebreo del rastro. */
 export function compas(p, muerde) {
   const { t, e } = p, va = p.vel > 0.15, cava = muerde && !p.retrato, paso = e === 'furia' ? 0.4 : 0.5, b = golpe(t, paso), atras = (i) => golpe(t - i / 24, paso);
@@ -422,9 +438,10 @@ export function pintaJuego(g, img, H, p, k) {
   if (e === 'dolor') { const r = max(0, 1 - edad / 0.3); g.translate(-m.dx * 16 * r, -m.dy * 16 * r); }
   if (vuelta) g.scale(0.92, 1.12);
   g.translate(m.dx * lanza, m.dy * lanza); g.rotate(giroCara); g.scale(volteo * dm.escala, dm.escala); // la cabeza cabecea con el compás
-  pon(g, h.base[(((t * 4) | 0) % 2)]);
+  pon(g, e === 'furia' && h.oro && p.o.cola && !p.retrato ? h.oro : h.base[(((t * 4) | 0) % 2)]);
   const [bx, by] = dm.boca, hx = volteo < 0 ? -carax : carax, hy = caray; // la cara entera mira por donde va
   if (e === 'dolor') linea(g, [bx - 42, by + 42, bx - 10, by + 30, bx + 22, by + 44, bx + 52, by + 26], dm.linea, 7);
+  else if (id === 'mordi' && e === 'furia') bocaGigante(g, hx, hy, dm.linea, t);
   else { g.save(); g.translate(bx + hx, by + 6 + hy); g.scale(1, 0.28 + (e === 'habilidad' ? 1.2 : casa ? 0.1 + G * 1.3 : cava ? BOCADO[b.k] : ab) * 0.72); g.translate(-bx, -by - 6); pon(g, h.boca); g.restore(); }
   pon(g, h.gesto(ojos), hx * 0.7, hy * 0.8);
   g.restore();

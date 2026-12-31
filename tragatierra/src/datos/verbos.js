@@ -51,12 +51,7 @@ export function frenaTopos(ctx, k, soloEnTunel = false, tipo = null) {
     e.px = e.x; e.py = e.y;
   }
 }
-// Premios de conjunto, siempre a la vista: mineral (con tope por viaje), casco contra el siguiente golpe o un cofre.
-export function pagaMineral(ctx, yo, tope) {
-  if ((yo.pagado || 0) >= tope) return;
-  yo.pagado = (yo.pagado || 0) + 1;
-  ctx.mineral(1, ctx.J.x, ctx.J.y - 1, 'conjunto');
-}
+// Premios de conjunto, siempre a la vista: casco contra el siguiente golpe o un cofre.
 export function casco(ctx) {
   if (ctx.J.escudo >= 1) return;
   ctx.J.escudo = 1; ctx.texto(ctx.J.x, ctx.J.y - 1.5, '¡casco!', '#8df2ff', 19);

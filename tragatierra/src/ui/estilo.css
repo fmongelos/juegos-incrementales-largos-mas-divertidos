@@ -668,9 +668,26 @@ button.e-insignia strong{font-weight:900;color:#fff27a}
 button.e-ranura{width:80px}
 .p-corto{flex:none;display:flex;align-items:center;justify-content:center;gap:4px;white-space:pre;font:400 1.35rem/1.2 var(--tit)}
 .p-corto span{color:#7dffc0}
-.principal-p.baja.con-cofre .p-mapa{display:none}
 .principal-p.baja.con-cofre .p-corto{font-size:1.15rem}
 button.e-quien{position:relative}
 button.e-quien small{position:absolute;bottom:2px;left:0;right:0;font:900 .875rem Rubik,system-ui;color:#fff27a}
 button.e-hecho{display:flex;align-items:center;gap:2px;flex:none;width:auto;min-width:60px;min-height:48px;padding:2px 8px;border:2px solid var(--tinta);border-image:none;border-radius:14px;background:linear-gradient(#d99a26,#a86e10)}
 button.e-hecho>*{margin:0}
+
+/* v4.1: rejilla quieta, cartel de compra, «faltan» y marcador podado */
+.p-arriba{flex:none;height:128px;display:flex;flex-direction:column;justify-content:center;overflow:hidden}
+.principal-p.baja .p-arriba{height:110px}
+.p-arriba .p-cab{padding-top:0;padding-bottom:0;margin:0}
+.p-faltan{position:relative;overflow:hidden;color:#fff;background:#2a1c3c}
+.p-faltan i{position:absolute;left:0;bottom:0;height:5px;width:var(--p);background:#ffd23a}
+.p-anuncio{position:absolute;left:8px;right:8px;top:38%;z-index:30;pointer-events:none;text-align:center;padding:12px 8px;border-radius:18px;border:4px solid var(--tinta);background:linear-gradient(#1fd1b4,#0c8f86);font:400 1.2rem var(--tit);text-shadow:0 3px 0 var(--tinta);animation:p-cae .25s}
+button.ir-mejoras{width:auto;padding:0 14px;font:400 1rem var(--tit);color:#fff}
+.cinta .hondo{position:absolute;right:-12px;bottom:-62px;white-space:nowrap;font:900 .875rem Rubik,system-ui;color:#ff9ab8;text-shadow:0 2px 0 var(--tinta);background:#1d0926e6;border-radius:9px;padding:1px 6px}
+.principal-p .p-fila{height:44px;flex:none;overflow:hidden}
+button.esquina.ir-mejoras{top:auto;left:50%;transform:translateX(-50%);bottom:calc(22px + var(--sa));min-width:200px;height:56px;font:400 1.15rem var(--tit);color:#fff;background:linear-gradient(#7a52a8,#4c2d74)}
+
+/* letra grande: la rejilla puede desplazarse, pero nada se corta */
+html.grande .p-arriba,html.grande .principal-p.baja .p-arriba,html.grande .principal-p .p-fila{height:auto;overflow:visible}
+html.grande .p-hallazgo{max-height:none}
+html.grande .p-carta strong,html.grande .p-cambio,html.grande .p-precio{white-space:normal;text-align:center;line-height:1.05;max-width:100%}
+html.grande .p-precio{flex-wrap:wrap}

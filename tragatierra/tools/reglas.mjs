@@ -33,6 +33,7 @@ const PARTIDAS = {
     for (const m of ['huerto', 'cristal']) q.mundos[m] = { record: 500, corazon: true, viajes: 9, sinAvance: 0, heridas: 0 };
   },
 };
+PARTIDAS.grande = () => { const q = window.__tt.estado.perfil; q.viajes = 40; q.gemas = 90; q.ajustes.grande = true; document.documentElement.classList.add('grande'); q.cartas = { boca: 3, iman: 4, energia: 4 }; q.piezas['topo-dientes'] = { nivel: 1, copias: 1 }; };
 const informe = (cofre) => ({ gemas: 435, mineral: 0, prof: 87, record: true, antes: 60, gano: false, estrellas: [], nuevos: [], meta: null, vendido: 0, cofre });
 // [nombre, pantalla, extra, botón que se toca después]
 const PANTALLAS = [
@@ -59,9 +60,21 @@ function mira() {
   const raro = texto.match(/\b(null|undefined|NaN)\b|\[object/); if (raro) r.push('texto roto: ' + raro[0]);
   const viejo = texto.match(/\b(mineral|fichas?|chatarra|ámbar|plaza|ruleta|bazar|misiones|mascotas?)\b/i); if (viejo && !hoja) r.push('nombra algo retirado: ' + viejo[0]);
   for (const n of raiz.querySelectorAll('.p-medio *, .p-barra *, .p-cab *, .p-hallazgo *, .hoja *')) { const b = n.getBoundingClientRect(); if (b.width && (b.right > W + 1 || b.left < -1)) { r.push('se sale de ancho: ' + nombre(n)); break; } }
+  // las nueve primeras tarjetas caben sin desplazar (440 y 390) y la rejilla no se mueve
+  const cartas = [...raiz.querySelectorAll('.p-carta')], grande = document.documentElement.classList.contains('grande');
+  // nada cortado: ni las tarjetas, ni lo de arriba, ni la línea de meta
+  for (const n of [...cartas, ...raiz.querySelectorAll('.p-arriba, .p-fila, .p-hallazgo')]) {
+    const b = n.getBoundingClientRect(), dentro = [...n.querySelectorAll('strong, small, span, b, button')].every((h) => { const c = h.getBoundingClientRect(); return !c.width || (c.left >= b.left - 1 && c.right <= b.right + 1 && c.bottom <= b.bottom + 1); });
+    if (n.scrollHeight > n.clientHeight + 1 || !dentro) { r.push(`cortado: ${nombre(n)} (${n.scrollHeight} en ${n.clientHeight})`); break; }
+  }
+  if (!hoja && !grande && cartas.length && H >= 800) {
+    const pie = raiz.querySelector('.p-pie').getBoundingClientRect().top, caben = cartas.slice(0, 9).filter((n) => n.getBoundingClientRect().bottom <= pie + 2).length;
+    if (caben < Math.min(9, cartas.length)) r.push(`solo caben ${caben} tarjetas sin desplazar`);
+  }
+  if (!hoja && !grande && cartas.length && raiz.querySelector('.p-medio').scrollTop === 0) { const y = Math.round(cartas[0].getBoundingClientRect().top); window.__y ??= y; if (Math.abs(y - window.__y) > 1) r.push(`la rejilla se mueve: ${window.__y} -> ${y}`); }
   // con cofre: siguen los metros y las gemas, la pieza cabe en una fila y se ven seis tarjetas
   const h = raiz.querySelector('.p-hallazgo');
-  if (h && !hoja) {
+  if (h && !hoja && !grande) {
     if (h.offsetHeight > 84 || h.scrollHeight > h.clientHeight + 1) r.push(`la tarjeta del cofre mide ${h.scrollHeight}px`);
     if (!/\d+ m/.test(raiz.querySelector('.p-corto')?.textContent || '')) r.push('el cofre tapa los metros');
     const pie = raiz.querySelector('.p-pie').getBoundingClientRect().top, seis = [...raiz.querySelectorAll('.p-carta')].slice(0, 6).filter((n) => n.getBoundingClientRect().bottom <= pie + 2).length;
@@ -148,10 +161,8 @@ for (const [w, h] of [[440, 868], [390, 844], [320, 568]].filter(([w]) => ANCHO 
     await p.waitForTimeout(500); await p.locator('[aria-label=Pausa]').click().catch(() => {}); await p.waitForTimeout(150);
     await revisa('pausa');
     await p.waitForTimeout(400); await p.locator('.velo .principal').click().catch(() => {});
-    let visto = false;
     for (let i = 0; i < 90; i++) {
-      const f = await p.evaluate((k) => { const T = window.__tt, V = T.V; if (!V) return 'fin'; if (V.fase === 'mutacion') return 'mutacion'; V.apunta(7.5 + Math.sin(k) * 5.5, V.J.y + 4); V.mueveDedo(); T.avanzar(1); return V.fase; }, i);
-      if (f === 'mutacion') { await p.waitForTimeout(500); if (!visto) { visto = true; await revisa('mutacion'); } await p.evaluate(() => window.__tt.mandos.elige(0)); }
+      const f = await p.evaluate((k) => { const T = window.__tt, V = T.V; if (!V) return 'fin'; V.apunta(7.5 + Math.sin(k) * 5.5, V.J.y + 4); V.mueveDedo(); T.avanzar(1); return V.fase; }, i);
       if (f === 'fin') break;
     }
     await p.waitForTimeout(1200); await revisa('resultado');

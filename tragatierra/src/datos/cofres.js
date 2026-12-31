@@ -9,7 +9,7 @@ export const COFRES = {
   corazon: { nombre: 'Cofre de corazón', piezas: 3, chatarra: 30, prob: [0, 25, 40, 27, 8] },
 };
 export const GARANTIA = [0, 6, 18, 60, 200];          // piezas sin esa rareza o mejor antes de forzarla
-export const SEQUIA = [5, 5, 5, 5, 5];                // viajes sin pieza nueva antes de que el siguiente cofre la traiga seguro
+export const SEQUIA = [4, 4, 4, 4, 4];                // viajes sin pieza nueva antes de que el siguiente cofre la traiga seguro
 // Ritmo de la colección, en tercios de pieza: cada viaje suma 1, cada pieza nueva cuesta RITMO, y no se ahorra más de CUPO_MAX.
 export const RITMO = 3;
 // Primera mitad de la colección: tras un viaje con cofre de madera o hierro, los siguientes traen cajas de chatarra hasta COFRE_CADA.

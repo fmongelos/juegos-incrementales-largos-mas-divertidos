@@ -1,7 +1,7 @@
 // 12 conjuntos de la primera entrega. `bono`: mejora permanente con las 4 piezas HALLADAS (25 % con 2, 50 % con 3).
 // `dos` y `cuatro`: efecto activo al LLEVAR 2 o 4 piezas puestas. De épico en adelante cambian cómo se excava.
 // id, material, motivo, color y formas los usa el arte (arte/equipo.js: registraConjuntos).
-import { delante, lado, dobleToque, libre, saltaRoca, empujaRoca, racimo, frenaTopos, cose, pagaMineral, casco } from './verbos.js';
+import { delante, lado, dobleToque, libre, saltaRoca, empujaRoca, racimo, frenaTopos, cose, casco } from './verbos.js';
 
 export const NOMBRE_BONO = { iman: 'Imán', suerte: 'Suerte', boca: 'Boca', giro: 'Giro', regla: 'Impulsos', racha: 'Racha', perforacion: 'Perforación', energia: 'Energía máxima', arranque: 'Salida sin gastar', guardian: 'Avance ante guardianes', velocidad: 'Velocidad', agua: 'Agua y miel', golpe: 'Menos daño por golpes', ayuda: 'Ayuda de aliados' };
 const c = (id, nombre, rareza, mundo, fuente, tipo, valor, arte, dos, cuatro) => ({ id, nombre, rareza, mundo, fuente, bono: { tipo, valor }, ...arte, dos, cuatro });
@@ -22,7 +22,7 @@ export const CONJUNTOS = [
     } } }),
   c('hojalatero', 'Hojalatero del Huerto', 'comun', 'huerto', 'cofre', 'racha', 0.05, { material: 'metal', motivo: 'engrane', color: '#59c8ff' },
     { desc: 'La racha perdona una pausa breve', mods(st) { st.combo += 0.35; } },
-    { desc: 'La racha aguanta rodeos, y cada racha de 25 gemas suelta mineral (hasta 3 por viaje)', mods(st) { st.combo += 0.8; }, ganchos: { alGema(ctx, yo) { if (ctx.J.combo % 25 === 0) pagaMineral(ctx, yo, 3); } } }),
+    { desc: 'La racha aguanta rodeos', mods(st) { st.combo += 0.8; } }),
   c('granjero', 'Granjero Testarudo', 'comun', 'cristal', 'cofre', 'perforacion', 0.03, { material: 'madera', motivo: 'trebol', color: '#d6ff4a' },
     { desc: 'Empujas rocas hacia los lados', ganchos: { porPaso(ctx) { empujaRoca(ctx, false); } } },
     { desc: 'Arrastras cualquier roca, también hacia abajo, y la sueltas donde quieras', ganchos: { porPaso(ctx) { empujaRoca(ctx, true); } } }),
@@ -36,7 +36,7 @@ export const CONJUNTOS = [
     { desc: 'Los topos van más lentos', ganchos: { porPaso(ctx) { frenaTopos(ctx, 0.35, false, 'topo'); } } },
     { desc: 'Un topo que cruza tu túnel tropieza y suelta lo robado', ganchos: { porPaso(ctx) {
       frenaTopos(ctx, 0.35, false, 'topo');
-      for (const e of ctx.V.ents) if (e.tipo === 'topo' && e.botin > 0 && ctx.leer(Math.floor(e.x), Math.floor(e.y)) === 'vacio') { ctx.gana(Math.ceil(e.botin / 4), e.x - 0.5, e.y | 0, '#fff27a'); ctx.texto(e.x, e.y - 1, '¡tropezón!', '#fff27a', 19); e.botin = 0; e.cd = 1.5; }
+      for (const e of ctx.V.ents) if (e.tipo === 'topo' && e.robado > 0 && ctx.leer(Math.floor(e.x), Math.floor(e.y)) === 'vacio') { ctx.gana(Math.ceil(e.robado / 4), e.x - 0.5, e.y | 0, '#fff27a'); ctx.texto(e.x, e.y - 1, '¡tropezón!', '#fff27a', 19); e.robado = 0; e.cd = 1.5; }
     } } }),
   c('cantor', 'Cantor de Cristal', 'epico', 'cristal', 'cofre', 'regla', 0.04, { material: 'cristal', motivo: 'cristal', color: '#c070ff' },
     { desc: 'Cada duodécima gema seguida resuena y rompe las de al lado', ganchos: { alGema(ctx, yo, x, y) { if (ctx.J.combo % 12 === 0) racimo(ctx, yo, x, y, 3); } } },
@@ -90,10 +90,3 @@ function ademas(id, desc, ganchos) {
 ademas('raiz', 'Al bajar de estrato estrenas casco', { alEstrato(ctx) { casco(ctx); } });
 ademas('granjero', 'Al bajar de estrato estrenas casco', { alEstrato(ctx) { casco(ctx); } });
 ademas('cerero', 'Al bajar de estrato estrenas casco', { alEstrato(ctx) { casco(ctx); } });
-ademas('corona', 'Cada estrato nuevo, las obreras traen mineral (hasta 3 por viaje)', { alEstrato(ctx, yo) { pagaMineral(ctx, yo, 3); } });
-ademas('zangano', 'Cada estrato nuevo trae mineral (hasta 2 por viaje)', { alEstrato(ctx, yo) { pagaMineral(ctx, yo, 2); } });
-ademas('cazador', 'Cada topo cazado deja mineral (hasta 3 por viaje)', { porPaso(ctx, yo) { const n = ctx.V.cuenta.topos || 0; if (n > (yo.topos || 0)) { yo.topos = n; pagaMineral(ctx, yo, 3); } } });
-ademas('madriguero', 'Al llegar al tercer estrato te llevas un cofre de madera', { alEstrato(ctx, yo, e) { if (e >= 2 && !yo.cofre) { yo.cofre = true; const caja = ctx.V.cfg.caja; if (caja) ctx.V.chatarra = (ctx.V.chatarra || 0) + 10; else ctx.V.cofres.push('madera'); ctx.texto(ctx.J.x, ctx.J.y - 2, caja ? '+10 chatarra' : '¡Cofre!', '#ffe14d', 26); } } });
-// El novato cambia parte de sus gemas por mineral: gemas un 8 % más baratas y mineral en cada estrato nuevo.
-ademas('madriguero', 'Cada estrato nuevo trae mineral (hasta 3 por viaje) a cambio de un 8 % de las gemas', { alEstrato(ctx, yo) { pagaMineral(ctx, yo, 3); } });
-porId('madriguero').cuatro.mods = (st) => { st.valor *= 0.92; };

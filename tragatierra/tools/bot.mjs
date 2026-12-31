@@ -115,10 +115,8 @@ export function creaBot(tipo, semilla = 1, ciego = false) {
     if (tipo === 'quieto') { V.apunta(J.x, J.y + 4); return; }
     if (tipo === 'normal') {   // reacciona a ~0,5 s, con la puntería suelta y una de cada cuatro veces sin plan
       if (n % 30 === 1) { meta = bueno(V, ciego).map((v) => v + azar.entre(-2, 2)); if (!V.guardian && azar() < 0.25) meta = [azar.entre(1, 14), J.y + azar.entre(1, 7)]; V.mueveDedo(); }
-      if (V.carga >= 1 && azar() < 0.05) V.usaHabilidad();
     } else if (tipo === 'bueno') {
       if (n % 9 === 1) { meta = bueno(V, ciego); V.mueveDedo(); }
-      if (V.carga >= 1 && (!V.guardian || V.cfg.personaje.id !== 'mordi' || Math.hypot(V.guardian.x - J.x, V.guardian.y - J.y) < 9)) V.usaHabilidad();
     } else { // torpe: reacciona tarde, va sin plan y a veces levanta el dedo
       if (n % 45 === 1) {
         suelta = azar() < 0.1;
@@ -127,25 +125,17 @@ export function creaBot(tipo, semilla = 1, ciego = false) {
         else meta = [azar.entre(1, 14), J.y + azar.entre(-1, 7)];
         V.mueveDedo();
       }
-      if (V.carga >= 1 && azar() < 0.01) V.usaHabilidad();
       if (suelta) { V.suelta(); if (V.fase !== 'listo') return; }
     }
     V.apunta(meta[0], meta[1]);
   };
 }
 
-export function juega(cfg, tipo, ciego = false, gustos = ['mandibula', 'olfato', 'estomago', 'ritmo', 'dientes', 'brasa', 'sifon', 'patas', 'eco', 'antimiel', 'piel', 'caparazon', 'gula', 'manadita', 'cola']) {
+export function juega(cfg, tipo, ciego = false) {
   const V = creaViaje(cfg), bot = creaBot(tipo, cfg.semilla, ciego);
   V.como = cfg.como;
-  if (cfg.como?.mut) gustos = [...cfg.como.mut, ...gustos];
-  if (cfg.como?.hab === false) V.usaHabilidad = () => false;
   let pasos = 0;
   while (V.fase !== 'fin' && pasos++ < 60 * 600) {
-    if (V.fase === 'mutacion') {
-      let k = 0, mejor = 99;
-      V.opciones.forEach((o, i) => { const p = gustos.indexOf(o.id); if (p >= 0 && p < mejor) { mejor = p; k = i; } });
-      V.elige(tipo === 'torpe' ? 0 : k);
-    }
     bot(V);
     V.paso(PASO);
   }
@@ -180,8 +170,8 @@ if (import.meta.url === `file://${process.argv[1]}` && process.argv[2] === 'regl
     for (let i = 1; i <= N; i++) {
       const p = nuevoPerfil(); p.aliados.miga = { nivel: 1, formas: {} }; p.equipo = ['miga']; p.huevos = [];
       const r = juega(configViaje(p, datos, { semilla: i }), tipo);
-      t.prof += r.prof; t.gemas += r.gemas; t.dur += r.dur; t.mineral += r.mineral; t.comido += r.comido; t.aliado += r.comidoAliado; t.muta += r.cuenta.mutaciones; t.golpes += r.cuenta.golpes;
+      t.prof += r.prof; t.gemas += r.gemas; t.dur += r.dur; t.comido += r.comido; t.aliado += r.comidoAliado; t.muta += r.cuenta.mutaciones; t.golpes += r.cuenta.golpes;
     }
-    console.log(tipo.padEnd(7), `prof ${(t.prof / N) | 0} m · ${(t.gemas / N) | 0} gemas · ${(t.dur / N).toFixed(0)} s · ámbar ${(t.mineral / N).toFixed(1)} · mutaciones ${(t.muta / N).toFixed(1)} · golpes ${(t.golpes / N).toFixed(1)} · aliados ${(100 * t.aliado / Math.max(1, t.comido)).toFixed(0)} %`);
+    console.log(tipo.padEnd(7), `prof ${(t.prof / N) | 0} m · ${(t.gemas / N) | 0} gemas · ${(t.dur / N).toFixed(0)} s · mutaciones ${(t.muta / N).toFixed(1)} · golpes ${(t.golpes / N).toFixed(1)} · aliados ${(100 * t.aliado / Math.max(1, t.comido)).toFixed(0)} %`);
   }
 }

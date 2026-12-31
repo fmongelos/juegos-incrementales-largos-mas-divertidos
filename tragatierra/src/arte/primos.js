@@ -27,6 +27,14 @@ function tapa(g, x, y, rx, ry, color) {
   g.fillStyle = s; ovalo(g, 0, 0, 1.15, 1.15); g.fill(); g.restore();
 }
 
+/** La pieza r del atlas, teñida de oro (su contorno y su volumen se conservan). */
+function dorado(img, r) {
+  const c = document.createElement('canvas'); c.width = r[2]; c.height = r[3];
+  const q = c.getContext('2d'); q.drawImage(img, r[0], r[1], r[2], r[3], 0, 0, r[2], r[3]);
+  q.globalCompositeOperation = 'source-atop'; q.fillStyle = 'rgba(255,196,0,.62)'; q.fillRect(0, 0, r[2], r[3]);
+  return c;
+}
+
 // ---------- anillos ----------
 function patitas(g, id, P, r, paso) {
   for (const l of [-1, 1]) {
@@ -110,7 +118,7 @@ export function hojaPrimo(img, d, id, mordi, q, col) {
   const H = { q, anillo: [], ojos: {} };
   H.anillo = RADIOS.map((r, i) => [false, true].map((pies) => [-3, 3].map((paso) => hornea(q, -r * 1.9, -r * 2, r * 3.8, r * 3.9, (g) => anillo(g, img, d, id, P, i, r, paso, pies)))));
   H.bola = hornea(q, -28, -28, 56, 56, (g) => cola(g, id, P)); H.punta = true;
-  const base = hornea(a, -82 / e, -84 / e, 160 / e, 136 / e, (g) => {
+  const cabeza = (oro) => hornea(a, -82 / e, -84 / e, 160 / e, 136 / e, (g) => {
     aqui(g);
     if (id === 'hilda') { // cabeza redonda: sin las garras pintadas sobre la boca
       g.save(); ovalo(g, -5, -82, 74, 63); g.clip(); trozo(g, img, d, 'r_cabeza'); tapa(g, -5, -40, 62, 25, P.piel); g.restore();
@@ -120,7 +128,9 @@ export function hojaPrimo(img, d, id, mordi, q, col) {
     tapa(g, ...P.tapaBoca, P.piel);
     if (id === 'bolo') { // un cuerno corto y centrado en la frente
       const [hx, hy] = d.rig.cuerno;
-      g.save(); g.translate(20, -147); g.rotate(-0.16); g.scale(0.39, 0.39); g.translate(-hx, -hy); trozo(g, img, d, 'r_cuerno'); g.restore();
+      g.save(); g.translate(20, -147); g.rotate(-0.16); g.scale(oro ? 0.624 : 0.39, oro ? 0.624 : 0.39); g.translate(-hx, -hy); // en frenesí, 1,6 veces y de oro
+      if (oro) { const r = d.partes.r_cuerno; g.drawImage(dorado(img, r), r[4], r[5], r[2], r[3]); } else trozo(g, img, d, 'r_cuerno');
+      g.restore();
     }
     if (id === 'hilda') { // más clara que el cuerpo, con su borde, mejillas y las garritas debajo de la boca
       g.globalCompositeOperation = 'source-atop'; g.fillStyle = P.luz; g.fillRect(-90, -160, 180, 180); g.globalCompositeOperation = 'source-over';
@@ -132,7 +142,9 @@ export function hojaPrimo(img, d, id, mordi, q, col) {
       }
     }
   });
+  const base = cabeza(false);
   H.base = [base, base];
+  if (id === 'bolo') H.oro = cabeza(true);
   // el bocado es el de Mordi, puesto en su sitio
   const [bx, by] = punto(...P.boca), [mx, my] = mordi.d.boca, p = mordi.d.partes.boca, S = 0.58;
   H.boca = hornea(a, p[4] * S + bx - mx * S, p[5] * S + by + 6 - (my + 6) * S, p[2] * S, p[3] * S, (g) => { g.translate(bx - mx * S, by + 6 - (my + 6) * S); g.scale(S, S); trozo(g, mordi.img, mordi.d, 'boca'); });

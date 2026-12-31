@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import datos from '../src/datos/index.js';
 import * as P from '../src/meta/progreso.js';
+import * as T from '../src/meta/tarjetas.js';
 import { creaViaje, PASO, TECHO_ALIADOS, TECHO_VALOR, statsBase } from '../src/motor/viaje.js';
 import { juega } from '../tools/bot.mjs';
 
@@ -45,18 +46,10 @@ test('el guardián cae con raíces o rocas y se llega al corazón', () => {
   for (let s = 1; s <= 6; s++) gana += juega(cfg({ arbol, huevos: [], atajos: { 'huerto-atajo2': true } }, s), 'bueno').gano ? 1 : 0;
   assert.ok(gana >= 4, 'gana ' + gana);
 });
-test('una mutación pausa, se elige y puede evolucionar', () => {
-  const V = creaViaje(cfg({ viajes: 5 }));      // v4: mutaciones desde el viaje 4
-  V.apunta(7, 6); V.barra = 1e9; V.paso(PASO);
-  assert.equal(V.fase, 'mutacion');
-  const t = V.t; V.paso(PASO); assert.equal(V.t, t);
-  for (const id of ['mandibula', 'dientes']) { V.fase = 'mutacion'; V.opciones = [datos.MUTACIONES.find((m) => m.id === id)]; assert.ok(V.elige(0)); }
-  assert.equal(V.cuenta.evoluciones, 1);
-});
 test('tras el primer viaje siempre se puede comprar algo', () => {
   for (const t of ['nada', 'torpe', 'bueno']) {
     const p = P.nuevoPerfil(); P.aplicaViaje(p, datos, juega(P.configViaje(p, datos, { semilla: 2 }), t));
-    assert.ok(P.catalogo(p, datos).some((a) => a.estado === 'comprable'), t);
+    assert.ok(T.tarjetas(p, datos).some((a) => a.estado === 'comprable'), t);
   }
 });
 test('cofres, piezas y bonos encajan sin tocar el motor', () => {

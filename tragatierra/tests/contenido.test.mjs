@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import datos from '../src/datos/index.js';
-import { creaViaje, JORNAL } from '../src/motor/viaje.js';
+import { creaViaje } from '../src/motor/viaje.js';
 import { nuevoPerfil, configViaje } from '../src/meta/progreso.js';
 import { juega } from '../tools/bot.mjs';
 
@@ -37,7 +37,8 @@ test('al guardián se le puede retar siempre; sin la fuerza recomendada aguanta 
 test('cofres: cerca de 0,8 por viaje y a la vista', () => {
   let n = 0, vistos = 0;
   for (let s = 1; s <= 30; s++) {
-    const p = nuevoPerfil(), cfg = configViaje(p, datos, { semilla: s });
+    const p = nuevoPerfil(); p.viajes = 5;                  // antes del cuarto viaje no hay cofres
+    const cfg = configViaje(p, datos, { semilla: s });
     const r = juega(cfg, 'bueno'); n += r.cofres.length; vistos++;
   }
   assert.ok(n / vistos > 0.4 && n / vistos < 1.6, 'cofres/viaje ' + n / vistos);

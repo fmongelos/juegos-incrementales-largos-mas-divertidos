@@ -11,16 +11,13 @@ export const PASO = 1 / 60;
 export const TECHO_VALOR = 8;       // tope de las mejoras permanentes sobre lo que paga una celda
 export const TECHO_ALIADOS = 0.2;  // parte máxima de lo comido que aportan los aliados
 const PAGA_SALTADO = 0.25, PAGA_QUIETO = 0.15;
-// El mineral se gana jugando: cada fuente tiene un tope por viaje. El jornal es solo el suelo para que nadie se atasque.
-export const JORNAL = { base: 1.6, hondo: 1.4 };
-export const TOPE_MINERAL = { suelto: 3, regla: 4, elite: 3, secreto: 2 };
 export const TIEMPO_REGLA = 22;
-export const RECORD_CADA = 40, RECORD_PAGA = 2;     // bajar por primera vez paga mineral   // mineral por viaje: fijo + por profundidad + lo desenterrado (con tope)
 export const VIAJE_VALE = 30;
 export const PAGA_METRO = 5;       // gemas por metro jugado (x valor del estrato): que llegar hondo pague aunque comas regular
 
 // Ritmo del viaje: avanza y gasta a la vez un 25 % más deprisa, así cada metro cuesta la misma energía.
 export const AVANCE = 1.25;
+export const MONEDA = 0.1;        // gemas que se cobran por cada punto excavado: cifras que se leen de un vistazo
 export const statsBase = () => ({
   energia: 38, tope: 6, vel: 3.1, giro: 13, rad: 0.8, iman: 0, fuerza: 1, dura: 1, roca: 1, rocaGana: 2, golpeRoca: 1.5, golpe: 1,
   valor: 1, gorda: 1, mineral: 1, minerales: 0, veta: 0, geoda: 0, raro: 0, luz: 3.4, combo: 1.3, frenesi: 3.6, meta: 28,
@@ -28,14 +25,8 @@ export const statsBase = () => ({
   cuelga: false, subir: 1, hilo: 1, gastoMult: 1, cofre: 0,
 });
 
-export function creaViaje(cfg) {
-  const bus = cfg.bus || creaBus(), mundo = cfg.mundo;
-  const azar = creaAzar(cfg.semilla ?? 1);
-  const reg = registraCeldas(mundo.celdas), ID = reg.ids;
-  const V = { bus, mundo, reg, azar, cfg, fase: 'listo', t: 0, mascota: cfg.mascota || null };
-  const P = V.presion = limite(cfg.presion | 0, 0, 5);   // Presión 1-5: más peligro, más premio
-
-  // ---------- estadísticas: base -> mejoras permanentes -> (tope) -> mutaciones ----------
+// Las cifras con las que arranca un viaje. La pantalla de Mejoras usa la misma cuenta: lo que se lee es lo que hay.
+export function prepara(cfg) {
   const fuente = (def, extra) => ({ def, yo: { def, ...extra } });
   const permanentes = [];
   for (const m of cfg.mejoras || []) permanentes.push({ ...fuente(m.def, { nivel: m.nivel }), nivel: m.nivel });
@@ -47,30 +38,33 @@ export function creaViaje(cfg) {
   // piezas de armería puestas (dientes, coraza, linterna, amuleto): mismos ganchos que personajes y aliados
   for (const q of cfg.piezas || []) permanentes.push({ ...fuente(q.def, { nivel: q.nivel || 1 }), nivel: q.nivel || 1 });
   for (const a of aliados) for (const f of Object.values(a.yo.formas)) { const d = (a.def.formas || []).find((x) => x.id === f); if (d) permanentes.push({ ...fuente(d), nivel: a.nivel }); }
-  const sellos = (cfg.sellos || []).map((d) => ({ ...fuente(d), nivel: 1 }));
-  for (const s of sellos) permanentes.push(s);
-  const mutas = [];
+  const st = statsBase();
+  for (const p of permanentes) { p.def.mods?.(st, p.nivel, p.yo); p.def.desventaja?.mods?.(st, p.nivel, p.yo); }
+  cfg.evento?.mods?.(st);
+  if (cfg.animo) { st.energia = Math.round(st.energia * (1 + 0.06 * cfg.animo)); st.bono *= 1 + 0.12 * cfg.animo; st.golpe *= Math.max(0.25, 1 - 0.06 * cfg.animo); }
+  aplicaBonos(st, cfg.bonos);                 // conjuntos, museo, constelación...
+  const P = limite(cfg.presion | 0, 0, 5);
+  st.golpe *= 1 + 0.15 * P; st.gastoMult *= 1 + 0.08 * P;
+  st.valorPermanente = st.valor = Math.min(cfg.techoValor || TECHO_VALOR, st.valor);
+  st.gorda = Math.min(st.gorda, (cfg.techoValor || TECHO_VALOR) / st.valor);
+  return { permanentes, aliados, st, fuente };
+}
 
-  const st = {};
-  function recalcula() {
-    for (const k in st) delete st[k];          // el contenido puede añadir campos propios
-    Object.assign(st, statsBase());
-    for (const p of permanentes) { p.def.mods?.(st, p.nivel, p.yo); p.def.desventaja?.mods?.(st, p.nivel, p.yo); }
-    cfg.evento?.mods?.(st);
-    if (cfg.animo) { st.energia = Math.round(st.energia * (1 + 0.06 * cfg.animo)); st.bono *= 1 + 0.12 * cfg.animo; st.golpe *= 1 - 0.06 * cfg.animo; }
-    aplicaBonos(st, cfg.bonos);                 // conjuntos, museo, constelación...
-    st.golpe *= 1 + 0.15 * P; st.gastoMult *= 1 + 0.08 * P;
-    st.valorPermanente = st.valor = Math.min(cfg.techoValor || TECHO_VALOR, st.valor);
-    st.gorda = Math.min(st.gorda, (cfg.techoValor || TECHO_VALOR) / st.valor);
-    for (const m of mutas) m.def.mods?.(st, 1, m.yo);
-  }
-  recalcula();
+export function creaViaje(cfg) {
+  const bus = cfg.bus || creaBus(), mundo = cfg.mundo;
+  const azar = creaAzar(cfg.semilla ?? 1);
+  const reg = registraCeldas(mundo.celdas), ID = reg.ids;
+  const V = { bus, mundo, reg, azar, cfg, fase: 'listo', t: 0, mascota: cfg.mascota || null };
+  const per = cfg.personaje;
+  const P = V.presion = limite(cfg.presion | 0, 0, 5);   // Presión 1-5: más peligro, más premio
+
+  // ---------- estadísticas: base -> mejoras permanentes -> (tope) ----------
+  const { permanentes, aliados, st, fuente } = prepara(cfg);
   V.st = st;
 
   const g = V.g = creaRejilla(mundo, reg, azar, {
     stats: st, guardianCaido: cfg.guardianCaido,
   });
-  let huevoPuesto = false;
   const inicio = cfg.inicio || 0;
   const J = V.J = {
     x: COLS / 2, y: 1.4, ang: Math.PI / 2, rad: 0.8, e: st.energia, emax: st.energia, max: 1.4, combo: 0, tc: 0, furia: 0, carga: 0, meta: st.meta,
@@ -78,13 +72,13 @@ export function creaViaje(cfg) {
   };
   const dedo = V.dedo = { activo: false, x: 0, y: 0 };
   Object.assign(V, {
-    gan: 0, mineral: 0, comido: 0, comidoAliado: 0, dur: 0, lento: 0, gano: false, barra: 0, barraMeta: st.mutaMeta, opciones: [], mutaciones: mutas,
-    carga: 0, impulsos: [], cola: [{ x: J.x, y: 0.9 }, { x: J.x, y: 0.9 }, { x: J.x, y: 0.9 }], ents: [], aliados: aliados.map((a) => a.yo),
-    rastro: [{ x: J.x, y: J.y }], hallazgos: [], huevos: [], cofres: [], estrellas: [], guardian: null, guardianCaido: !!cfg.guardianCaido, sinDedo: 0, sinMover: 0, tActivo: 0, ultimaBoca: null,
+    gan: 0, comido: 0, comidoAliado: 0, dur: 0, lento: 0, gano: false, mutaciones: [],
+    impulsos: [], cola: [{ x: J.x, y: 0.9 }, { x: J.x, y: 0.9 }, { x: J.x, y: 0.9 }], ents: [], aliados: aliados.map((a) => a.yo),
+    rastro: [{ x: J.x, y: J.y }], hallazgos: [], cofres: [], estrellas: [], guardian: null, guardianCaido: !!cfg.guardianCaido, sinDedo: 0, sinMover: 0, tActivo: 0, ultimaBoca: null,
     cuenta: { prof: 0, golpes: 0, gemas: 0, topos: 0, impulsos: 0, cadena: 0, combo: 0, frenesis: 0, ambar: 0, riesgo: 0, seguro: 0, guardian: 0, corazon: 0, rocas: 0, habilidades: 0, mutaciones: 0, evoluciones: 0, huevos: 0, raros: 0, energia: 0, cofres: 0, subidas: 0, resonancia: 0, elites: 0, miel: 0, atrapadas: 0, esquivadas: 0, esquirlas: 0, escenas: 0, geodas: 0, colmenas: 0, ayudas: 0, escala: 0, porAbajo: 0 },
   });
   const impulso = (clave) => ({ clave, t: 0, vel: 1, rad: 0, fuerza: 1, fijo: null });
-  V.impulsos = [impulso('mundo'), impulso('habilidad')];
+  V.impulsos = [impulso('mundo'), impulso('frenesi')];
   V.dano = (s, f) => dano(s, f); V.gana = (b, c, r, col) => gana(b, c, r, col); V.rompe = (c, r, q) => rompe(c, r, q);
   const fis = V.fis = creaFisica(V);
 
@@ -96,11 +90,10 @@ export function creaViaje(cfg) {
   // ---------- ganchos ----------
   const G = { alIniciar: [], porPaso: [], alRomper: [], alGema: [], alGolpe: [], alEstrato: [], alImpulso: [], alMoverse: [], alCofre: [] };
   const conecta = (ganchos, yo) => { if (ganchos) for (const k in G) if (ganchos[k]) G[k].push([ganchos[k], yo]); };
-  const reglaYo = { def: mundo };
+  const yoPer = per ? permanentes.find((p) => p.def === per).yo : null;
   for (const r of [].concat(mundo.regla || [], mundo.reglas || [])) conecta(r, { def: mundo });   // un mundo puede combinar varias
-  if (per) conecta(per.ganchos, permanentes.find((p) => p.def === per).yo);
+  if (per) conecta(per.ganchos, yoPer);
   for (const p of permanentes) if (p.def !== per) conecta(p.def.ganchos, p.yo);
-  if (cfg.evento) conecta(cfg.evento.ganchos, { def: cfg.evento });
   const misiones = V.misiones = (cfg.misiones || []).map((m) => ({ def: m.def, hechas: m.estrellas || [], total: m.total || {} }));
   for (const m of misiones) conecta(m.def.ganchos, m);
   function corre(nombre, a, b, c, d) { const l = G[nombre]; for (let i = 0; i < l.length; i++) l[i][0](ctx, l[i][1], a, b, c, d); }
@@ -114,7 +107,7 @@ export function creaViaje(cfg) {
   function valorDe(base, r, gorda) {
     const e = mundo.estratos[g.estratoDe(r)];
     const combo = 1 + Math.min(2, J.combo / 20) * 0.5;
-    return base * (e.val || 1) * st.valor * (gorda ? st.gorda : 1) * st.bono * combo * (J.furia > 0 ? 1.5 : 1) * (V.fase === 'canon' ? PAGA_SALTADO : 1) * (quieto() ? PAGA_QUIETO : 1);
+    return MONEDA * base * (e.val || 1) * st.valor * (gorda ? st.gorda : 1) * st.bono * combo * (J.furia > 0 ? 1.5 : 1) * (V.fase === 'canon' ? PAGA_SALTADO : 1) * (quieto() ? PAGA_QUIETO : 1);
   }
   function suma(v) { V.gan += v; V.comido += v; }
   function gana(base, c, r, color, gorda) {
@@ -130,18 +123,9 @@ export function creaViaje(cfg) {
   }
   function frenesi() {
     J.carga = 0; J.meta = Math.round(J.meta * 1.8); J.furia = st.frenesi; J.aturd = 0; V.cuenta.frenesis++;
-    texto(COLS / 2, J.y - 3, '¡FRENESÍ!', '#fff27a', 34); bus.emite('destello', 0.45); bus.emite('frenesi');
+    texto(COLS / 2, J.y - 3, '¡FRENESÍ!', '#fff27a', 34); bus.emite('destello', 0.45); bus.emite('frenesi', per?.id);
+    per?.frenesi?.empieza?.(ctx, yoPer);
   }
-  const sacado = V.sacado = {};
-  function mineral(n, x, y, fuente = 'suelto') {
-    n = Math.min(n, (TOPE_MINERAL[fuente] ?? Infinity) - (sacado[fuente] || 0));
-    if (n <= 0) return;
-    sacado[fuente] = (sacado[fuente] || 0) + n; V.cuenta.ambar += n;
-    if (cfg.pepita) { suma(n * cfg.pepita); texto(x, y - 0.4, '+' + n * cfg.pepita, mundo.mineral.color, 19); }   // una sola moneda: la pepita son gemas
-    else { V.mineral += n; texto(x, y - 0.4, '+' + n + ' ' + mundo.mineral.nombre.toLowerCase(), mundo.mineral.color, 19); }
-    bus.emite('sonido', 'mineral');
-  }
-
   function dano(seg, fuenteD) {
     if (J.furia > 0 || J.inv > 0 || V.fase !== 'juego') return false;
     if (J.escudo > 0) { J.escudo--; J.inv = 0.8; chispas(J.x, J.y, '#8df2ff', 14, 10); texto(J.x, J.y - 1.2, '¡bloqueado!', '#8df2ff', 19); return false; }
@@ -166,15 +150,13 @@ export function creaViaje(cfg) {
         const v = valorDe(d.base, r, d.base > 1);
         if (quieto() || V.comidoAliado + v > TECHO_ALIADOS * (V.comido + v)) return false;
         V.comidoAliado += v;
-      } else if (d.atraible || d.cofre || d.caja || t === ID.raro || t === ID.huevo) return false;
+      } else if (d.atraible || d.cofre || t === ID.raro) return false;
     }
     g.tipo[i] = ID.vacio; g.hp[i] = 0; g.tiembla[i] = 0;
     const e = mundo.estratos[g.estratoDe(r)];
     if (d.gema) {
       const gorda = d.base > 1, col = gorda ? e.g2 : e.gema;
       sumaCombo(); gana(d.base, c, r, col, gorda);
-      V.barra += gorda ? 2 : 1;
-      if (per?.habilidad) V.carga = Math.min(1, V.carga + st.carga / per.habilidad.carga);
       bus.emite('vuela', x, y, g.estratoDe(r), gorda); bus.emite('gema', x, y, gorda, J.combo);
       chispas(x, y, col, gorda ? 9 : 3);
       if (gorda) sacude(3);
@@ -187,27 +169,17 @@ export function creaViaje(cfg) {
     } else if (t === ID.raro) {
       const lista = mundo.hallazgos, nombre = lista[azar.ent(lista.length)], nuevo = !(cfg.album || []).includes(nombre) && !V.hallazgos.includes(nombre);
       if (nuevo) V.hallazgos.push(nombre);
-      V.cuenta.raros++; mineral(2, x, y - 1, 'secreto');
+      V.cuenta.raros++;
       gana(nuevo ? 30 : 18, c, r, '#ff9ad2'); texto(limite(x, 3, COLS - 3), y - 2.8, '¡' + nombre + '!', '#fff', 26); J.feliz = 1;
       chispas(x, y, '#ff9ad2', 20, 10); bus.emite('sonido', 'raro'); sacude(6);
-    } else if (t === ID.mineral) {
-      mineral(azar() < st.mineral - 1 ? 2 : 1, x, y); chispas(x, y, mundo.mineral.color, 10, 8); J.feliz = 0.5;
-    } else if (d.caja) {                    // caja de chatarra: se abre en el sitio
-      V.chatarra = (V.chatarra || 0) + d.caja; J.feliz = 0.7; sacude(4); chispas(x, y, d.color, 18, 10);
-      texto(limite(x, 4, COLS - 4), y - 1, '+' + d.caja + ' chatarra', '#e8d8c0', 24); bus.emite('caja', d.caja, x, y); bus.emite('sonido', 'raro');
     } else if (d.cofre) {
       V.cofres.push(d.cofre); ctx.cuenta('cofres'); J.feliz = 1; sacude(6);
       chispas(x, y, '#ffe14d', 24, 11); bus.emite('cofre', d.cofre, x, y); bus.emite('sonido', 'raro'); corre('alCofre', d.cofre, x, y);
-    } else if (t === ID.huevo) {
-      const h = cfg.huevos?.[V.huevos.length];
-      if (h) { V.huevos.push(h.id); V.cuenta.huevos++; texto(limite(x, 4, COLS - 4), y - 2, '¡Un huevo!', '#fff', 34); bus.emite('huevo', h.id); }
-      chispas(x, y, '#fff', 24, 11); J.feliz = 1.2; sacude(6); bus.emite('sonido', 'raro');
     } else {
       const col = d.color || (d.dura ? e.dura : e.tierra[(r >> 2) % 3]);
       chispas(x, y, col, t === ID.tierra ? 2 : 7, t === ID.tierra ? 5 : 8);
       if (quien !== 'lejos') bus.emite('crunch', t === ID.tierra);
       if (d.roca) { gana(st.rocaGana, c, r, '#fff'); V.cuenta.rocas++; sacude(4); }
-      if (t === ID.tierra) V.barra += 0.08;
     }
     bus.emite('sucia', c, r); bus.emite('rompe', c, r, d.id, quien);
     d.alRomper?.(ctx, c, r, quien);
@@ -264,9 +236,9 @@ export function creaViaje(cfg) {
     V, J, st, azar, bus, COLS,
     leer: (c, r) => reg.tipos[g.ver(c, r)].id,
     celda: (c, r) => reg.tipos[g.ver(c, r)],
-    pon: (c, r, id) => { if (cfg.caja && (id === 'cofre_madera' || id === 'cofre_hierro')) id = 'caja' + id.slice(5);   // viaje sin cofre de pieza
+    pon: (c, r, id) => { if (cfg.sinCofres && id.startsWith('cofre_')) return false;   // los primeros viajes no traen cofres
       const ok = g.pon(c, r, id); if (ok) bus.emite('sucia', c | 0, r | 0); return ok; },
-    rompe, muerde, busca, atrae, dano, gana, mineral, chispas, texto, sacude, solida,
+    rompe, muerde, busca, atrae, dano, gana, chispas, texto, sacude, solida,
     emite: (ev, a, b, c) => bus.emite(ev, a, b, c),
     sonido: (n) => bus.emite('sonido', n),
     tiraRoca(c, r, id = 'roca') { const q = fis.rocas.find((x) => !x.v); if (q && c >= 0 && c < COLS) { q.v = true; q.c = c | 0; q.y = r; q.vy = 1; q.t = ID[id]; q.id = id; bus.emite('roca_cae', q.c, r); } },
@@ -315,13 +287,6 @@ export function creaViaje(cfg) {
   };
   V.mueveDedo = () => { V.sinMover = 0; V.sinDedo = 0; };
   V.suelta = () => { dedo.activo = false; };
-  V.usaHabilidad = () => {
-    if (V.fase !== 'juego' || !per?.habilidad || V.carga < 1) return false;
-    V.carga = 0; V.cuenta.habilidades++; V.mueveDedo();
-    per.habilidad.usa(ctx, permanentes.find((p) => p.def === per).yo);
-    bus.emite('habilidad', per.id);
-    return true;
-  };
   function aterriza() {
     V.aterrizado = true;
     // lo que quedó atrás o encima del punto de caída no se regala: ni bichos ni apariciones
@@ -338,52 +303,6 @@ export function creaViaje(cfg) {
     if (cfg.evento) { texto(COLS / 2, 5.5, '¡Hoy: ' + cfg.evento.nombre + '!', '#fff27a', 26); texto(COLS / 2, 7, cfg.evento.desc, '#ffffff', 19); }
     bus.emite('inicio');
   }
-  V.elige = (k) => {
-    const def = V.opciones[k];
-    if (V.fase !== 'mutacion' || !def) return false;
-    ponMutacion(def);
-    V.fase = 'juego'; J.inv = Math.max(J.inv, 0.6); V.mueveDedo();
-    return true;
-  };
-  function ponMutacion(def) {
-    const yo = { def };
-    const metaAntes = st.meta;
-    mutas.push({ def, yo }); V.cuenta.mutaciones++;
-    conecta(def.ganchos, yo); recalcula(); aplicaTopes(metaAntes);
-    def.alElegir?.(ctx, yo);
-    for (const ev of cfg.evoluciones || []) {
-      if (mutas.some((m) => m.def === ev) || !ev.requiere.every((id) => mutas.some((m) => m.def.id === id))) continue;
-      V.cuenta.evoluciones++; bus.emite('evoluciona', ev);
-      texto(COLS / 2, J.y - 3, '¡' + ev.nombre + '!', '#fff27a', 34); bus.emite('destello', 0.5);
-      ponMutacion(ev);
-    }
-  }
-  function aplicaTopes(metaAntes) {
-    const antes = J.emax; J.emax = st.energia; J.e += Math.max(0, J.emax - antes);
-    if (metaAntes !== st.meta) J.meta = Math.max(8, Math.round((J.meta * st.meta) / metaAntes));
-  }
-  function ofrece() {
-    if (mutas.filter((m) => !(cfg.evoluciones || []).includes(m.def)).length >= (cfg.maxMutaciones ?? Infinity)) return;
-    // nunca cartas que no hacen nada aquí (miel fuera del Panal, mando sin aliados)
-    const libres = (cfg.mutaciones || []).filter((m) => !mutas.some((x) => x.def === m) && (!m.si || m.si(V)));
-    V.barra = 0; V.barraMeta += 40;
-    if (!libres.length) return;
-    V.opciones.length = 0;
-    // una de las cartas sigue tu combinación: desde la 3.ª siempre; en la 2.ª, más veces que no
-    const tengo = mutas.map((x) => x.def.id), sigue = [];
-    for (const ev of cfg.evoluciones || []) {
-      if (tengo.includes(ev.id) || !ev.requiere.some((id) => tengo.includes(id))) continue;
-      for (const m of libres) if (ev.requiere.includes(m.id) && !sigue.includes(m)) sigue.push(m);
-    }
-    const concha = libres.find((m) => m.id === 'caparazon');
-    if (concha && V.cuenta.golpes >= 2) V.opciones.push(...libres.splice(libres.indexOf(concha), 1));
-    const quedan = sigue.filter((m) => libres.includes(m));
-    if (quedan.length && V.opciones.length < st.opciones && (tengo.length > 1 || azar() < 0.4)) V.opciones.push(...libres.splice(libres.indexOf(quedan[azar.ent(quedan.length)]), 1));
-    while (V.opciones.length < st.opciones && libres.length) V.opciones.push(libres.splice(azar.ent(libres.length), 1)[0]);
-    for (let i = V.opciones.length - 1; i > 0; i--) { const k = azar.ent(i + 1); [V.opciones[i], V.opciones[k]] = [V.opciones[k], V.opciones[i]]; }
-    V.fase = 'mutacion'; V.suelta(); bus.emite('mutacion', V.opciones);
-  }
-
   // ---------- cofres: ~0,8 por viaje, a la vista, a veces guardados; mejor cuanto más hondo y en la boca arriesgada ----------
   const TIPOS_COFRE = ['madera', 'hierro', 'cristal'];
   let cofreEn = azar() < 0.85 + st.cofre ? inicio + Math.max(14, (cfg.recordPrevio ? (cfg.recordPrevio - inicio) : 80) * azar.entre(0.2, 0.75)) : Infinity;
@@ -417,13 +336,12 @@ export function creaViaje(cfg) {
   function ponEscena(s) {
     const mapa = s.def.mapa, alto = mapa.length, ley = mundo.escenas.ley;
     let r = Math.max(s.d, Math.floor(J.y + 18));
-    for (const b of g.bifurcaciones) if (r < b.r + 18 && r + alto > b.r - 3) r = b.r + 18;
     mundo.estratos.forEach((e, i) => { if (i && r < e.d + 18 && r + alto > e.d - 3) r = e.d + 18; });
     if (r + alto > g.fondo - (mundo.guardian ? mundo.guardian.filas + 8 : 8)) { s.fila = -1; return; }
     if (r + alto >= g.genHasta) return;                     // aún sin generar: se intenta en el paso siguiente
     s.fila = r;
     const espejo = azar() < 0.5, X = (c) => (espejo ? COLS - 2 - c : c + 1);
-    const comun = { '#': 'muro', d: 'dura', R: 'roca', g: 'gema', G: 'gorda', L: 'luz', '?': 'raro', M: 'mineral', '.': 'vacio', t: 'tierra' };
+    const comun = { '#': 'muro', d: 'dura', R: 'roca', g: 'gema', G: 'gorda', L: 'luz', '?': 'raro', M: 'gorda', '.': 'vacio', t: 'tierra' };
     mapa.forEach((linea, y) => {
       for (let c = 0; c < COLS - 2; c++) {
         const ch = linea[c] || ' ';
@@ -473,7 +391,7 @@ export function creaViaje(cfg) {
         const boca = J.rad + e.r + 0.15;
         if (e.vivo && (J.x - e.x) ** 2 + (J.y - e.y) ** 2 < boca * boca) { e.def.alTocar?.(ctx, e); if (!e.vivo) e.cazado = true; }
       }
-      if (!e.vivo) { l[i] = l[l.length - 1]; l.pop(); if (e.elite && e.cazado) { mineral(4, e.x, e.y, 'elite'); texto(e.x, e.y - 2, '¡presa dorada!', '#ffe14d', 26); ctx.cuenta('elites'); } }
+      if (!e.vivo) { l[i] = l[l.length - 1]; l.pop(); if (e.elite && e.cazado) { gana(40, Math.floor(e.x), Math.floor(e.y), '#ffe14d'); texto(e.x, e.y - 2, '¡presa dorada!', '#ffe14d', 26); ctx.cuenta('elites'); } }
     }
   }
   // las estrellas solo cuentan lo jugado: con atajo, nada de lo que pasa en el cañón, y los metros son los que excavas tú
@@ -499,29 +417,25 @@ export function creaViaje(cfg) {
     if (V.fase === 'listo') return null;
     const prof = V.gano ? g.fondo : Math.min(g.fondo, Math.round(J.max));
     const saltado = Math.min(inicio, prof);
-    // Jornal de mineral: es lo que marca el ritmo de compras y depende poco de la destreza (y nada si no se juega).
     const activo = V.dur ? Math.max(0, V.tActivo / V.dur - 0.15) / 0.85 : 0;      // dejar el dedo quieto no cobra
     // cada metro paga según su estrato, y solo en la parte del viaje en la que hubo dedo en juego
     let metros = 0;
     for (let y = 0; y < prof; y += 5) metros += Math.min(5, prof - y) * (mundo.estratos[g.estratoDe(y)].val || 1) * (y < saltado ? PAGA_SALTADO : 1);
-    const bonoProf = prof > 3 ? Math.round(metros * PAGA_METRO * st.valor * st.bono * activo) + 10 : 0;
-    const jornal = prof > 15 && !cfg.pepita ? Math.round(activo * Math.min(1, V.dur / 30) * (JORNAL.base + JORNAL.hondo * prof / g.fondo) * (1 + 0.1 * (cfg.animo || 0))) : 0;
-    // Jugar paga, abandonar no: a medias (al salir o si se corta) se cobra lo comido, medio mineral y nada de jornal;
+    const bonoProf = prof > 3 ? Math.round(MONEDA * (metros * PAGA_METRO * st.valor * st.bono * activo + 10) * (V.gano || (V.fase === 'fin' && !V.abandonado) ? 1 : 0.25)) : 0;   // salir a medias paga menos hondura
+    // Jugar paga, abandonar no: a medias (al salir o si se corta) se cobra lo comido;
     // y el viaje solo «vale» (cofres, Oficio, puestos...) si acabó jugando o llevaba 30 s de excavación activa.
     const entero = V.gano || (V.fase === 'fin' && !V.abandonado), vale = entero || V.tActivo >= VIAJE_VALE;
-    const mineralTotal = entero ? Math.round(V.mineral * (1 + 0.15 * P)) + jornal : Math.floor(V.mineral / 2);
     const premioSellos = (cfg.sellos || []).reduce((s, x) => s + (x.premio || 0), 0);
     return {
       mundo: mundo.id, presion: P, prof, gemas: Math.round((V.gan + bonoProf) * (1 + premioSellos) * (1 + 0.2 * P)), comido: V.comido, comidoAliado: V.comidoAliado, bonoProf,
-      visto: !!V.visto, mineral: mineralTotal, jornal: entero ? jornal : 0, entero, vale, desenterrado: V.mineral, fuentes: { ...V.sacado }, dur: V.dur, gano: V.gano, guardianCaido: V.guardianCaido, hallazgos: V.hallazgos.slice(), huevos: V.huevos.slice(), cofres: V.cofres.slice(), chatarra: V.chatarra || 0,
+      visto: !!V.visto, entero, vale, dur: V.dur, gano: V.gano, guardianCaido: V.guardianCaido, hallazgos: V.hallazgos.slice(), cofres: V.cofres.slice(),
       cuenta: { ...V.cuenta, prof }, estrellas: V.estrellas.map((s) => s.slice()), valorPermanente: st.valorPermanente, semilla: cfg.semilla,
     };
   };
   V.abandona = () => { if (V.fase !== 'fin') V.abandonado = V.fase !== 'gloria'; termina(); };
 
-  let proxMision = 0, proxElite = inicio + 18 + azar() * 40, proxRecord = Math.max(inicio, cfg.recordPrevio || 0) + RECORD_CADA;
+  let proxMision = 0, proxElite = inicio + 18 + azar() * 40;
   V.paso = (dt = PASO) => {
-    if (V.fase === 'mutacion') return;
     V.t += dt; J.feliz -= dt;
     if (V.fase === 'fin' || V.fase === 'listo') return;
     if (V.fase === 'gloria') { V.lento -= dt; if (azar() < 0.3) chispas(azar.entre(1, COLS - 1), g.fondo - azar.entre(1, 8), ['#ff5f8f', '#fff27a', '#59f3ff'][(V.t * 9 | 0) % 3], 12, 12); if (V.lento <= 0) termina(); return; }
@@ -530,7 +444,7 @@ export function creaViaje(cfg) {
       g.asegurar(Math.ceil(J.y) + 48);
       for (let y = antes; y <= J.y; y += 0.8) muerde(J.x + Math.sin(y * 0.12) * 2.5, y, 2.1, 99);
       J.x = COLS / 2 + Math.sin(J.y * 0.12) * 2.5; J.combo = 0; J.e = J.emax; sacude(5); J.max = J.y; sigueCola();
-      if (J.y >= inicio) { V.fase = 'juego'; J.carga = 0; V.barra = 0; J.estrato = g.estratoDe(J.y); for (const a of V.aliados) { a.x = J.x; a.y = J.y; } fis.explota(J.x, J.y, 3.5, true); aterriza(); }
+      if (J.y >= inicio) { V.fase = 'juego'; J.carga = 0; J.estrato = g.estratoDe(J.y); for (const a of V.aliados) { a.x = J.x; a.y = J.y; } fis.explota(J.x, J.y, 3.5, true); aterriza(); }
       fis.paso(dt);
       return;
     }
@@ -539,7 +453,7 @@ export function creaViaje(cfg) {
     V.sinMover += dt; if (!dedo.activo) V.sinDedo += dt; else V.sinDedo = 0;
     const est = mundo.estratos[J.estrato];
     J.inv -= dt; J.tc -= dt; if (J.tc <= 0) J.combo = 0;
-    if (J.furia > 0) J.furia -= dt; else J.e -= dt * (est.gasto || 1) * st.gastoMult * AVANCE;
+    if (J.furia > 0) { J.furia -= dt; per?.frenesi?.porPaso?.(ctx, yoPer, dt); if (J.furia <= 0) bus.emite('frenesi_fin'); } else J.e -= dt * (est.gasto || 1) * st.gastoMult * AVANCE;
     J.muerde = false;
     let vel = 1, extraRad = 0, extraF = 1, fijo = null;
     for (const b of V.impulsos) if (b.t > 0) { b.t -= dt; vel = Math.max(vel, b.vel); extraRad = Math.max(extraRad, b.rad); extraF = Math.max(extraF, b.fuerza); if (b.fijo !== null) fijo = b.fijo; }
@@ -575,18 +489,11 @@ export function creaViaje(cfg) {
     cofres();
     revisaEscenas();
     if (!V.pico && !V.guardian && cfg.recordPrevio >= 60 && J.y > inicio + (cfg.recordPrevio - inicio) * 0.7 && J.y < g.fondo - 70) { V.pico = true; vetaMadre(); }
-    // huevo pendiente: aparece en tu camino, imposible perdérselo
-    const hv = !huevoPuesto && cfg.huevos?.[0];
-    if (hv && J.y > hv.desde) huevoPuesto = ctx.pon(Math.max(1, Math.min(COLS - 2, Math.round(J.x + Math.cos(J.ang) * 4))), Math.floor(J.y + 5), 'huevo');
     if (st.iman) atrae(J.x, J.y, st.iman, dt * 9);
     for (let k = 0; k < V.aliados.length; k++) V.aliados[k].def.porPaso(ctx, V.aliados[k], dt, k);
     entidades(dt);
     fis.paso(dt);
     corre('porPaso', dt);
-    for (const b of g.bifurcaciones) if (!b.usada && J.y > b.r + 1) {
-      b.usada = true; const lado = J.x < COLS / 2 ? 0 : 1;
-      if (lado === b.riesgo) { V.cuenta.riesgo++; if (azar() < 0.2) ponCofre(lado ? 11 : 3, b.r + 11, g.estratoDe(b.r) + 1, true); } else V.cuenta.seguro++;
-    }
     const e = g.estratoDe(J.y);
     if (e > J.estrato) {
       J.estrato = e; texto(COLS / 2, J.y + 3, mundo.estratos[e].n, '#fff', 26); chispas(J.x, J.y, mundo.estratos[e].gema, 30, 14);
@@ -608,12 +515,9 @@ export function creaViaje(cfg) {
       const e = ctx.crea(mundo.elite, J.x < COLS / 2 ? COLS - 3 : 3, J.y + 7, { elite: true });
       if (e) { e.r *= 1.3; bus.emite('elite', e); texto(e.x, e.y - 1.5, '¡dorado!', '#ffe14d', 19); }
     }
-    // récord: cada tramo nuevo de este mundo paga mineral
-    if (J.max > proxRecord) { proxRecord += RECORD_CADA; mineral(RECORD_PAGA, J.x, J.y - 2, 'record'); texto(COLS / 2, J.y - 3, '¡nunca tan hondo!', '#fff27a', 19); }
     if ((proxMision -= dt) <= 0) { proxMision = 0.25; revisaMisiones(); }
-    if (V.barra >= V.barraMeta) ofrece();
     if (J.y >= g.fondo - 3.5) {
-      V.gano = true; V.cuenta.corazon++; V.cofres.push('corazon'); bus.emite('cofre', 'corazon', J.x, J.y); V.fase = 'gloria'; V.lento = 3.2; suma(mundo.premioCorazon || 1500); J.y = g.fondo - 3.5; bus.emite('destello', 1); sacude(14);
+      V.gano = true; V.cuenta.corazon++; V.cofres.push('corazon'); bus.emite('cofre', 'corazon', J.x, J.y); V.fase = 'gloria'; V.lento = 3.2; suma(MONEDA * (mundo.premioCorazon || 1500)); J.y = g.fondo - 3.5; bus.emite('destello', 1); sacude(14);
       texto(COLS / 2, g.fondo - 10, '¡EL CORAZÓN!', '#fff', 34); bus.emite('corazon'); bus.emite('vibra', [80, 60, 80, 60, 200]);
     } else if (J.e <= 0) { J.e = 0; termina(); }
   };

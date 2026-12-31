@@ -4,6 +4,9 @@
 import DATOS from '../datos/index.js';
 import METAS from '../datos/metas.js';
 import { abrirTodos } from './botin.js';
+import { prepara, AVANCE, MONEDA } from '../motor/viaje.js';
+import { configViaje } from './progreso.js';
+import { SIN_FIN } from '../datos/planetas.js';
 import TARJETAS, { CANON, PRECIO, G, MUNDO_NOMBRE, PEPITA } from '../datos/tarjetas.js';
 import { statsBase } from '../motor/viaje.js';
 import { mundoAbierto, statsDe } from './progreso.js';
@@ -40,15 +43,19 @@ const cierreDe = (p, datos, t) => {
   return van >= t.desde ? null : 'viaje ' + (p.viajes + t.desde - van);
 };
 
-/** Las tarjetas que se ven: las de los mundos pisados y un adelanto (con candado) del siguiente. Las llenas, al final. */
+// Los segundos con los que arranca la barra en el mundo elegido, con personaje, piezas y todo: la tarjeta dice eso.
+function segundos(p, datos) {
+  const cfg = configViaje(p, datos, { semilla: 1 }), { st } = prepara(cfg);
+  return Math.ceil(st.energia / ((cfg.mundo.estratos[0].gasto || 1) * st.gastoMult * AVANCE)) + ' s';
+}
+/** Las tarjetas que se ven: las de los mundos pisados. Las llenas, al final. */
 export function tarjetas(p, datos = DATOS) {
-  const siguiente = datos.MUNDOS.find((m) => !visitado(p, datos, m.id))?.id;
   const l = [];
-  let adelanto = 0;
   for (const t of TARJETAS) {
-    if (!visitado(p, datos, t.mundo) && !nivelDe(p, t) && !(t.mundo === siguiente && adelanto++ < 3)) continue;
+    if (!visitado(p, datos, t.mundo) && !nivelDe(p, t)) continue;
     const nivel = nivelDe(p, t), lleno = nivel >= t.max, cierre = lleno ? null : cierreDe(p, datos, t), precio = lleno ? 0 : precioDe(t, nivel);
-    l.push({ id: t.id, nombre: t.nombre, antes: t.ver(nivel), despues: lleno ? null : t.ver(nivel + 1), precio, nivel, max: t.max,
+    const ver = (n) => (t.id === 'energia' ? segundos({ ...p, cartas: { ...p.cartas, energia: n } }, datos) : t.ver(n));
+    l.push({ id: t.id, nombre: t.nombre, cartel: t.cartel, antes: ver(nivel), despues: lleno ? null : ver(nivel + 1), precio, faltan: Math.max(0, precio - p.gemas), nivel, max: t.max,
       estado: lleno ? 'llena' : cierre ? 'cerrada' : p.gemas >= precio ? 'comprable' : 'cara', cierre, mundo: t.mundo, dibujo: t.dibujo });
   }
   return [...l.filter((x) => x.estado !== 'llena'), ...l.filter((x) => x.estado === 'llena')];
@@ -64,7 +71,7 @@ export function comprar(p, id, datos = DATOS) {
 }
 
 // Los aliados son tarjetas: nivel = el de la tarjeta; el equipo se arma solo (hasta tres) y las formas se eligen solas.
-function alista(p, datos, id, nivel) {
+export function alista(p, datos, id, nivel) {
   const r = (p.aliados[id] ||= { nivel: 1, formas: {} });
   r.nivel = Math.max(r.nivel, nivel);
   for (const n of [5, 10]) if (r.nivel >= n && !r.formas[n]) { const f = datos.ALIADOS.find((a) => a.id === id)?.formas?.find((x) => x.nivel === n); if (f) r.formas[n] = f.id; }
@@ -105,15 +112,19 @@ function aTiro(s, record, min, conPasadas) {
   if (s.si || s.como) return s.meta <= Math.max(60, record * 0.85);
   return s.meta <= record * 1.4 + 60 && (conPasadas || s.meta > record);
 }
+const LLANAS = [['gemas', 200, 'Come 200 gemas'], ['combo', 60, 'Come 60 gemas sin parar'], ['cofres', 2, 'Abre 2 cofres de una']];
+// la que ya se está persiguiendo no cambia de un viaje a otro
+const libreLlana = (p, mundo) => LLANAS.find((x) => p.meta?.ref === 'libre-' + mundo.id + '-' + x[0] + 0) || LLANAS[(p.viajes || 0) % 3];
 // Siempre hay una meta: si la lista no tiene ninguna a tiro, una a la medida (no cuenta como estrella).
 function libre(p, datos, mundo) {
-  const record = p.mundos[mundo.id]?.record || 0, ref = 'libre-' + mundo.id + 0;
+  const record = p.mundos[mundo.id]?.record || 0;
   const hondo = record < mundo.profundo - 30;
   const [cuenta, meta, texto] = hondo ? ['prof', Math.ceil((record * 1.1 + 15) / 10) * 10]
-    : [['gemas', 200, 'Come 200 gemas'], ['combo', 60, 'Come 60 gemas sin parar'], ['cofres', 2, 'Abre 2 cofres de una']][(p.viajes || 0) % 3];
+    : libreLlana(p, mundo);
+  const id = 'libre-' + mundo.id + '-' + cuenta, ref = id + 0;       // cada cosa que se cuenta, su propia cuenta
   const de = p.meta?.ref === ref && p.meta.de > record ? p.meta.de : meta;
   const s = { cuenta, meta: hondo ? de : meta, texto: hondo ? `Baja ${de} m` : texto, premio: {} };
-  return { m: { id: 'libre-' + mundo.id, mundo: mundo.id, nombre: 'Meta', estrellas: [s] }, s, i: 0, libre: true };
+  return { m: { id, mundo: mundo.id, nombre: 'Meta', estrellas: [s] }, s, i: 0, libre: true };
 }
 const mundoDeMeta = (p, datos) => datos.MUNDOS.find((m) => m.id === p.mundo && METAS[m.id]) || datos.MUNDOS.find((m) => m.id === masLejos(p));
 function candidatas(p, datos, conPasadas) {
@@ -128,14 +139,15 @@ function candidatas(p, datos, conPasadas) {
   return l;
 }
 export function metaActual(p, datos = DATOS, conPasadas = false) {
+  if ((p.viajes || 0) < 5) return null;                 // la primera meta, en el sexto viaje
   const l = candidatas(p, datos, conPasadas);
   const saltadas = p.meta?.saltadas || [];
   const veces = (x) => saltadas.filter((r) => r === x.m.id + x.i).length;
   return l.find((x) => x.m.id + x.i === p.meta?.ref) || l.sort((a, b) => veces(a) - veces(b))[0] || libre(p, datos, mundoDeMeta(p, datos));
 }
 export function premioMeta(x) {
-  const w = x.m.mundo, suelo = { huerto: 150, cristal: 5000, panal: 30000 }[w] || 30000;
-  return suelo * (x.i + 1) + (x.s.premio?.gemas || 0);
+  const w = x.m.mundo, suelo = { huerto: 15, cristal: 500, panal: 3000 }[w] || 3000;
+  return suelo * (x.i + 1) + Math.round((x.s.premio?.gemas || 0) * MONEDA);
 }
 export function meta(p, datos = DATOS) {
   const x = metaActual(p, datos);
@@ -151,19 +163,21 @@ export function yaCumplida(x, cuenta, prof) {
   try { return !s.si || !!s.si(cuenta, { cfg: { aliados: [] }, mutaciones: [], presion: 0 }); } catch { return false; }
 }
 // La anota el viaje que acaba: avance, y relevo si se resiste demasiado.
-export function sigueMeta(p, datos, x, cuenta, lograda) {
+export function sigueMeta(p, datos, x, cuenta, lograda, mundo = x?.m.mundo) {
   if (!x) return;
   const ref = x.m.id + x.i, m = (p.meta ||= { ref: null, hay: 0, viajes: 0, saltadas: [] });
   if (lograda) { p.meta = { ref: null, hay: 0, viajes: 0, saltadas: m.saltadas }; return; }
   if (m.ref !== ref) { m.ref = ref; m.hay = 0; m.viajes = 0; }
   if (x.libre) m.de = x.s.meta;
-  if (p.mundo === x.m.mundo) m.viajes++;
+  if (mundo !== x.m.mundo) return;                       // los viajes de otro mundo ni suman ni cansan
+  m.viajes++;
   if (!x.s.total) m.hay = Math.max(m.hay, cuenta[x.s.cuenta] || 0);
   if (m.viajes >= METAS_PACIENCIA) { m.saltadas = [...m.saltadas, ref].slice(-60); m.ref = null; }
 }
 
 // ---------- una sola moneda ----------
-const CAMBIO = { ficha: { huerto: 500, cristal: 4000, panal: 25000 }, chatarra: { huerto: 8, cristal: 60, panal: 300 } };
+const CAMBIO = { ficha: { huerto: 50, cristal: 400, panal: 2500 }, chatarra: { huerto: 1, cristal: 6, panal: 30 } };
+const ESTELAR = { huerto: 5, cristal: 30, panal: 150 };
 const masLejos = (p) => (p.mundos.panal?.viajes ? 'panal' : p.mundos.cristal?.viajes ? 'cristal' : 'huerto');
 const mundoDelMineral = (datos, id) => datos.MUNDOS.find((m) => m.mineral.id === id)?.id || 'panal';
 /** Todo lo que no sean gemas se vende solo. Devuelve las gemas obtenidas. */
@@ -172,6 +186,7 @@ export function unaMoneda(p, datos = DATOS, tasas = null) {
   let g = 0;
   for (const k in p.minerales) { g += p.minerales[k] * (tasas?.mineral[mundoDelMineral(datos, k)] ?? PEPITA[mundoDelMineral(datos, k)]); }
   g += p.fichas * (tasas?.ficha ?? CAMBIO.ficha[w]) + p.chatarra * (tasas?.chatarra ?? CAMBIO.chatarra[w]) + p.ruleta.mineral * (tasas?.mineral[w] ?? PEPITA[w]);
+  if (!SIN_FIN.activo) { g += (p.estelar || 0) * ESTELAR[w]; p.estelar = 0; }
   g = Math.round(g);
   p.minerales = {}; p.fichas = 0; p.chatarra = 0; p.ruleta.mineral = 0;
   p.gemas += g; p.ganado += g;
@@ -196,10 +211,34 @@ export function ponerse(p, id, datos = DATOS) {
 
 // ---------- partidas de antes de la v4 ----------
 const CIFRA = { boca: 'rad', iman: 'iman', rapidez: 'vel', energia: 'energia', valor: 'valor', furia: 'frenesi', taladro: 'roca' };
-const TASAS = { mineral: { huerto: 1000, cristal: 6000, panal: 25000 }, ficha: 4000, chatarra: 40 };   // generosas
+const TASAS = { mineral: { huerto: 100, cristal: 600, panal: 2500 }, ficha: 400, chatarra: 4 };   // generosas
+// v4.1: las cifras se leen diez veces menores. Lo que se tiene y lo que cuesta bajan a la par: compra lo mismo.
+function empequenece(p) {
+  p.gemas = Math.round(p.gemas * MONEDA); p.ganado = Math.round(p.ganado * MONEDA);
+  if (p.enCurso) { p.enCurso.gemas = Math.round(p.enCurso.gemas * MONEDA); p.enCurso.bonoProf = Math.round((p.enCurso.bonoProf || 0) * MONEDA); }
+}
+/** Un aliado ganado entra ya, a nivel 1. */
+export function daAliado(p, datos, id) {
+  if (p.aliados[id] || !datos.ALIADOS.some((a) => a.id === id)) return false;
+  const t = TARJETAS.find((x) => x.aliado === id);
+  if (t) p.cartas[t.id] = Math.max(1, p.cartas[t.id] || 0);
+  alista(p, datos, id, 1);
+  return true;
+}
+// Lo ganado que aún estaba en huevo (o que una conversión anterior tiró): se sabe por las estrellas cobradas.
+function rescataHuevos(p, datos) {
+  for (const h of p.huevos || []) daAliado(p, datos, h.id);
+  for (const m of datos.MISIONES) m.estrellas.forEach((e, i) => { if (e.premio?.huevo && p.misiones[m.id]?.estrellas[i]) daAliado(p, datos, e.premio.huevo); });
+  p.huevos = [];
+}
 export function migrar(p, datos = DATOS) {
-  if (p.v4) return null;
-  p.v4 = 1; p.cartas ||= {}; p.meta ||= { ref: null, hay: 0, viajes: 0, saltadas: [] };
+  if (p.v4 >= 2) return null;
+  const yaEnV4 = p.v4 === 1, tenia0 = p.gemas;
+  p.v4 = 2; p.cartas ||= {}; p.meta ||= { ref: null, hay: 0, viajes: 0, saltadas: [] };
+  empequenece(p);
+  if (yaEnV4) rescataHuevos(p, datos);
+  const menores = 'Las gemas se cuentan de diez en diez: compran lo mismo que antes.';
+  if (yaEnV4) return tenia0 ? { gemas: 0, aviso: menores } : null;
   if (!p.viajes && !Object.keys(p.arbol).length) { p.huevos = []; return null; }
   // el árbol → nivel de tarjeta que iguala (o supera) su cifra principal
   const antes = statsBase();
@@ -213,7 +252,8 @@ export function migrar(p, datos = DATOS) {
   const salto = Math.max(0, ...datos.MUNDOS.flatMap((m) => (m.atajos || []).filter((a) => p.atajos[a.id]).map((a) => a.r)));
   if (salto) { const c = porId('canon'); let l = 1; while (l < c.max && CANON[l] < salto) l++; p.cartas.canon = l; }
   for (const t of TARJETAS) if (t.aliado && p.aliados[t.aliado]) p.cartas[t.id] = Math.min(t.max, p.aliados[t.aliado].nivel);
-  p.equipo = equipoDe(p); p.huevos = [];
+  rescataHuevos(p, datos);
+  p.equipo = equipoDe(p);
   // los cofres sin abrir se abren ahora, para que no regalen un segundo montón de gemas al primer viaje
   p.botin.porDefecto = 'chatarra'; abrirTodos(p);
   const tenia = p.gemas, ganadas = p.ganado;
@@ -225,7 +265,7 @@ export function migrar(p, datos = DATOS) {
   const tres = tarjetas(p, datos).filter((x) => x.estado === 'cara' || x.estado === 'comprable').map((x) => x.precio).sort((a, b) => a - b).slice(0, 3);
   const gemas = Math.min(valen, tres.reduce((a, b) => a + b, 0));
   p.gemas = tenia + gemas; p.ganado = ganadas + gemas;
-  return { gemas, aviso: gemas ? `Ahora todo se paga con gemas. Por tus otras monedas recibes ${gemas.toLocaleString('es')} gemas; tus mejoras siguen contigo.` : 'Ahora todo está en una pantalla. Tus mejoras siguen contigo.' };
+  return { gemas, aviso: menores };
 }
 
 export const huecosDeAliado = (p) => Math.min(3, Object.keys(p.aliados).length);

@@ -13,7 +13,8 @@ export function creaTerreno(fija, adorna) {
   let V = null, fondo = null, cielo = null, ox = 0, alto = 1, CP = 0, C = 24, dpr = 1, lleno = [], tDura = -1;
   const limpia = (s) => { s.x0 = 99; s.x1 = -1; s.y0 = 1e9; s.y1 = -1; };
   const trozos = Array.from({ length: N }, () => ({ n: -1, hechas: 0, c: null, g: null, sucio: Array.from({ length: TIRAS }, () => ({ x0: 99, x1: -1, y0: 1e9, y1: -1 })) }));
-  const sucias = [], sellos = Array.from({ length: N }, () => []);
+  const sucias = [], sellos = Array.from({ length: N }, () => []), barras = [];
+  let patron = null;
   let reloj = 0, turno = 0, adelanto = false;
   const solido = (c, r) => r >= 2 && !!lleno[V.g.ver(c, r)];
   const dura = (c, r) => r >= 2 && V.g.ver(c, r) === tDura;
@@ -39,31 +40,44 @@ export function creaTerreno(fija, adorna) {
     for (let r = Math.max(2, y0 - 1); r <= y0 + h; r++) for (let c = Math.max(0, x0 - 1); c <= Math.min(COLS - 1, x0 + w); c++) fija(q, c, r, (c - x0 + 0.5) * C, (r - y0 + 0.5) * C);
     q.restore();
   }
-  // Sello de túnel: solo discos y barras de color liso sobre las casillas recién abiertas. Sin recorte, sin trazos y
-  // sin imágenes: con ellos un fotograma de El Huerto costaba el doble. El dibujo fino llega después.
+  // Sello de túnel: el mismo hueco (fondo y canto) para quien sea que haya quitado la tierra, en el mismo fotograma.
+  // Tres rellenos de la unión de lo abierto alrededor, recortados a las casillas vecinas de lo quitado: canto claro,
+  // filo y fondo. Solo discos y barras, sin trazos ni recortes curvos. El dibujo fino llega después.
   function sella(t, celdas) {
-    const q = t.g, y0 = t.n * CH, R = C * 0.4, E = C / 2 + 0.5;
+    const q = t.g, y0 = t.n * CH, sy = (y0 * CP) % alto;
+    const M = MUNDOS[V.mundo.id] || MUNDOS[V.mundo.base] || MUNDOS.huerto, col = M.estratos[estrato(celdas[1])];
     const abierta = (c, r) => c >= 0 && c < COLS && r >= 2 && !lleno[V.g.ver(c, r)];
-    const M = MUNDOS[V.mundo.id] || MUNDOS[V.mundo.base] || MUNDOS.huerto;
-    const disco = (x, y, radio) => { q.moveTo(x + radio, y); q.arc(x, y, radio, 0, Math.PI * 2); };
-    q.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const col = M.estratos[estrato(celdas[1])];
-    for (const [color, radio] of [[col[2], C * 0.56], [col[3], C * 0.48]]) {
-      q.fillStyle = color; q.beginPath();
-      for (let k = 0; k < celdas.length; k += 2) disco((celdas[k] + 0.5) * C, (celdas[k + 1] + 0.5 - y0) * C, radio);
+    // coordenadas en píxeles corridas (ox, sy): así el patrón cae justo donde cae el fondo horneado
+    q.setTransform(1, 0, 0, 1, -ox, -sy);
+    const X = (c) => ox + c * CP, Y = (r) => sy + (r - y0) * CP;
+    let c0 = 99, c1 = -1, r0 = 1e9, r1 = -1;
+    for (let k = 0; k < celdas.length; k += 2) { c0 = Math.min(c0, celdas[k]); c1 = Math.max(c1, celdas[k]); r0 = Math.min(r0, celdas[k + 1]); r1 = Math.max(r1, celdas[k + 1]); }
+    // un solo recorte recto y una sola pasada, muerda una casilla o veinte; solo las filas de este trozo
+    r0 = Math.max(r0, y0); r1 = Math.min(r1, y0 + CH - 1);
+    q.save(); q.beginPath(); q.rect(X(c0 - 1), Y(r0 - 1), CP * (c1 - c0 + 3), CP * (r1 - r0 + 3)); q.clip();
+    // la forma: una barra redondeada por cada tramo seguido (en filas y en columnas) y los cuadrados de 2x2
+    barras.length = 0;
+    const x0 = Math.max(0, c0 - 2), x1 = Math.min(COLS - 1, c1 + 2), y1 = r1 + 2;
+    for (let y = r0 - 2; y <= y1; y++) for (let x = x0, ini = -1; x <= x1 + 1; x++) {
+      if (x <= x1 && abierta(x, y)) { if (ini < 0) ini = x; if (x < x1 && abierta(x, y + 1) && abierta(x + 1, y) && abierta(x + 1, y + 1)) barras.push(x, y, -1, -1); }
+      else if (ini >= 0) { barras.push(ini, y, x - 1 - ini, 0); ini = -1; }
+    }
+    for (let x = x0; x <= x1; x++) for (let y = r0 - 2, ini = null; y <= y1 + 1; y++) {
+      if (y <= y1 && abierta(x, y)) { if (ini === null) ini = y; }
+      else if (ini !== null) { if (y - ini > 1) barras.push(x, ini, 0, y - 1 - ini); ini = null; }
+    }
+    for (const [estilo, medio] of [[col[2], 0.56], [col[3], 0.48], [patron, 0.4]]) {
+      const R = CP * medio;
+      q.fillStyle = estilo; q.beginPath();
+      for (let k = 0; k < barras.length; k += 4) {
+        const x = X(barras[k] + 0.5), y = Y(barras[k + 1] + 0.5), w = barras[k + 2], h = barras[k + 3];
+        if (w < 0) q.rect(x, y, CP, CP);
+        else if (q.roundRect) q.roundRect(x - R, y - R, w * CP + R * 2, h * CP + R * 2, R);
+        else q.rect(x - R, y - R, w * CP + R * 2, h * CP + R * 2);
+      }
       q.fill();
     }
-    // el hueco, y medios pasillos hacia lo ya abierto (con medio píxel de solape)
-    q.fillStyle = M.hondo[1]; q.beginPath();
-    for (let k = 0; k < celdas.length; k += 2) disco((celdas[k] + 0.5) * C, (celdas[k + 1] + 0.5 - y0) * C, R);
-    q.fill();
-    for (let k = 0; k < celdas.length; k += 2) {
-      const c = celdas[k], r = celdas[k + 1], x = (c + 0.5) * C, y = (r + 0.5 - y0) * C;
-      if (abierta(c + 1, r)) q.fillRect(x, y - R, E + C / 2, R * 2);
-      if (abierta(c - 1, r)) q.fillRect(x - E - C / 2, y - R, E + C / 2, R * 2);
-      if (abierta(c, r + 1)) q.fillRect(x - R, y, R * 2, E + C / 2);
-      if (abierta(c, r - 1)) q.fillRect(x - R, y - E - C / 2, R * 2, E + C / 2);
-    }
+    q.restore();
   }
   // pinta hasta `tiras` tiras que falten del trozo de la fila de trozos n
   function trozo(n, tiras = TIRAS) {
@@ -81,7 +95,7 @@ export function creaTerreno(fija, adorna) {
       V = viaje; C = vista.C; dpr = vista.dpr; sucias.length = 0;
       lleno = V.reg.tipos.map((d) => !FLUIDOS.has(d.id)); tDura = V.reg.ids.dura;
       if (CP !== vista.CP) for (const t of trozos) { t.c = lienzo(vista.CP * COLS, vista.CP * CH); t.g = t.c.getContext('2d', { alpha: false }); }
-      CP = vista.CP;
+      CP = vista.CP; patron = trozos[0].g.createPattern(fondo, 'repeat');
       for (const t of trozos) t.n = -1;
     },
     // durante el atajo no se pinta lo que pasa volando: se va preparando el destino, tira a tira

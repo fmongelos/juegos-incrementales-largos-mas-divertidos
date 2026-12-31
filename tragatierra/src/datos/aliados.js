@@ -30,7 +30,7 @@ const recolectora = {
     // además encuentra: cada cierto rato te acerca una luz o un mineral que ibas a perderte
     if ((yo.halla = (yo.halla ?? 6) - dt) <= 0) {
       yo.halla = Math.max(7, 14 - yo.nivel * 0.5);
-      const q = ctx.busca(J.x, J.y + 3, 8 * st.aliadoAlcance, (d) => d.id === 'luz' || d.id === 'mineral');
+      const q = ctx.busca(J.x, J.y + 3, 8 * st.aliadoAlcance, (d) => d.id === 'luz');
       if (q) { const { c, r } = q; ctx.chispas(c + 0.5, r + 0.5, '#8df2ff', 12, 8); ctx.texto(c + 0.5, r - 0.5, '¡' + yo.def.nombre + ' lo trae!', '#8df2ff', 19); ctx.rompe(c, r, 'iman'); ctx.cuenta('ayudas'); }
     }
     let tx = J.x - 1.8, ty = J.y - 1.2;
@@ -80,7 +80,7 @@ const olfa = {
     yo.cd = Math.max(8, 20 - yo.nivel) * (ctx.st.olfaRitmo || 1);
     const c = 1 + Math.floor(ctx.azar() * (ctx.COLS - 2)), r = Math.floor(J.y + 6 + ctx.azar() * 3);
     if (ctx.leer(c, r) !== 'tierra') return;
-    ctx.pon(c, r, ctx.azar() < (ctx.st.olfaRaro || 0.12) ? 'raro' : 'mineral');
+    ctx.pon(c, r, ctx.azar() < (ctx.st.olfaRaro || 0.12) ? 'raro' : 'gorda');
     yo.tx = c + 0.5; yo.ty = r - 0.5; ctx.chispas(c + 0.5, r + 0.5, '#fff', 8, 6); ctx.emite('olfa', c, r);
   },
   formas: [
@@ -143,7 +143,7 @@ hito(recolectora, 3, 'Imán breve para ti', 10, (ctx, yo) => { ctx.atrae(ctx.J.x
 hito(recolectora, 7, 'Trae los cofres cercanos', 12, (ctx) => { const q = ctx.busca(ctx.J.x, ctx.J.y + 3, 8, (d) => d.cofre); if (!q) return false; ctx.rompe(q.c, q.r); });
 hito(conchi, 3, 'Parte las rocas de encima', 4, (ctx, yo) => { const q = ctx.busca(ctx.J.x, ctx.J.y - 2, 3, (d) => d.roca); if (!q) return false; ctx.rompe(q.c, q.r, 'lejos'); avisa(ctx, yo, '¡crac!'); });
 hito(conchi, 7, 'Burbuja: bloquea un golpe de vez en cuando', 14, (ctx, yo) => { if (ctx.J.escudo >= 1) return false; ctx.J.escudo = 1; avisa(ctx, yo, '¡burbuja!'); });
-hito(olfa, 3, 'Desentierra mineral delante', 13, (ctx, yo) => { const [c, r] = abajo(ctx, 6); if (!hueco(ctx, c, r)) return false; ctx.pon(c, r, 'mineral'); avisa(ctx, yo, '¡aquí!'); });
+hito(olfa, 3, 'Desentierra gemas gordas', 13, (ctx, yo) => { const [c, r] = abajo(ctx, 6); if (!hueco(ctx, c, r)) return false; ctx.pon(c, r, 'gorda'); avisa(ctx, yo, '¡aquí!'); });
 hito(olfa, 7, 'Encuentra un cofre enterrado', 30, (ctx, yo) => { const [c, r] = abajo(ctx, 8); if (yo.cofre || !hueco(ctx, c, r)) return false; yo.cofre = true; ctx.pon(c, r, 'cofre_madera'); avisa(ctx, yo, '¡un cofre!'); });
 hito(lumi, 3, 'Planta una luz delante', 12, (ctx, yo) => { const [c, r] = abajo(ctx, 5); if (!hueco(ctx, c, r)) return false; ctx.pon(c, r, 'luz'); avisa(ctx, yo, '¡luz!'); });
 hito(lumi, 7, 'Deslumbra a los enemigos cercanos', 10, (ctx, yo) => { let n = 0; for (const e of ctx.V.ents) if (e.tipo !== 'guardian' && Math.hypot(e.x - ctx.J.x, e.y - ctx.J.y) < 6) { e.vivo = false; n++; ctx.gana(8, e.x - 0.5, e.y, '#fff27a'); } if (!n) return false; avisa(ctx, yo, '¡destello!'); });

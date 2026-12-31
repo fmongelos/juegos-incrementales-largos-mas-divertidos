@@ -24,15 +24,15 @@ const CORTO = {
   topo: ["Giras, muerdes doble", "Tu túnel te impulsa", "Ves cuevas cercanas", "Doble toque: saltas"],
   raiz: ["Tu estela frena enemigos", "La raíz te cubre", "Ves la raíz cercana", "Un último aliento"],
   hojalatero: ["Cortas raíces al lado", "Rebotas en los bordes", "Señala los hallazgos", "Atrae las gemas"],
-  granjero: ["Arrastras las rocas", "Girando apartas enemigos", "Las luces dan más", "Bifurcación da energía"],
-  despensa: ["Gema gorda arrastra vecinas", "En recto, más rápido", "Recoge luz cercana", "Mutas antes"],
+  granjero: ["Arrastras las rocas", "Girando apartas enemigos", "Las luces dan más", "Cada estrato da energía"],
+  despensa: ["Gema gorda arrastra vecinas", "En recto, más rápido", "Recoge luz cercana", "Frenesí llega antes"],
   madriguero: ["Bocado más ancho", "Primer golpe gratis", "Cada estrato da energía", "Poca energía, gastas menos"],
   cazador: ["Topo cazado da energía", "Los topos roban menos", "Ves a los topos", "Parado, atraes topos"],
   cantor: ["La roca abre lados", "Cada golpe deja energía", "Ves las gemas gordas", "Cuarta gema quiebra otra"],
   costurera: ["Vas más rápido", "Las rocas duelen menos", "Parado, ves gemas ocultas", "La racha aguanta golpes"],
   zangano: ["La miel da energía", "Enemigos te ven tarde", "Ves cuevas cerradas", "Quieto recuperas energía"],
   cerero: ["Muerdes más ancho", "La piedra se ablanda", "Las luces dan más", "Sellas tu túnel"],
-  corona: ["Quinto bocado, doble gema", "Aliados muerden más", "Aliados llegan más lejos", "Tu habilidad anima aliados"],
+  corona: ["Quinto bocado, doble gema", "Aliados muerden más", "Aliados llegan más lejos", "Frenesí anima a aliados"],
 };
 const TABLA = {
   topo: [
@@ -76,10 +76,7 @@ const TABLA = {
       for (const e of ctx.V.ents) if (e.tipo !== 'guardian') { const dx = e.x - ctx.J.x, dy = e.y - ctx.J.y, d = Math.hypot(dx, dy) || 1; if (d < 2.5 * k(yo)) { e.x += (dx / d) * dt * 4; e.y += (dy / d) * dt * 4; } }
     })),
     p('Farol gemelo', 'Las luces dan más energía', 'La racha dura algo menos', M((st, f) => { st.luz *= 1 + 0.12 * f; st.combo *= 0.93; })),
-    p('Moneda torcida', 'En las bifurcaciones ganas energía', 'La barra de mutación llena más despacio', M((st) => { st.mutaMeta *= 1.08; }), paso((ctx, yo) => {
-      const n = ctx.V.cuenta.riesgo + ctx.V.cuenta.seguro;
-      if (n > (yo.n || 0)) { yo.n = n; ctx.energia(3 * k(yo)); }
-    })),
+    p('Moneda torcida', 'En cada estrato nuevo ganas energía', 'Giras un poco más lento', M((st) => { st.giro *= 0.96; }), { alEstrato(ctx, yo) { ctx.energia(3 * k(yo)); } }),
   ],
   despensa: [
     p('Cuchara', 'Cada gema gorda arrastra a sus vecinas', 'La piedra te cuesta más', M((st) => { st.roca *= 0.8; }), { alGema(ctx, yo, c, r, base) { if (base > 1) racimo(ctx, yo, c, r, Math.round(k(yo))); } }),
@@ -89,7 +86,7 @@ const TABLA = {
       yo.t = 3; const m = ctx.busca(ctx.J.x, ctx.J.y, 2 * k(yo), (c) => c.id === 'luz');
       if (m) ctx.rompe(m.c, m.r, 'lejos');
     })),
-    p('Dado de barro', 'Las mutaciones llegan antes', 'Se ofrece una opción menos', M((st, f) => { st.mutaMeta *= 1 - 0.01 * f; st.opciones -= 1; })),
+    p('Dado de barro', 'El frenesí llega antes', 'El frenesí dura menos', M((st, f) => { st.meta *= 1 - 0.08 * f; st.frenesi -= 0.4; })),
   ],
   madriguero: [
     p('Dientes de leche', 'Tu bocado es bien más ancho', 'La piedra te cuesta algo más', M((st, f) => { st.rad *= 1 + 0.12 * f; st.roca /= 1 + 0.01 * f; st.dura /= 1 + 0.01 * f; })),
@@ -101,7 +98,7 @@ const TABLA = {
   ],
   cazador: [
     p('Cepo romo', 'Cazar un topo te devuelve energía', 'Boca algo estrecha', M((st) => { st.rad *= 0.98; }), paso((ctx, yo) => { const n = ctx.V.cuenta.topos; if (n > (yo.n || 0)) { yo.n = n; ctx.energia(0.3 * k(yo)); } })),
-    p('Zurrón cosido', 'Los topos roban mucho menos', 'Vas algo más lento', M((st) => { st.vel *= 0.99; }), paso((ctx, yo) => { for (const e of ctx.V.ents) if (e.tipo === 'topo' && e.botin > 1 + (2 - k(yo))) e.botin = 1; })),
+    p('Zurrón cosido', 'Los topos roban mucho menos', 'Vas algo más lento', M((st) => { st.vel *= 0.99; }), paso((ctx, yo) => { for (const e of ctx.V.ents) if (e.tipo === 'topo' && e.robado > 1 + (2 - k(yo))) e.robado = 1; })),
     p('Ojo de cerradura', 'Marca dónde están los topos', 'Las luces dan algo menos de energía', M((st) => { st.luz *= 0.98; }), paso((ctx, yo, dt) => {
       if ((yo.t = (yo.t || 0) - dt) > 0) return;
       yo.t = 1.6;
@@ -126,7 +123,7 @@ const TABLA = {
     p('Gelatina', 'Las rocas que caen te hacen menos daño', 'Rebotas: giras peor', M((st, f) => { st.golpeRoca *= 1 - 0.25 * f; st.giro *= 0.9; })),
     p('Lupa', 'Al detenerte marcas las gemas gordas ocultas', 'En marcha no ves nada de más', null, paso((ctx, yo, dt) => {
       if (quietoDedo(ctx, yo, dt) < 0.5) return;
-      yo.q = -1; const m = ctx.busca(ctx.J.x, ctx.J.y + 3, 8 * k(yo), (c) => c.id === 'gorda' || c.id === 'mineral');
+      yo.q = -1; const m = ctx.busca(ctx.J.x, ctx.J.y + 3, 8 * k(yo), (c) => c.id === 'gorda');
       if (m) ctx.texto(m.c + 0.5, m.r + 0.5, '✦', '#4ff0d8', 26);
     })),
     p('Nudo', 'La racha sobrevive a un choque', 'La racha dura algo menos', M((st) => { st.combo *= 0.92; }), { alGolpe(ctx, yo, seg) { if (ctx.J.combo > 1) ctx.J.tc = ctx.st.combo * k(yo) + 1; return seg; } }),
@@ -149,8 +146,8 @@ const TABLA = {
     p('Mandíbula real', 'Cada quinto bocado se lleva también la gema de al lado', 'El resto, algo más estrecho', M((st) => { st.rad *= 0.98; }), { alGema(ctx, yo, c, r) { if ((yo.n = (yo.n || 0) + 1) % 5 === 0) racimo(ctx, yo, c, r, Math.round(k(yo))); } }),
     p('Manto de jalea', 'Tus aliados muerden con más fuerza', 'Tú atraes a los enemigos: golpes más duros', M((st, f) => { st.aliadoFuerza *= 1 + 0.2 * f; st.golpe *= 1.08; })),
     p('Ámbar encendido', 'Tus aliados alcanzan más lejos', 'Las luces dan menos energía', M((st, f) => { st.aliadoAlcance *= 1 + 0.15 * f; st.luz *= 0.97; })),
-    p('Corona enana', 'Usar tu habilidad anima a los aliados', 'La habilidad carga más despacio', M((st) => { st.carga *= 0.85; }), paso((ctx, yo, dt) => {
-      if (ctx.V.cuenta.habilidades > (yo.n || 0)) { yo.n = ctx.V.cuenta.habilidades; yo.t = 4 * k(yo); }
+    p('Corona enana', 'Tu frenesí anima a los aliados', 'El frenesí llega más tarde', M((st) => { st.meta *= 1.08; }), paso((ctx, yo, dt) => {
+      if (ctx.V.cuenta.frenesis > (yo.n || 0)) { yo.n = ctx.V.cuenta.frenesis; yo.t = 4 * k(yo); }
       if ((yo.t || 0) > 0) { yo.t -= dt; for (const a of ctx.V.aliados) ctx.muerde(a.x, a.y, 1.2, dt * 2, 'aliado'); }
     })),
   ],

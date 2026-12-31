@@ -19,7 +19,7 @@ const abeja = {
     e.pringue = enMiel ? (e.pringue || 0) + dt : 0;                        // un charco pequeño solo la frena; uno hondo la pega
     if (e.pegada || e.pringue > 1.2) {
       if (!e.pegada) {   // trampa: una abeja pegada paga y devuelve tiempo
-        ctx.cuenta('atrapadas'); ctx.tiempo(1); ctx.mineral(1, e.x, e.y - 1.5, 'regla'); ctx.gana(14, Math.floor(e.x), Math.floor(e.y), '#ffd23a'); ctx.texto(e.x, e.y - 1, '¡pegada! +1 s', '#ffd23a', 19);
+        ctx.cuenta('atrapadas'); ctx.tiempo(1); ctx.gana(14, Math.floor(e.x), Math.floor(e.y), '#ffd23a'); ctx.texto(e.x, e.y - 1, '¡pegada! +1 s', '#ffd23a', 19);
       }
       e.pegada += dt; return;
     }
@@ -96,7 +96,7 @@ const reina = {
 };
 
 export default {
-  id: 'panal', nombre: 'El Panal', recomienda: 20, elite: 'abeja', profundo: 640, bifurca: true, premioCorazon: 30000, requiere: { corazon: 'cristal' },
+  id: 'panal', nombre: 'El Panal', recomienda: 20, elite: 'abeja', profundo: 640, premioCorazon: 30000, requiere: { corazon: 'cristal' },
   lema: 'La miel frena, alimenta y atrapa', musica: 'panal',
   mineral: { id: 'jalea', nombre: 'Jalea', color: '#ff7ad0' },
   escenas: PANAL,
@@ -106,10 +106,10 @@ export default {
     { id: 'panal-atajo2', nombre: 'Ascensor de zánganos', r: 230, record: 300, coste: { gemas: 1500000, jalea: 70 } },
   ],
   estratos: [
-    { d: 0, n: 'Cera tierna', tierra: ['#c8791a', '#b56c14', '#a86210'], dura: '#8a4a10', hondo: '#4a1d0c', gema: '#fff06a', g2: '#ff6fae', val: 9, hp: 17.55, gasto: 9.61, rocas: 0.8, vetas: 2.4, geoda: 0.5, mineral: 0.9, pozos: 1.8, abejas: 7 },
-    { d: 110, n: 'Las Celdillas', tierra: ['#b0600f', '#9e550c', '#924e0a'], dura: '#6e380a', hondo: '#3a1608', gema: '#ffd23a', g2: '#ff6fae', val: 10.5, hp: 57.51, gasto: 14.54, rocas: 1.6, vetas: 2.6, geoda: 0.5, mineral: 1.1, pozos: 2, abejas: 5 },
-    { d: 250, n: 'La Guardería', tierra: ['#a04a2a', '#8e4024', '#823a20'], dura: '#5c2410', hondo: '#2e1008', gema: '#ff9ad2', g2: '#fff06a', val: 12, hp: 173.05, gasto: 20.09, rocas: 2, vetas: 2.8, geoda: 0.6, mineral: 1.3, pozos: 2.2, abejas: 3 },
-    { d: 390, n: 'Sala del Trono', tierra: ['#7a2e4a', '#6c2840', '#622438'], dura: '#461428', hondo: '#220a14', gema: '#fff06a', g2: '#7dfff0', val: 14, hp: 495, gasto: 27.3, rocas: 2, vetas: 3, geoda: 0.6, mineral: 1.6, pozos: 2.4, abejas: 4 },
+    { d: 0, n: 'Cera tierna', tierra: ['#c8791a', '#b56c14', '#a86210'], dura: '#8a4a10', hondo: '#4a1d0c', gema: '#fff06a', g2: '#ff6fae', val: 9, hp: 28.2, gasto: 9.96, rocas: 0.8, vetas: 2.4, geoda: 0.5, mineral: 0.9, pozos: 1.8, abejas: 7 },
+    { d: 110, n: 'Las Celdillas', tierra: ['#b0600f', '#9e550c', '#924e0a'], dura: '#6e380a', hondo: '#3a1608', gema: '#ffd23a', g2: '#ff6fae', val: 10.5, hp: 148.49, gasto: 15.62, rocas: 1.6, vetas: 2.6, geoda: 0.5, mineral: 1.1, pozos: 2, abejas: 5 },
+    { d: 250, n: 'La Guardería', tierra: ['#a04a2a', '#8e4024', '#823a20'], dura: '#5c2410', hondo: '#2e1008', gema: '#ff9ad2', g2: '#fff06a', val: 12, hp: 717.97, gasto: 22.36, rocas: 2, vetas: 2.8, geoda: 0.6, mineral: 1.3, pozos: 2.2, abejas: 3 },
+    { d: 390, n: 'Sala del Trono', tierra: ['#7a2e4a', '#6c2840', '#622438'], dura: '#461428', hondo: '#220a14', gema: '#fff06a', g2: '#7dfff0', val: 14, hp: 3300, gasto: 31.5, rocas: 2, vetas: 3, geoda: 0.6, mineral: 1.6, pozos: 2.4, abejas: 4 },
   ],
   celdas: {
     // colmena sellada: solo se abre si vas rebozada en miel
@@ -136,14 +136,14 @@ export default {
         V.enMiel = true; V.azucar = 3;
         const i = V.g.idx(c, r);
         if (V.g.hp[i] > 0) { V.g.hp[i] = 0; ctx.tiempo(0.4 * (ctx.st.mielAlimenta || 1)); ctx.gana(14, c, r, '#ffd23a'); ctx.cuenta('miel'); ctx.emite('miel', c, r);
-          if (V.cuenta.miel % 9 === 0) ctx.mineral(1, J.x, J.y - 1.8, 'regla'); if (V.cuenta.miel % 4 === 1) ctx.texto(J.x, J.y - 1.4, '+miel', '#8dffb0', 19); }
+          if (V.cuenta.miel % 4 === 1) ctx.texto(J.x, J.y - 1.4, '+miel', '#8dffb0', 19); }
       }
       else { V.enMiel = false; if (V.azucar > 0) { V.azucar -= dt; ctx.acelera(1.3); } }
       // rebozada en miel, las colmenas que rozas se abren
       if (V.azucar > 0) for (let y = r - 1; y <= r + 1; y++) for (let x = c - 1; x <= c + 1; x++) if (ctx.leer(x, y) === 'colmena') {
         const k = V.mundo.estratos[J.estrato].val * (V.dulce || 1);
         ctx.pon(x, y, 'vacio'); ctx.cuenta('colmenas'); ctx.gana(4 * k, x, y, '#ffd23a'); ctx.tiempo(0.8); ctx.chispas(x + 0.5, y + 0.5, '#ffd23a', 14, 9); ctx.sonido('luz'); ctx.emite('colmena', x, y);
-        if (V.cuenta.colmenas % 4 === 1) { ctx.mineral(1, x + 0.5, y, 'regla'); ctx.texto(J.x, J.y - 2, '¡colmena!', '#ffd23a', 26); }
+        if (V.cuenta.colmenas % 4 === 1) { ctx.texto(J.x, J.y - 2, '¡colmena!', '#ffd23a', 26); }
       }
       // la cera se cierra detrás
       const l = V.ceras;

@@ -124,6 +124,30 @@ Object.assign(ESCENAS, {
     g.fillStyle = '#b6ff6a'; g.lineWidth = h * 0.04; for (const d of [-1, 1]) { g.beginPath(); g.ellipse(w * 0.5 + d * h * 0.18, h * 0.16, h * 0.18, h * 0.1, d * -0.4, 0, TAU); g.stroke(); g.fill(); }
   },
 });
+Object.assign(ESCENAS, {
+  aguijon(g, w, h, id) {
+    fondo(g, w, h, '#ffb03a', '#b8471f'); cara(g, w * 0.5, h * 0.34, h * 0.62, id, 'furia');
+    g.fillStyle = '#fff4d6'; g.strokeStyle = TINTA; g.lineWidth = h * 0.04; g.lineJoin = 'round';
+    g.beginPath(); g.moveTo(w * 0.5 - h * 0.14, h * 0.58); g.lineTo(w * 0.5, h * 0.98); g.lineTo(w * 0.5 + h * 0.14, h * 0.58); g.closePath(); g.stroke(); g.fill();
+    roca(g, w * 0.18, h * 0.76, h * 0.13, 1); roca(g, w * 0.82, h * 0.78, h * 0.11, 2);
+  },
+  surco(g, w, h, id) {
+    fondo(g, w, h, '#c87a44', '#70361c');
+    g.strokeStyle = '#2a1036'; g.lineCap = 'round'; g.lineWidth = h * 0.16;
+    for (const x of [0.2, 0.8]) { g.beginPath(); g.moveTo(w * x, h * 0.06); g.lineTo(w * x, h * 0.9); g.stroke(); }
+    cara(g, w * 0.5, h * 0.56, h * 0.66, id); gemas(g, w, h, [[0.2, 0.9, 0.24], [0.8, 0.9, 0.24]]);
+  },
+  flor(g, w, h, id) {
+    fondo(g, w, h, '#e064b0', '#6d2f97');
+    for (let i = 0; i < 6; i++) disco(g, w * 0.5 + Math.cos(i * TAU / 6) * h * 0.34, h * 0.5 + Math.sin(i * TAU / 6) * h * 0.34, h * 0.15, '#ffe45a');
+    cara(g, w * 0.5, h * 0.52, h * 0.5, id, 'feliz');
+  },
+  sorbo(g, w, h, id) {
+    fondo(g, w, h, '#ffd23a', '#c97a12'); motas(g, w, h, '#ffffff55');
+    for (const [x, y, r] of [[0.76, 0.34, 0.18], [0.86, 0.66, 0.12], [0.68, 0.72, 0.09]]) disco(g, w * x, h * y, h * r, '#ff9d1f');
+    cara(g, w * 0.36, h * 0.56, h * 0.9, id, 'feliz'); rayo(g, w * 0.76, h * 0.34, h * 0.018);
+  },
+});
 const COMO = { boca: 'bocaza', motor: 'patas', cuerno: 'mordisco' };
 
 /** Pinta en w×h la tarjeta t: {id, dibujo, nombre}. `quien` es el personaje puesto. */

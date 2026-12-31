@@ -11,7 +11,6 @@ import { graba, repite } from './ui/relevo.js';
 import * as mapa from './ui/mapa.js';
 import * as mejoras from './ui/mejoras.js';
 import * as equipo from './ui/equipo.js';
-import * as mutacion from './ui/mutacion.js';
 import * as ajustes from './ui/ajustes.js';
 import { confirmaSalida, NO_CUENTA } from './ui/salir.js';
 import { datosDeViaje, visteAspectos } from './ui/aspecto.js';
@@ -63,7 +62,13 @@ const dedo = { activo: false, x: 0, y: 0, ax: 0, ay: 0, id: -1 }, ancla = { x: 0
 let subida = 0, subX = 0, subY = 0;
 
 // una partida de antes de la v4 pasa a una sola moneda, con un único aviso
-let avisoV4 = null;
+let avisoV4 = null, corteEnCola = false;
+/** El aviso de la conversión; si hay otra hoja delante (viaje cortado), espera su turno. */
+function avisaV4() {
+  if (!avisoV4 || pantalla !== 'mejoras') return;
+  const texto = avisoV4; avisoV4 = null;
+  const cierra = hoja(capa, [el('h2', {}, 'Ahora, solo gemas'), el('p', {}, texto)], boton('VALE', () => cierra(), 'principal'), { sinX: true });
+}
 function migra() {
   const m = migrar(perfil, datos); if (m) { guardado.guarda(perfil); avisoV4 = m.aviso; }
   if (PRONTO.includes(perfil.personaje)) perfil.personaje = 'mordi';   // sigue siendo suyo: solo se guarda para más adelante
@@ -97,11 +102,9 @@ const app = {
     if (ok) persiste(); else { const a = P.catalogo(perfil, datos).find((x) => x.tipo === tipo && x.id === id); avisa(a.estado === 'bloqueado' ? a.condicion : a.estado === 'max' ? 'Ya está al máximo' : 'Todavía no te alcanza: excava otra vez'); }
     return ok;
   },
-  elige(i) { if (V?.elige(i)) { capa.replaceChildren(); hud.muestra(true, V); app.suena('habilidad'); } },
-  habilidad() { sonido.audio(); V?.usaHabilidad(); },
 };
 
-const bCasa = el('button', { type: 'button', class: 'esquina', style: 'left:8px;top:calc(64px + var(--sr))', 'aria-label': 'Mejoras' }, ic('mision_escoltar', 32));
+const bCasa = el('button', { type: 'button', class: 'esquina ir-mejoras' }, 'MEJORAS');
 const bSon = el('button', { type: 'button', class: 'esquina', style: 'left:8px', 'aria-label': 'Pausa' }, pic(30, 30, (g) => { g.fillStyle = '#fff4e0'; g.fillRect(7, 5, 6, 20); g.fillRect(18, 5, 6, 20); }));
 bCasa.onclick = () => abrir('mejoras');
 bSon.onclick = () => pausa();
@@ -115,7 +118,6 @@ function pausa() {
   pausado = true; dedo.activo = false; V.suelta();
   capa.replaceChildren(el('div', { class: 'velo', style: 'justify-content:center;gap:14px;padding:24px' },
     el('h1', { style: 'text-align:center' }, 'EN PAUSA'),
-    V.mutaciones.length ? el('div', { class: 'llevas' }, V.mutaciones.map((m) => el('div', { class: 'logro' + (V.cfg.evoluciones?.includes(m.def) ? ' evo' : '') }, ic(mutacion.iconoMutacion(m.def), 36), el('div', { class: 'datos' }, el('strong', {}, m.def.nombre), el('small', {}, m.def.desc))))) : '',
     boton('SEGUIR', () => { pausado = false; capa.replaceChildren(); }, 'principal'),
     boton(el('span', {}, sonido.mudo ? 'Activar sonido' : 'Silenciar'), () => { app.cambia((p) => { p.ajustes.mudo = !p.ajustes.mudo; }); pausado = false; pausa(); }),
     boton('Salir del viaje', () => {
@@ -138,7 +140,7 @@ function abrir(nombre, extra) {
   configura({ escala: Math.min(2, devicePixelRatio || 1) });
   sonido.musica('casa');
   PANTALLAS[nombre].monta(capa, app, extra);
-  if (avisoV4 && nombre === 'mejoras') { const texto = avisoV4; avisoV4 = null; const cierra = hoja(capa, [el('h2', {}, 'Ahora, solo gemas'), el('p', {}, texto)], boton('VALE', () => cierra(), 'principal'), { sinX: true }); }
+  if (!corteEnCola) avisaV4();
 }
 
 function viajar(semilla, antes) {
@@ -153,14 +155,13 @@ function viajar(semilla, antes) {
   V.bus.on('inicio', () => { bCasa.hidden = true; });
   if (antes) {
     bCasa.hidden = V.fase !== 'listo';
-    if (V.fase === 'mutacion') { hud.muestra(false); setTimeout(() => mutacion.monta(capa, app, V), 0); }
   }
-  V.bus.on('mutacion', () => { dedo.activo = false; hud.muestra(false); render.particulas.calla(); bloquea(); mutacion.monta(capa, app, V); });
   V.bus.on('cofre', () => sonido.toca('cofre'));
   V.bus.on('guardian_llega', () => hud.llega(V));
   render.particulas.ignora = V.mundo.guardian?.nombre;   // su nombre ya va en el cartel
   V.bus.on('fin', (r) => {
-    const informe = P.aplicaViaje(perfil, datos, r);
+    const totalAntes = perfil.gemas, informe = P.aplicaViaje(perfil, datos, r);
+    if (informe) informe.totalAntes = totalAntes;   // el resultado cuenta desde aquí
     if (informe) informe.hondo = Math.round((r.bonoProf || 0) * (1 + (V.cfg.sellos || []).reduce((s, x) => s + (x.premio || 0), 0)) * (1 + 0.2 * (r.presion || 0)));
     persiste(true); sonido.toca('fin');
     const este = V; hud.muestra(false); bSon.hidden = bCasa.hidden = true;   // nada que tocar hasta el resultado
@@ -179,7 +180,7 @@ cv.addEventListener('pointerdown', (e) => {
   caja = null; toque(e);
   if (pantalla !== 'juego' || !V) return;
   if (pausado) return;
-  if (performance.now() - subida < 300 && Math.hypot(dedo.x - subX, dedo.y - subY) < 48) V.usaHabilidad();   // soltar y tocar dos veces
+  perfil.ajustes.arrastrado = true;
   dedo.activo = true; dedo.id = e.pointerId; llegada = null;
   ancla.x = dedo.x; ancla.y = dedo.y; ancla.jx = V.J.x; ancla.jy = V.J.y - render.camara.y;
   V.mueveDedo();
@@ -259,14 +260,11 @@ function cuadro(ms) {
   // sin cámara lenta hasta 15 fps: cada fotograma da los pasos que le tocan y dibuja el punto intermedio
   const dt = Math.max(0, Math.min(0.1, intervalo / 1000)); antes = ms; resto += dt;
   if (!V) { resto = 0; mideFps(ms, intervalo, 0); return; }
-  if (pausado || V.fase === 'mutacion') { resto = 0; if (quietos++ > 1) return; } else quietos = 0;
+  if (pausado) { resto = 0; if (quietos++ > 1) return; } else quietos = 0;
   let n = 0; while (resto >= PASO - 1e-4 && n++ < 7) { if (!pausado) paso(); resto -= PASO; }
   if (resto >= PASO) resto = 0;
-  // bajar la resolución rehace los dibujos: se hace tapado por las cartas y a trocitos
-  if (V.fase === 'mutacion' && ((calidad < render.vista.dpr && aplicaCalidad(true)) || render.templando)) quietos = 0;
-  if (V.fase === 'mutacion' && render.templando) bloquea(120);   // las cartas esperan a que esté todo redibujado
   render.particulas.franja = hud.franja;
-  render.dibuja(dedo, pausado || V.fase === 'mutacion' ? 1 : Math.max(0, resto / PASO));
+  render.dibuja(dedo, pausado ? 1 : Math.max(0, resto / PASO));
   hud.actualiza(V);
   const coste = performance.now() - t0;
   mideFps(ms, intervalo, coste);
@@ -278,7 +276,7 @@ function cuadro(ms) {
 function alOcultar() {
   perfil.ajustes.visto = Date.now();
   cancelAnimationFrame(raf); raf = 0; dedo.activo = false; V?.suelta(); sonido.pausa(true);
-  if (V && V.fase !== 'fin' && V.fase !== 'listo') { perfil.enCurso = V.resumen(); if (V.fase !== 'mutacion') pausado = true; }
+  if (V && V.fase !== 'fin' && V.fase !== 'listo') { perfil.enCurso = V.resumen(); pausado = true; }
   persiste(true);
 }
 document.addEventListener('visibilitychange', () => {
@@ -310,7 +308,7 @@ function viajeCortado(r) {
     r.noCuenta ? el('p', {}, NO_CUENTA) : null,
     el('div', { class: 'totales' }, el('div', {}, ic('gema', 40), el('b', {}, '+' + r.gemas), el('small', {}, 'gemas')),
       el('div', {}, ic('mision_bajar', 40), el('b', {}, r.prof + ' m'), el('small', {}, 'hondo'))),
-  ], [boton('SEGUIR', () => cierra(), 'principal')], { sinX: true });
+  ], [boton('SEGUIR', () => { cierra(); avisaV4(); }, 'principal')], { sinX: true });
 }
 async function arranca() {
   let relevo = null, cortado = null;
@@ -329,8 +327,9 @@ async function arranca() {
   if (heredado && relevo.viaje) {
     try { viajar(relevo.viaje.semilla, relevo.viaje); if (V.fase === 'juego') pausa(); }
     catch (e) { console.warn('relevo', e); perfil.enCurso = V?.resumen() || null; V = null; P.recuperaViaje(perfil, datos); entra(); }
-  } else if (perfil.viajes === 0) viajar(); else entra();
+  } else if (perfil.viajes === 0) viajar(); else { corteEnCola = !!cortado; entra(); }
   if (cortado) viajeCortado(cortado);
+  corteEnCola = false;
   perfil.ajustes.visto = Date.now();
   raf = requestAnimationFrame(cuadro);
   guardado.arranca(perfil).then(adopta);
@@ -342,11 +341,11 @@ if (location.hash.includes('debug')) {
     get estado() {
       return {
         pantalla, pausado, perfil, guardado: guardado.estado(), vista: render.vista, camara: render.camara.y,
-        viaje: V && { fase: V.fase, x: V.J.x, y: V.J.y, e: V.J.e, gan: V.gan, mineral: V.mineral, combo: V.J.combo, carga: V.carga, cuenta: V.cuenta, ents: V.ents.map((e) => [e.tipo, e.x, e.y]), opciones: V.opciones.map((m) => m.id), prof: V.J.max },
+        viaje: V && { fase: V.fase, x: V.J.x, y: V.J.y, e: V.J.e, gan: V.gan, mineral: V.mineral, combo: V.J.combo, carga: V.carga, cuenta: V.cuenta, ents: V.ents.map((e) => [e.tipo, e.x, e.y]), prof: V.J.max },
       };
     },
-    mandos: { apunta: (x, y) => V?.apunta(x, y), suelta: () => V?.suelta(), habilidad: () => app.habilidad(), elige: (i) => app.elige(i), viajar },
-    avanzar(seg) { for (let i = 0; i < seg * 60 && V && V.fase !== 'fin' && V.fase !== 'mutacion'; i++) paso(); },
+    mandos: { apunta: (x, y) => V?.apunta(x, y), suelta: () => V?.suelta(), viajar },
+    avanzar(seg) { for (let i = 0; i < seg * 60 && V && V.fase !== 'fin'; i++) paso(); },
     dar(recurso, n) { if (recurso === 'gemas') perfil.gemas += n; else if (recurso === 'fichas') perfil.fichas += n; else perfil.minerales[recurso] = (perfil.minerales[recurso] || 0) + n; persiste(); },
     abrir, semilla: (n) => { forzada = n; },
     get V() { return V; }, COLS,

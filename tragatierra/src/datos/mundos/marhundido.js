@@ -191,7 +191,7 @@ export default {
         for (let y = r - 8; y <= r + 10; y++) for (let x = 0; x < COLS; x++) {
           if (ctx.leer(x, y) !== 'almeja' || ![[1, 0], [-1, 0], [0, -1], [0, 1]].some(([a, b]) => ctx.leer(x + a, y + b) === 'agua')) continue;
           ctx.pon(x, y, 'vacio'); ctx.cuenta('almejas'); ctx.gana(30, x, y, '#ff9ad2'); ctx.tiempo(0.5); ctx.chispas(x + 0.5, y + 0.5, '#ffd0dc', 14, 9); ctx.sonido('raro'); ctx.emite('almeja', x, y);
-          if (V.cuenta.almejas % 3 === 1) { ctx.mineral(1, x + 0.5, y, 'regla'); ctx.texto(J.x, J.y - 2, '¡perla!', '#ff8fa0', 26); }
+          if (V.cuenta.almejas % 3 === 1) { ctx.texto(J.x, J.y - 2, '¡perla!', '#ff8fa0', 26); }
         }
       }
       // erizos y medusas

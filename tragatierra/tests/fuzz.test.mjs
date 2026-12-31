@@ -41,14 +41,15 @@ test(`${VIDAS} vidas al azar: cada acción sobrevive a guardar y cargar`, () => 
     const mia = () => uno(Object.keys(p.piezas)) || uno(PIEZAS).id;
     const carta = () => { const l = T.tarjetas(p).filter((t) => t.estado === 'comprable'); if (l.length && T.comprar(p, uno(l).id).ok) usadas.add('carta'); };
     const ponme = () => { if (T.ponerse(p, mia())?.ok) usadas.add('ponerse'); };
-    const acciones = [viaje, viaje, viaje, tienda, tienda, carta, carta, ponme,
+    const recupera = () => { if (p.enCurso && P.recuperaViaje(p, datos)) usadas.add('recupera'); };
+    const acciones = [viaje, viaje, viaje, tienda, tienda, carta, carta, ponme, recupera,
       () => B.abrirCofre(p), () => B.abrirTodos(p), () => B.equipar(p, mia()), () => B.quitar(p, uno(HUECOS)), () => B.fundir(p, mia()), () => B.reciclar(p, mia()),
       () => B.reciclarRepetidas(p), () => B.marcar(p, mia()), () => B.porDefecto(p, uno(['preguntar', 'fundir', 'chatarra'])), () => B.fabricar(p, uno(PIEZAS).id), () => B.subir(p, mia()),
       () => B.fijarObjetivo(p, azar() < 0.2 ? null : uno(PIEZAS).id),
       () => Ru.comprarFicha(p), () => Ru.girar(p), () => Ru.elegirMineral(p, uno(Ru.opcionesMineral(p).map((x) => x.id ?? x))),
       () => Ma.elegir(p, uno(Ma.lista(p)).id), () => Ma.acariciar(p), () => Bz.comprar(p, uno(Bz.lista(p).articulos ?? Bz.lista(p))?.id),
       () => As.comprar(p, uno(As.lista(p)).id), () => As.elegir(p, uno(As.lista(p)).id), () => Mu.reclamar(p, uno(Mu.lista(p)).id), () => Lo.reclamar(p, uno(Lo.lista(p)).id),
-      () => P.elegirPresion(p, n(6), uno(datos.MUNDOS).id), () => P.alternarSello(p, datos, uno(datos.SELLOS).id),
+      () => P.elegirPresion(p, n(6), uno(datos.MUNDOS).id),
       () => P.fijarMision(p, uno(datos.MISIONES).id), () => P.equipar(p, datos, uno(datos.ALIADOS).id), () => P.elegirPersonaje(p, uno(datos.PERSONAJES).id),
       () => { const d = uno(datos.PERSONAJES); if (p.personajes[d.id] && d.talentos?.length) P.elegirTalento(p, datos, d.id, uno(d.talentos).id); },
       () => { const d = uno(datos.ALIADOS); if (d.formas?.length) P.elegirForma(p, datos, d.id, uno(d.formas).id); },

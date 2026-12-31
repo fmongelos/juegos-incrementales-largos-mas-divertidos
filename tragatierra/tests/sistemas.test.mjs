@@ -102,7 +102,7 @@ test('fundir: 1, 1 y 2 copias; templada recicla sola y la rareza completa vale x
   assert.equal(B.reciclar(p, 'topo-dientes').chatarra, 36);
 });
 test('el amuleto de la Corona solo lo da el guardián del Panal', () => {
-  const p = abierto({ piezas: {} });
+  const p = abierto({ piezas: {}, viajes: 8 });
   for (let i = 0; i < 3000; i++) { p.cofres = { corazon: 1 }; assert.ok(B.abrirCofre(p).piezas.every((q) => q.id !== 'corona-amuleto')); }
   P.aplicaViaje(p, datos, { mundo: 'panal', prof: 540, gemas: 1, mineral: 0, gano: true, guardianCaido: true, cofres: ['corazon'], hallazgos: [], huevos: [], estrellas: [], cuenta: {} });
   assert.ok(p.piezas['corona-amuleto']);
@@ -115,9 +115,9 @@ test('fabricar pide dos piezas del conjunto y nunca da la cuarta', () => {
   p.piezas['topo-linterna'] = { nivel: 1, copias: 1 }; assert.ok(!puede() && !B.fabricar(p, 'topo-amuleto').ok);
 });
 
-test('primer cofre en el viaje 2 con la pieza de boca ancha', () => {
+test('primer cofre en el viaje 4 con la pieza de boca ancha', () => {
   const p = P.nuevoPerfil(), r = { mundo: 'huerto', prof: 40, gemas: 1, mineral: 0, cofres: [], hallazgos: [], huevos: [], estrellas: [], cuenta: {} };
-  assert.equal(P.aplicaViaje(p, datos, r).cofre, null);
+  for (let i = 1; i < 4; i++) assert.equal(P.aplicaViaje(p, datos, r).cofre, null, 'viaje ' + i);
   assert.equal(P.aplicaViaje(p, datos, r).cofre.id, 'madriguero-dientes');          // v4: el cofre se abre solo al acabar
   assert.ok(B.cifras(PIEZAS.find((q) => q.id === 'madriguero-dientes')).da.some((t) => /Boca \+1[0-9]/.test(t)));
   assert.equal(B.mejorPara(p, 'dientes').id, 'madriguero-dientes'); assert.equal(B.recomendado(p).accion, 'equipar');
@@ -128,7 +128,7 @@ test('ritmo: ni se vuelca la colección con ahorros ni pasan más de 6 viajes si
   B.abrirTodos(p); while (p.fichas > 0) R.girar(p);
   for (const q of PIEZAS) B.fabricar(p, q.id);
   assert.ok(Object.keys(p.piezas).length <= 16, Object.keys(p.piezas).length);
-  const q = P.nuevoPerfil(); q.semilla = 4;
+  const q = P.nuevoPerfil(); q.semilla = 4; q.viajes = 3;                 // los cofres llegan desde el cuarto viaje
   const r = { mundo: 'huerto', prof: 60, gemas: 1, mineral: 0, cofres: [], hallazgos: [], huevos: [], estrellas: [], cuenta: {} };
   let seco = 0, peor = 0, n = 0;
   for (let v = 1; v <= 30; v++) {
@@ -243,12 +243,10 @@ test('las 48 piezas y los 24 efectos funcionan en los tres mundos sin romper nad
   for (const [i, c] of CONJUNTOS.entries()) for (const mundo of datos.MUNDOS) for (const n of [2, 4]) {
     const p = abierto({ piezas: todas(), mascotas: Object.fromEntries(MASCOTAS.map((m) => [m.id, { caricias: 0 }])), mascota: MASCOTAS[i % 4].id, album: ['dedal'], aliados: { miga: { nivel: 3, formas: {} } }, equipo: ['miga'] });
     for (const h of HUECOS.slice(0, n)) { p.piezas[`${c.id}-${h}`] = { nivel: 4, copias: 1 }; p.puesto[h] = `${c.id}-${h}`; }
-    p.ruleta.mutacion = datos.MUTACIONES[i % datos.MUTACIONES.length].id;
     const V = creaViaje(P.configViaje(p, datos, { mundo: mundo.id, semilla: 100 + i }));
-    assert.ok(V.st.opciones >= 1 && V.st.rad > 0.4 && V.st.vel > 1);
+    assert.ok(V.st.rad > 0.4 && V.st.vel > 1);
     V.apunta(7, 6);
     for (let t = 0; t < 4000 && V.fase !== 'fin'; t++) {
-      if (V.fase === 'mutacion') V.elige(0);
       const u = t % 120;
       if (u > 100 && u < 112) V.suelta(); else { V.apunta(7 + Math.sin(t / 90) * 7, V.J.y + (u > 60 && u < 80 ? 0.1 : 5)); V.mueveDedo(); }
       V.J.e = Math.max(V.J.e, t < 3000 ? 8 : -1); V.paso(PASO);

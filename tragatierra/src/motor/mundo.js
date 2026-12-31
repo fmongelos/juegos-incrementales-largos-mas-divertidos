@@ -67,23 +67,9 @@ export function creaRejilla(def, reg, azar, opciones = {}) {
     for (let i = 0; i < n(e.gas ?? 0); i++) { const c = ci(), r = ri(); gen.pon(c, r, 'gas'); gen.pon(c + 1, r, 'gas'); gen.pon(c - 1, r, 'gema'); gen.pon(c + 2, r, 'gema'); }
     for (let i = 0; i < n(e.rocas ?? 4); i++) { const c = ci(), r = ri(); gen.pon(c, r, 'roca'); if (azar() < 0.5) gen.pon(c + 1, r, 'roca'); }
     for (let i = 0; i < n(e.luz ?? 1.35); i++) gen.pon(ci(), ri(), 'luz');
-    for (let i = 0; i < n((e.mineral ?? 1) + (st.minerales || 0)); i++) gen.pon(ci(), ri(), 'mineral');
     if (azar() < (e.raro ?? 0.12) * (1 + (st.raro || 0))) gen.pon(ci(), ri(), 'raro');
   }
 
-  // Cambio de estrato: dos bocas, una segura y otra arriesgada, separadas por piedra madre.
-  const LARGO = 16;
-  function bifurcacion(d) {
-    const riesgoIzq = azar() < 0.5, fin = d + LARGO;
-    for (let c = 0; c < COLS; c++) { const boca = (c >= 1 && c <= 5) || (c >= 9 && c <= 13); gen.pon(c, d, boca ? 'tierra' : 'muro'); gen.pon(c, d - 1, 'tierra'); gen.pon(c, d - 2, 'tierra'); }
-    for (let r = d + 1; r < fin; r++) gen.pon(7, r, 'muro');
-    const a = riesgoIzq ? 0 : 8; // primera columna del lado arriesgado
-    for (let i = 0; i < 3; i++) gen.veta(a + 1 + azar.ent(4), d + 2 + i * 4, 6);
-    gen.disco(a + 3, d + 9, 1, 'gorda');
-    for (let i = 0; i < 6; i++) gen.pon(a + 1 + azar.ent(5), d + 3 + azar.ent(LARGO - 4), 'roca');
-    for (let i = 0; i < 3; i++) gen.pon(a + 1 + azar.ent(5), d + 5 + azar.ent(LARGO - 6), 'mineral');
-    g.bifurcaciones.push({ r: d, riesgo: riesgoIzq ? 0 : 1, premio: '+3 ' + def.mineral.nombre.toLowerCase(), usada: false });
-  }
 
   function generarBanda() {
     r0 = g.genHasta; r1 = r0 + GEN; gen.r0 = r0; gen.r1 = r1;
@@ -102,9 +88,6 @@ export function creaRejilla(def, reg, azar, opciones = {}) {
       def.genera?.(gen);          // lo propio del mundo
       e.genera?.(gen);            // y lo propio del estrato, si tiene
     }
-    if (def.bifurca !== false) for (let k = 1; k < def.estratos.length; k++) { const d = def.estratos[k].d; if (d - 2 >= r0 && d < r1) bifurcacion(d); }
-    // la banda siguiente a la bifurcación puede contener el resto de la piedra
-    for (const b of g.bifurcaciones) if (b.r < r0 && b.r + LARGO > r0) for (let r = r0; r < Math.min(r1, b.r + LARGO); r++) pon(7, r, 'muro');
     // cámara del guardián: piedra madre por suelo hasta que caiga
     if (def.guardian) {
       const ini = camara, suelo = fondo - 6;

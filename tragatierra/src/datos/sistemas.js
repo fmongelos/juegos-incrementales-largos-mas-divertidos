@@ -7,7 +7,6 @@ import { COFRES, RAREZAS } from './cofres.js';
 import { MASCOTAS } from './mascotas.js';
 import { ASPECTOS } from './aspectos.js';
 import { SALAS } from './museo.js';
-import { LOGROS } from './logros.js';
 
 // Tipos de mejora que el motor no traía. regla, guardian, arranque y agua quedan en st y los aplica PERMANENTE (abajo).
 Object.assign(BONOS, {
@@ -44,5 +43,5 @@ export function bonosSistemas(p) {
 }
 export const FUENTES_BONOS = [bonosSistemas];
 
-export { CONJUNTOS, NOMBRE_BONO, PIEZAS, HUECOS, COFRES, RAREZAS, MASCOTAS, ASPECTOS, SALAS, LOGROS };
-export default { PIEZAS, CONJUNTOS, COFRES, MASCOTAS, ASPECTOS, SALAS, LOGROS, FUENTES_BONOS };
+export { CONJUNTOS, NOMBRE_BONO, PIEZAS, HUECOS, COFRES, RAREZAS, MASCOTAS, ASPECTOS, SALAS };
+export default { PIEZAS, CONJUNTOS, COFRES, MASCOTAS, ASPECTOS, SALAS, FUENTES_BONOS };

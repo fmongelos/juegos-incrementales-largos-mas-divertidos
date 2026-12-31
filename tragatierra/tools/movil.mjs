@@ -32,7 +32,7 @@ async function movil(w, h) {
 }
 const toca = (cdp, tipo, x, y) => cdp.send('Input.dispatchTouchEvent', { type: tipo, touchPoints: tipo === 'touchEnd' ? [] : [{ x, y, id: 1 }] });
 // dedo real zigzagueando por debajo de la criatura
-async function arrastra(cdp, p, w, h, seg, hasta) {
+async function arrastra(cdp, p, w, h, seg) {
   await toca(cdp, 'touchStart', w / 2, h * 0.7);
   const ini = Date.now();
   while (Date.now() - ini < seg * 1000) {
@@ -40,7 +40,6 @@ async function arrastra(cdp, p, w, h, seg, hasta) {
     await toca(cdp, 'touchMove', w / 2 + Math.sin(u * 1.7) * w * 0.38, h * 0.66 + Math.sin(u * 3) * h * 0.06);
     await p.waitForTimeout(60);
     const fase = await p.evaluate(() => window.__tt.estado.viaje?.fase);
-    if (fase === 'mutacion') { if (hasta === 'mutacion') break; await p.waitForTimeout(500); await p.locator('.carta').first().tap(); await toca(cdp, 'touchStart', w / 2, h * 0.7); }
     if (fase === 'fin') break;
   }
   await toca(cdp, 'touchEnd');
@@ -54,8 +53,7 @@ for (const [w, h] of [[440, 868], [390, 844], [320, 568]].filter(([w]) => QUE ==
   await p.waitForTimeout(400); await foto(p, `${t}-01-inicio`);
   console.log(t, 'arranque', await estado(p));
   await arrastra(cdp, p, w, h, 8); await foto(p, `${t}-02-jugando`);
-  await arrastra(cdp, p, w, h, 30, 'mutacion');
-  if ((await estado(p)).fase === 'mutacion') { await foto(p, `${t}-03-mutacion`); await p.waitForTimeout(500); await p.locator('.carta').first().tap(); }
+  await arrastra(cdp, p, w, h, 30);
   // interrupción: se oculta la pestaña y se mata
   await arrastra(cdp, p, w, h, 4);
   const antes = await estado(p);
@@ -77,7 +75,7 @@ for (const [w, h] of [[440, 868], [390, 844], [320, 568]].filter(([w]) => QUE ==
   // segundo viaje entero, acelerado
   await q.evaluate(() => { const T = window.__tt; T.semilla(3); T.mandos.viajar(); T.mandos.apunta(7, 8); });
   for (let i = 0; i < 80; i++) {
-    const f = await q.evaluate((k) => { const T = window.__tt, V = T.V; if (!V) return 'fin'; if (V.fase === 'mutacion') T.mandos.elige(0); V.apunta(7.5 + Math.sin(k) * 5.5, V.J.y + 4); V.mueveDedo(); T.avanzar(1); return V.fase; }, i);
+    const f = await q.evaluate((k) => { const T = window.__tt, V = T.V; if (!V) return 'fin'; V.apunta(7.5 + Math.sin(k) * 5.5, V.J.y + 4); V.mueveDedo(); T.avanzar(1); return V.fase; }, i);
     if (i === 14) await foto(q, `${t}-07-hondo`);
     if (f === 'fin') break;
   }
@@ -93,7 +91,7 @@ if (QUE === 'todo' || QUE === 'cpu') {
   await p.evaluate(() => { const T = window.__tt, q = T.estado.perfil; q.aliados = { miga: { nivel: 10, formas: {} }, pelusa: { nivel: 10, formas: {} } }; q.equipo = ['miga', 'pelusa']; q.cartas = { boca: 8, iman: 8, energia: 10, rapidez: 8, miga: 10 }; q.atajos = { 'huerto-atajo2': true }; q.viajes = 9; T.semilla(7); T.mandos.viajar(); });
   await p.evaluate(() => {
     window.__m = []; let a = 0;
-    const f = (ms) => { if (a) window.__m.push(ms - a); a = ms; const V = window.__tt.V; if (V) { if (V.fase === 'mutacion') window.__tt.mandos.elige(0); V.J.furia = 1; V.J.e = 30; } requestAnimationFrame(f); };
+    const f = (ms) => { if (a) window.__m.push(ms - a); a = ms; const V = window.__tt.V; if (V) { V.J.furia = 1; V.J.e = 30; } requestAnimationFrame(f); };
     requestAnimationFrame(f);
   });
   await arrastra(cdp, p, 390, 844, 3);

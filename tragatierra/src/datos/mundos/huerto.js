@@ -16,7 +16,7 @@ function tensa(ctx, c, r) {
 
 const topo = {
   id: 'topo', nombre: 'Topo ladrón', r: 0.7,
-  alCrear(ctx, e) { e.botin = 0; e.cd = 0; e.tx = e.x; e.ty = e.y; },
+  alCrear(ctx, e) { e.robado = 0; e.cd = 0; e.tx = e.x; e.ty = e.y; },
   porPaso(ctx, e, dt) {
     const J = ctx.J, dx = e.x - J.x, dy = e.y - J.y, d = Math.hypot(dx, dy) || 1;
     let vel = 1.8;
@@ -31,15 +31,14 @@ const topo = {
     vel *= enTunel ? 1.15 : 0.75;
     if (m > 0.2) { e.vx = mx / m; e.vy = my / m; e.x = Math.max(0.7, Math.min(ctx.COLS - 0.7, e.x + e.vx * vel * dt)); if (!ctx.solida(e.x, e.y + e.vy * 0.5)) e.y += e.vy * vel * dt; }
     const c = Math.floor(e.x), r = Math.floor(e.y), k = ctx.celda(c, r);
-    if (k.gema) { ctx.pon(c, r, 'vacio'); e.botin++; ctx.chispas(e.x, e.y, '#ffffff', 3, 4); ctx.sonido('roba'); ctx.emite('topo_roba'); }
+    if (k.gema) { ctx.pon(c, r, 'vacio'); e.robado++; ctx.chispas(e.x, e.y, '#ffffff', 3, 4); ctx.sonido('roba'); ctx.emite('topo_roba'); }
     else if (k.id === 'tierra' || k.id === 'dura') ctx.pon(c, r, 'vacio');
   },
   alRoca(ctx, e) { ctx.cuenta('aplastados'); ctx.texto(e.x, e.y - 2, '¡derrumbe!', '#d6ff4a', 26); topo.alTocar(ctx, e); },
   alTocar(ctx, e) {
     e.vivo = false; ctx.cuenta('topos');
-    ctx.gana(8 + e.botin * 3, e.x - 0.5, e.y, '#fff27a');
-    if (e.botin >= 3) ctx.mineral(1, e.x, e.y - 1);
-    ctx.texto(e.x, e.y - 1.2, e.botin ? '¡devuelto!' : '¡cazado!', '#fff', 26);
+    ctx.gana(8 + e.robado * 3, e.x - 0.5, e.y, '#fff27a');
+    ctx.texto(e.x, e.y - 1.2, e.robado ? '¡devuelto!' : '¡cazado!', '#fff', 26);
     ctx.chispas(e.x, e.y, '#c9a27a', 18, 10); ctx.sacude(5); ctx.sonido('topo'); ctx.emite('topo_atrapado');
   },
 };
@@ -95,7 +94,7 @@ const nabo = {
 };
 
 export default {
-  id: 'huerto', nombre: 'El Huerto', recomienda: 70, elite: 'topo', profundo: 480, bifurca: true, premioCorazon: 2000,
+  id: 'huerto', nombre: 'El Huerto', recomienda: 70, elite: 'topo', profundo: 480, premioCorazon: 2000,
   lema: 'Las raíces elásticas te lanzan', musica: 'huerto', paleta: { cielo: ['#2b1d6e', '#e8679b', '#ffc56b'], colinas: ['#6b3b8f', '#3f8f52'], cesped: ['#6fdc3c', '#4bb52a'] },
   mineral: { id: 'ambar', nombre: 'Ámbar', color: '#ffb02e' },
   escenas: HUERTO,
@@ -120,7 +119,7 @@ export default {
         ctx.cuenta('impulsos'); ctx.maximo('cadena', ctx.V.cadena);
         if (ctx.V.cuenta.impulsos <= 24) ctx.tiempo(0.45);        // tensar raíces alarga el viaje: merece desviarse
         if (ctx.V.cadena >= 2) {                                   // y encadenarlas paga, también en ámbar
-          ctx.gana(10 * Math.min(6, ctx.V.cadena), c, r, '#d6ff4a'); ctx.mineral(1, ctx.J.x, ctx.J.y - 1, 'regla');
+          ctx.gana(10 * Math.min(6, ctx.V.cadena), c, r, '#d6ff4a');
         }
         ctx.impulsa({ seg: 0.7, vel: 2.2, rad: 0.35, fuerza: 8 });
         ctx.sonido('raiz'); ctx.sacude(4); ctx.chispas(ctx.J.x, ctx.J.y, '#d6ff4a', 10, 9);

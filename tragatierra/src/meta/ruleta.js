@@ -78,9 +78,6 @@ export const girar = accion((p) => {
     const l = minerales(p);
     if (l.length > 1) r.mineral += D.MINERAL; else abona(p, l[0].id, D.MINERAL);
     premio = { tipo: 'mineral', cantidad: D.MINERAL, elegir: l.length > 1, mineral: l.length > 1 ? null : l[0].id };
-  } else if (sector === 'mutacion') {
-    const m = DATOS.MUTACIONES[azar.ent(DATOS.MUTACIONES.length)];
-    r.mutacion = m.id; premio = { tipo: 'mutacion', id: m.id, nombre: m.nombre, desc: m.desc };
   } else {
     const e = especial(p, azar);
     r.ganados.push(e.id); if (r.ganados.length > 100) r.ganados.shift();

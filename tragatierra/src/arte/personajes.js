@@ -420,6 +420,19 @@ const AYUDA = { capa, ruta: (p) => ponRuta(p.o, p.dx, p.dy, p.t, p.S), punto: en
 // Caja de la capa trasera de cada uno: [distancia del centro por el cuerpo, medio lado]
 const TRASERA = { bolo: [30, 76], hilda: [18, 80], zumbo: [36, 92], perla: [62, 100], brasa: [66, 104], tictac: [10, 90], nox: [22, 92] };
 const CAJA_CARA = { hilda: [-60, -58, 120, 104], tictac: [-52, -36, 104, 80], otra: [-54, -36, 108, 84] };
+// el aura se hornea pequeña y se estampa: un degradado nuevo cada cuadro, con la cabeza grande, costaba caro
+const RESPLANDORES = new Map();
+function resplandor(color, fuerza) {
+  const clave = color + fuerza;
+  let c = RESPLANDORES.get(clave);
+  if (!c) {
+    c = lienzo(64, 64);
+    const q = c.getContext('2d'), r = q.createRadialGradient(32, 32, 0, 32, 32, 32);
+    r.addColorStop(0.3, alfa(color, fuerza)); r.addColorStop(1, alfa(color, 0)); q.fillStyle = r; q.fillRect(0, 0, 64, 64);
+    RESPLANDORES.set(clave, c);
+  }
+  return c;
+}
 const AURA = { furia: ['#ffd23a', 96, 0.65], habilidad: [null, 80, 0.55] };
 /** ¿Está ya la pintura? Los primos de Mordi necesitan también la suya. */
 const listo = (id) => !!atlas(id) && (!HAY_PRIMO[id] || !!atlas('mordi'));
@@ -507,7 +520,7 @@ export function personaje(g, x, y, tam, t, o = NADA) {
   const A = AURA[e];
   if (atlas(id)) { // pintado: sombra y aura con relleno, no con estampas
     if (o.sombra !== false) { g.fillStyle = 'rgba(20,4,30,.26)'; g.beginPath(); g.ellipse(-cos(ang) * 10 + 4, -sen(ang) * 10 + 12, 46, 40, 0, 0, TAU); g.fill(); }
-    if (A) { const color = A[0] || P.claro, r = g.createRadialGradient(0, 0, 0, 0, 0, A[1]); r.addColorStop(0.3, alfa(color, A[2])); r.addColorStop(1, alfa(color, 0)); g.fillStyle = r; g.beginPath(); g.arc(0, 0, A[1], 0, TAU); g.fill(); }
+    if (A) g.drawImage(resplandor((e === 'furia' && id !== 'mordi' ? null : A[0]) || P.claro, A[2]), -A[1], -A[1], A[1] * 2, A[1] * 2);
     if (e === 'dolor') g.translate(sen(t * 40) * 2.5, 0);
     else g.translate(0, e === 'feliz' ? -abs(sen(t * 9)) * 5 : sen(t * (e === 'muerde' ? 9 : 2.6)) * 1.2);
   } else {

@@ -35,3 +35,26 @@ Contrato de tarjetas, apertura escalonada, una moneda, meta cobrada en el mismo 
 
 - Tres piezas Madriguero venían de misiones que ya no las entregan: ahora salen en cofres.
 - El desgaste de energía del Panal duraba 4 s el primer viaje con poco equipo: se separó de la dureza de la roca.
+
+## v4.1 (la partida se poda)
+
+Retiradas, porque su función ya no existe:
+- «las mutaciones se abren con los viajes» (abuso) y «una mutación pausa, se elige y puede evolucionar» (motor): no hay mutaciones.
+
+Cambiadas sin aflojar límites:
+- «cofres: cerca de 0,8 por viaje» parte de un perfil con 5 viajes (antes del cuarto no hay cofres).
+- «tras el primer viaje siempre se puede comprar algo» mira las tarjetas, no el catálogo viejo.
+- «300 vidas al azar» incluye recuperar un viaje cortado, para seguir llegando a las 25 acciones.
+- «cortar el viaje nunca rinde más» mide gemas en vez de ámbar.
+
+Nuevas (v4.test): cifras, resultado que suma y puertas; barra de energía igual a la tarjeta; frenesí por personaje; metas sin «N/N» sin cobrar ni viajes de otro mundo; huevos a nivel 1 y polvo estelar a gemas.
+
+### v4.1 en `v4.test` y `sistemas.test`: qué cambia en cada una y por qué
+
+- **Contrato de tarjetas:** ya no hay adelanto de las Grutas; ahora exige exactamente 9 y que las de Grutas salgan al llegar.
+- **Una moneda:** se quitan las comprobaciones de mutaciones; exige que no haya ninguna y que el viaje no traiga mineral.
+- **Seis migraciones (y las dos de 0 viajes):** el suelo es la fortuna antigua ÷10 (antes, sin dividir). Se mantienen árbol, piezas, aliados, tope de regalo y cifra del aviso.
+- **Meta nunca ya cumplida / metas a tiro:** con menos de 5 viajes exige que no haya meta; desde ahí, lo de antes.
+- **Primer cofre:** llega en el viaje 4 (antes en el 2) y exige que no haya ninguno en los tres primeros.
+- **Amuleto de la Corona, ritmo de piezas:** el perfil parte pasado el viaje 3. «Ritmo» conserva sus límites (8 a 14 piezas, 6 viajes de sequía); para cumplirlos la sequía asegurada baja de 5 a 4 viajes.
+- **Nueva:** una partida v4.0 conserva todo, sus gemas quedan en ÷10 y ningún precio supera el antiguo ÷10.

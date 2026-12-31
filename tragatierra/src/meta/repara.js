@@ -52,8 +52,8 @@ const huevos = (v, ruta, avisos) => {
   for (const h of l) campo(h, 'desde', num, cero, ruta + '.', avisos);
   return l.length === v.length ? v : l;
 };
-const enCurso = (v) => (v === null || (esObj(v) && ['gemas', 'mineral', 'prof', 'dur'].every((k) => num(v[k]) === v[k]) && esObj(v.cuenta)
-  && ['estrellas', 'huevos', 'hallazgos'].every((k) => Array.isArray(v[k]))) ? v : undefined);
+const enCurso = (v) => (v === null || (esObj(v) && ['gemas', 'prof', 'dur'].every((k) => num(v[k]) === v[k]) && esObj(v.cuenta)
+  && ['estrellas', 'hallazgos'].every((k) => Array.isArray(v[k]))) ? v : undefined);
 const garantia = (v) => (!Array.isArray(v) ? undefined : v.length === 5 && v.every((x) => cuenta(x) === x) ? v : [0, 1, 2, 3, 4].map((i) => cuenta(v[i]) ?? 0));
 
 function reglas(base) {
@@ -62,7 +62,7 @@ function reglas(base) {
   return {
     viajes: [cuenta, cero], estelar: [num, cero], ganado: [num, cero], gemas: [num, cero], fichas: [num, cero], chatarra: [num, cero], planeta: [num, cero],
     semilla: [(v) => (Number.isInteger(v) && v >= 0 && v < 2 ** 32 ? v : undefined), cero], tiradas: [cuenta, cero],
-    cartas: [mapa(entero(0, 40)), dic], meta: [objeto, () => base.meta], minerales: [mapa(num), dic], cofres: [mapa(cuenta), dic], constelacion: [mapa(num), dic], arbol: [mapa(num), dic], fragua: [mapa(num), dic], totales: [mapa(num), dic], cola: [textos, lista],
+    cartas: [mapa(entero(0, 40)), dic], meta: [objeto, () => base.meta], ayuda: [objeto, () => base.ayuda], minerales: [mapa(num), dic], cofres: [mapa(cuenta), dic], constelacion: [mapa(num), dic], arbol: [mapa(num), dic], fragua: [mapa(num), dic], totales: [mapa(num), dic], cola: [textos, lista],
     atajos: [mapa(bool), dic], presion: [mapa(entero(0, 5)), dic], puesto: [mapa(texto), dic], piezas: [mapa(pieza), dic], mascotas: [mapa(mascota), dic],
     personajes: [mapa(personaje), de('personajes')], aliados: [mapa(aliado), dic], misiones: [mapa(mision), dic], mundos: [mapa(mundo), dic],
     equipo: [textos, lista], fijadas: [textos, lista], album: [textos, lista], logros: [textos, lista], sellos: [textos, lista], museo: [textos, lista],

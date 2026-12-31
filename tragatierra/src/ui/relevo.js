@@ -15,8 +15,7 @@ export function graba(V) {
       try { const r = f(...a); g.ordenes.push(orden); return r; } finally { dentro = false; }
     };
   };
-  envuelve('apunta'); envuelve('suelta'); envuelve('mueveDedo'); envuelve('usaHabilidad');
-  envuelve('elige', (a) => [a[0], V.opciones.map((m) => m.id)]);   // las tres ofrecidas: Dudas puede haberlas cambiado
+  envuelve('apunta'); envuelve('suelta'); envuelve('mueveDedo');
   const paso = V.paso;
   V.paso = (dt) => { dentro = true; try { paso(dt); } finally { dentro = false; g.pasos++; } };
   return g;
@@ -28,10 +27,7 @@ export function repite(V, antes) {
   const aplica = (n) => {
     for (; k < antes.ordenes.length && antes.ordenes[k][0] <= n; k++) {
       const [, nombre, ...a] = antes.ordenes[k];
-      if (nombre !== 'elige') { V[nombre](...a); continue; }
-      const ofrecidas = a[1].map((id) => V.cfg.mutaciones.find((m) => m.id === id)).filter(Boolean);
-      if (ofrecidas.length) V.opciones.splice(0, V.opciones.length, ...ofrecidas);
-      V.elige(a[0]);
+      V[nombre]?.(...a);
     }
   };
   for (let n = 0; n < antes.pasos && V.fase !== 'fin'; n++) { aplica(n); V.paso(PASO); }

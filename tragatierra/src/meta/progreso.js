@@ -7,22 +7,22 @@ import { aplicaBonos, sumaBonos } from '../motor/bonos.js';
 import { PIEZAS, CONJUNTOS, MASCOTAS, SALAS, PERMANENTE, FUENTES_BONOS, halladasDe } from '../datos/sistemas.js';
 import { accion, si, no } from './comun.js';
 import * as T from './tarjetas.js';
-import { PEPITA } from '../datos/tarjetas.js';
 import { abrirTodos } from './botin.js';
 import { RITMO, CUPO_MAX, COFRE_CADA, COFRE_HASTA, ENCARGO_DESDE, ENCARGO_CADA, CORAZON_CADA, SEQUIA, FICHA, HIERRO_ASEGURADO, PAGA_RETO, PAGA_RETO_BASE, textoPagaReto } from '../datos/cofres.js';
 
 export const VERSION = 2;
+const COFRES_DESDE = 4, GUIADOS = 6;     // viajes que siempre acaban con algo que comprar
 export const NIVEL_MAX = 10;
 const ESCALA = { personaje: { gemas: 700, g: 1.7, ambar: 6, desde: 3 }, aliado: { gemas: 500, g: 1.7, ambar: 5, desde: 3 } };
 
 export const nuevoPerfil = () => ({
   v: VERSION, viajes: 0, ganado: 0, gemas: 0, minerales: {}, fichas: 0, chatarra: 0, arbol: {},   // monedas: gemas, mineral de cada mundo, fichas y chatarra
-  piezas: {}, puesto: {}, mascotas: {}, cofres: {}, constelacion: {}, planeta: 0,   // colección {id:{nivel,copias,marcada?}}, ranuras, planeta más lejano
+  ayuda: { secos: 0, niveles: 0 }, piezas: {}, puesto: {}, mascotas: {}, cofres: {}, constelacion: {}, planeta: 0,   // colección {id:{nivel,copias,marcada?}}, ranuras, planeta más lejano
   semilla: 0, tiradas: 0, estelar: 0, botin: { garantia: [0, 0, 0, 0, 0], ultimoCofre: 0, sinNueva: 0, cupo: CUPO_MAX, porDefecto: 'fundir', objetivo: null },
   ruleta: { giros: 0, sinEspecial: 0, compradas: 0, viajes: 0, ganados: [], mutacion: null, mineral: 0 },
   mascota: null, aspectos: { tenidos: [], puestos: {} }, bazar: { ronda: 0, comprado: [] }, museo: [], totales: {},
   personajes: { mordi: { nivel: 1, talentos: [] } }, personaje: 'mordi',
-  aliados: {}, equipo: [], fragua: {}, huevos: [], cartas: {}, meta: { ref: null, hay: 0, viajes: 0, saltadas: [] }, v4: 1,   // los aliados se compran como tarjetas
+  aliados: {}, equipo: [], fragua: {}, huevos: [], cartas: {}, meta: { ref: null, hay: 0, viajes: 0, saltadas: [] }, v4: 2,   // los aliados se compran como tarjetas
   misiones: {}, fijadas: [], mundos: {}, mundo: 'huerto', atajos: {}, atajoActivo: true, album: [], logros: [], sellos: [],
   ajustes: { mudo: false, relativo: false }, presion: {}, enCurso: null, cola: [],   // cola: sistemas listos que aún no se han presentado
 });
@@ -168,16 +168,15 @@ export function configViaje(p, datos, opciones = {}) {
     piezas: extrasViaje(p, datos),
     mascota: null, viajeMundo: rm?.viajes || 0, record: rm?.record || 0, recordPrevio: rm?.record || 0, presion: 0,
     bonos: bonosDe(p, datos),
-    // cambios al excavar: desde el cuarto viaje y como mucho dos por viaje
-    mutaciones: p.viajes >= 3 ? datos.MUTACIONES.filter((m) => (DESDE.mutacion[m.id] || 0) <= p.viajes) : [], evoluciones: datos.EVOLUCIONES, maxMutaciones: 2,
-    evento: null,
+    mutaciones: [], evoluciones: [],
     // ayuda al que se atasca: varios viajes sin récord dan ánimo; un guardián que te venció sigue herido
-    animo: rm?.corazon ? 0 : Math.min(16, Math.floor((rm?.sinAvance || 0) / 2)
+    animo: rm?.corazon ? 0 : Math.min(32, Math.floor((rm?.sinAvance || 0) / 2)
+      + Math.floor((p.ayuda?.secos || 0) / 2)       // sin nada que comprar y sin bajar más: cada vez más fuerza
       + Math.floor(Math.max(0, (rm?.viajes || 0) - 30) / 3) * (mundo.planeta ? 0 : 1)),
     heridas: Math.min(3, rm?.heridas || 0),
     // una sola meta: solo esa estrella puede caer en este viaje
     misiones: hecha && hecha.m.mundo === mundo.id ? [{ def: hecha.m, estrellas: [0, 1, 2].map((i) => i !== hecha.i), total: { ...p.misiones[hecha.m.id]?.total } }] : [],
-    sellos: [], huevos: [], album: p.album.slice(), inicio: T.inicioDe(p, rm?.record || 0), caja: false, pepita: PEPITA[mundo.id] || PEPITA.panal,
+    sellos: [], huevos: [], album: p.album.slice(), inicio: T.inicioDe(p, rm?.record || 0), sinCofres: p.viajes < COFRES_DESDE - 1,        // cofres y piezas: desde el cuarto viaje
     semilla: opciones.semilla ?? ((Math.random() * 2 ** 32) >>> 0),
   };
 }
@@ -195,11 +194,7 @@ export function entregaPremio(p, datos, premio = {}, nuevos = []) {
   if (premio.pieza && ganaPieza(p, premio.pieza)) nuevos.push({ tipo: 'pieza', id: premio.pieza });
   if (premio.aspecto && !p.aspectos.tenidos.includes(premio.aspecto)) { p.aspectos.tenidos.push(premio.aspecto); nuevos.push({ tipo: 'aspecto', id: premio.aspecto }); }
   for (const k in premio) if (typeof premio[k] === 'number') abona(p, k, premio[k]);
-  if (premio.huevo && !p.aliados[premio.huevo] && !p.huevos.some((h) => h.id === premio.huevo)) {
-    const viaje = DESDE.aliado[premio.huevo] || 0;                       // ganado ya; aparece cuando le toca
-    p.huevos.push({ id: premio.huevo, desde: 16, viaje });
-    if (viaje <= p.viajes + 1) nuevos.push({ tipo: 'huevo', id: premio.huevo });
-  }
+  if (premio.huevo && T.daAliado(p, datos, premio.huevo)) nuevos.push({ tipo: 'aliado', id: premio.huevo });
   if (premio.personaje && !p.personajes[premio.personaje] && p.viajes >= (DESDE.personaje[premio.personaje] || 0)) { p.personajes[premio.personaje] = { nivel: 1, talentos: [] }; nuevos.push({ tipo: 'personaje', id: premio.personaje }); }
 }
 
@@ -214,14 +209,13 @@ export function aplicaViaje(p, datos, r) {
   p.enCurso = null;
   if (!r) return null;
   const mundo = mundoDe(datos, r.mundo) || datos.MUNDOS[0], rm = registroMundo(p, mundo.registro || mundo.id);
-  const informe = { gemas: r.gemas, mineral: 0, prof: r.prof, record: r.prof > rm.record, antes: rm.record, gano: r.gano, estrellas: [], nuevos: [], cofres: [], cofre: null, meta: null, vendido: 0 };
+  const antesDe = p.gemas, informe = { gemas: r.gemas, excavado: r.gemas - (r.bonoProf || 0), hondo: r.bonoProf || 0, prof: r.prof, record: r.prof > rm.record, antes: rm.record, gano: r.gano, estrellas: [], nuevos: [], cofres: [], cofre: null, meta: null, vendido: 0 };
   const hecha = T.metaActual(p, datos), salida = T.inicioDe(p, rm.record);
   const abiertas = new Set(T.tarjetas(p, datos).filter((x) => x.estado !== 'cerrada').map((x) => x.id));
   const primerGuardian = r.guardianCaido && !rm.guardian, yaDespierto = rm.corazon;
   // un viaje abandonado antes de tiempo se cobra, pero no cuenta: ni cofres ni mundo
   const vale = r.vale !== false;
   p.gemas += r.gemas; p.ganado += r.gemas;
-  if (r.mineral > 0) { const g = r.mineral * (PEPITA[mundo.id] || PEPITA.panal); p.gemas += g; p.ganado += g; informe.gemas += g; }
   if (vale) { p.viajes++; rm.viajes++; } else informe.noCuenta = true;
   if (vale) {
     rm.sinAvance = r.prof > rm.record + 5 ? 0 : Math.min(999, (rm.sinAvance || 0) + 1);
@@ -238,24 +232,27 @@ export function aplicaViaje(p, datos, r) {
   // la meta se cobra sola
   let lograda = false;
   if (hecha && hecha.m.mundo === mundo.id) {
+    const antesHay = p.meta?.ref === hecha.m.id + hecha.i ? p.meta.hay || 0 : 0;
     const reg = hecha.libre ? { estrellas: [], total: {} } : registroMision(p, hecha.m.id);
     if (hecha.s.total) reg.total[hecha.s.cuenta] = (reg.total[hecha.s.cuenta] || 0) + (r.cuenta[hecha.s.cuenta] || 0);
-    lograda = r.estrellas.some((x) => x[0] === hecha.m.id && x[1] === hecha.i);
+    // lo que se enseña como hecho se cobra: la misma cuenta que pinta «hay/de» decide el pago
+    const hay = hecha.s.total ? reg.total[hecha.s.cuenta] : Math.max(antesHay, r.cuenta[hecha.s.cuenta] || 0);
+    lograda = hay >= hecha.s.meta || r.estrellas.some((x) => x[0] === hecha.m.id && x[1] === hecha.i);
     if (lograda) {
       reg.estrellas[hecha.i] = true;
       cobraMeta(p, datos, hecha, informe);
     }
   }
-  T.sigueMeta(p, datos, hecha, r.cuenta, lograda);
+  T.sigueMeta(p, datos, hecha, r.cuenta, lograda, mundo.id);
   // si la meta que sale ahora ya la cumplió este viaje, se cobra aquí mismo (nunca «0/60» después de bajar 87 m)
-  for (let k = 0; vale && k < 3; k++) {
+  for (let k = 0; vale && hecha && k < 3; k++) {       // solo si la meta ya se enseñaba
     const x = T.metaActual(p, datos, true);
     if (!x || x.m.mundo !== mundo.id || !T.yaCumplida(x, r.cuenta, Math.max(r.prof - salida, x.s.como || x.s.si ? 0 : rm.record))) break;
     if (!x.libre) registroMision(p, x.m.id).estrellas[x.i] = true;
     cobraMeta(p, datos, x, informe);
     T.sigueMeta(p, datos, x, r.cuenta, true);
   }
-  if (vale) despuesDelViaje(p, datos, r, rm, informe, { primerGuardian, yaDespierto });
+  if (vale && p.viajes >= COFRES_DESDE) despuesDelViaje(p, datos, r, rm, informe, { primerGuardian, yaDespierto });
   if (informe.abrir) {
     p.botin.porDefecto = 'chatarra';
     const piezas = (abrirTodos(p).cofres || []).flatMap((c) => c.piezas);
@@ -266,14 +263,41 @@ export function aplicaViaje(p, datos, r) {
     for (const x of nuevas) informe.nuevos.push({ tipo: 'pieza', id: x.id });
   }
   informe.vendido = T.unaMoneda(p, datos);
-  informe.gemas += informe.vendido;
-  // primera compra asegurada tras el primer viaje
-  if (vale && p.viajes === 1) {
-    const min = Math.min(...T.tarjetas(p, datos).filter((x) => x.estado === 'cara' || x.estado === 'comprable').map((x) => x.precio));
+  // los primeros viajes siempre acaban con al menos una tarjeta que se puede comprar
+  if (vale && p.viajes <= GUIADOS) {
+    const l = T.tarjetas(p, datos).filter((x) => x.estado === 'cara' || x.estado === 'comprable');
+    const min = Math.min(...l.map((x) => x.precio));
     if (Number.isFinite(min) && p.gemas < min) { informe.regalo = min - p.gemas; p.ganado += informe.regalo; p.gemas = min; }
   }
+  // la primera meta que se enseña no puede estar ya hecha por este mismo viaje: esa queda para después
+  for (let k = 0; vale && p.viajes === 5 && k < 6; k++) {
+    const x = T.metaActual(p, datos);
+    if (!x || x.libre || x.m.mundo !== mundo.id || !T.yaCumplida(x, r.cuenta, r.prof)) break;
+    p.meta.saltadas = [...p.meta.saltadas, x.m.id + x.i];
+  }
+  if (vale) animaAlAtascado(p, datos, informe);
+  // la cuenta del resultado: `gemas` es todo lo que entró y `partes` suma exactamente eso
+  informe.gemas = p.gemas - antesDe;
+  const otras = [['¡Meta cumplida!', informe.meta?.premio], ['Regalo por no rendirte', informe.ayuda?.gemas], ['Piezas repetidas', informe.vendido], ['Regalo de bienvenida', informe.regalo]].filter((x) => x[1] > 0);
+  const resto = informe.gemas - otras.reduce((s, x) => s + x[1], 0) - informe.hondo;
+  informe.partes = [['Excavado', resto], ['Por llegar hondo', informe.hondo], ...otras].filter((x) => x[1]).map(([texto, gemas]) => ({ texto, gemas }));
   for (const x of T.tarjetas(p, datos)) if (x.estado !== 'cerrada' && !abiertas.has(x.id)) informe.nuevos.push({ tipo: 'tarjeta', id: x.id });
   return informe;
+}
+
+// Tres viajes sin comprar nada ni batir récord: cae media tarjeta de regalo (nunca más de lo que falta).
+const SECOS = 3;
+function animaAlAtascado(p, datos, informe) {
+  const a = (p.ayuda ||= { secos: 0, niveles: 0 }), niveles = Object.values(p.cartas).reduce((s, n) => s + n, 0);
+  a.secos = niveles > a.niveles || informe.prof > informe.antes + 5 ? 0 : a.secos + 1;
+  a.niveles = niveles;
+  if (a.secos < SECOS) return;
+  const barata = Math.min(...T.tarjetas(p, datos).filter((x) => x.estado === 'cara').map((x) => x.precio));
+  if (!Number.isFinite(barata)) return;
+  const gemas = Math.min(barata - p.gemas, Math.ceil(barata / 2));
+  if (gemas <= 0) return;
+  a.secos = 0; p.gemas += gemas; p.ganado += gemas;
+  informe.ayuda = { texto: 'Regalo por no rendirte', gemas };
 }
 
 // El cofre más modesto que aún puede traer una pieza nueva en un mundo ya visitado (las de guardián piden cristal).
@@ -297,7 +321,7 @@ function despuesDelViaje(p, datos, r, rm, informe, { primerGuardian, yaDespierto
   p.botin.sinNueva++;
   p.botin.cupo = Math.min(CUPO_MAX, p.botin.cupo + 1);
   const sequia = p.botin.sinNueva >= SEQUIA[0] ? cofreContraSequia(p) : null;
-  if (!Object.keys(p.cofres).length && ((p.viajes === 2 && !p.totales.abiertos) || sequia)) cofre(sequia || 'madera');
+  if (!Object.keys(p.cofres).length && ((p.viajes === COFRES_DESDE && !p.totales.abiertos) || sequia)) cofre(sequia || 'madera');
   if (p.mundos.panal?.guardian && !p.piezas['corona-amuleto']) { ganaPieza(p, 'corona-amuleto'); informe.nuevos.push({ tipo: 'pieza', id: 'corona-amuleto' }); }
   for (const k of ['topos', 'impulsos', 'cofres', 'gemas']) if (r.cuenta[k]) p.totales[k] = (p.totales[k] || 0) + r.cuenta[k];
   for (const m of datos.MISIONES) m.estrellas.forEach((s, i) => { if (s.premio.personaje && p.misiones[m.id]?.estrellas[i]) entregaPremio(p, datos, { personaje: s.premio.personaje }, informe.nuevos); });

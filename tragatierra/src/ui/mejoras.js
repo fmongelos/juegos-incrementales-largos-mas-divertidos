@@ -4,13 +4,14 @@ import { el, boton, pic, ic, pon, estaQuieto, bloquea } from './componentes.js';
 import { fmt } from '../meta/numeros.js';
 import { ilustra } from './ilustra.js';
 import { pintaCriatura, criaturaViva } from './criatura.js';
-import { corazon } from '../arte/criaturas-mundo.js';
+import { corazonRosa } from './dibujos.js';
 import { icono } from '../arte/iconos.js';
 import * as T from '../meta/tarjetas.js';
 import * as B from '../meta/botin.js';
 import { icoPieza } from './armeria.js';
 import { PIEZAS } from '../datos/sistemas.js';
 import { monta as historia } from './historia.js';
+import { mundoAbierto } from '../meta/progreso.js';
 
 function casita(g, w, h) {   // engranaje
   g.translate(w / 2, h / 2); g.fillStyle = '#fff4e0'; g.beginPath();
@@ -30,7 +31,7 @@ function mapaZonas(g, w, h, mundo, record, despierto) {
     if (vista) icono(g, 'gema', (a + b) / 2, y + 10, 14);
     else if (b - a > 20) { g.fillStyle = '#fff'; g.font = '900 13px Rubik,system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('?', (a + b) / 2, y + 10); }
   });
-  corazon(g, X(fin) + 25, y + 9, 19, 0.3, { mundo: mundo.id, despierto });
+  corazonRosa(g, X(fin) + 27, y + 9, 17, despierto);
   const rx = X(record);
   if (record > 0) { g.fillStyle = '#1d0926'; g.fillRect(rx - 3, y - 8, 6, 30); g.fillStyle = '#fff'; g.fillRect(rx - 1, y - 7, 2, 28); }
   g.font = '900 13px Rubik,system-ui'; g.textBaseline = 'bottom'; g.lineWidth = 4; g.strokeStyle = '#1d0926'; g.lineJoin = 'round';
@@ -40,6 +41,12 @@ function mapaZonas(g, w, h, mundo, record, despierto) {
   rot(`Corazón ${fin} m`, w - 2, 'right', '#ff9ab8');
 }
 
+/** El cartel de lo recién comprado: un segundo y sin estorbar a los toques. */
+function anuncia(raiz, texto) {
+  raiz.querySelector('.p-anuncio')?.remove();
+  const c = el('div', { class: 'p-anuncio', role: 'status' }, texto);
+  raiz.append(c); setTimeout(() => c.remove(), 1200);
+}
 let ultimo = null;   // el informe del viaje que se está enseñando
 export function monta(raiz, app, extra) {
   if (extra !== undefined) ultimo = extra?.informe || null;
@@ -53,17 +60,20 @@ export function monta(raiz, app, extra) {
   const antes = raiz.dataset.pantalla === 'principal' ? raiz.querySelector('.p-medio')?.scrollTop || 0 : 0;
   if (raiz.dataset.pantalla !== 'principal' || extra !== undefined) bloquea();   // el dedo que venía del viaje no compra
   raiz.dataset.pantalla = 'principal';
-  const lista = T.tarjetas(p, datos);
+  const lista = T.tarjetas(p, datos).filter((t) => t.mundo === 'huerto' || mundoAbierto(p, datos, t.mundo));   // las de otro mundo, al llegar
 
   const redondo = (dibujo, texto, fn) => boton([dibujo, el('span', {}, texto)], fn, 'p-redondo');
-  const hayEquipo = Object.keys(p.piezas).length > 0 || Object.keys(p.personajes).length > 1 || p.aspectos.tenidos.length > 0;
-  const hayMapa = !!p.mundos.huerto?.corazon || p.mundo !== 'huerto';
+  const hayEquipo = Object.keys(p.piezas).length > 0;
+  const hayMapa = mundoAbierto(p, datos, 'cristal') || p.mundo !== 'huerto';
   const ajustes = boton(pic(28, 28, casita), () => app.abrir('ajustes'), 'p-redondo p-ajustes'); ajustes.setAttribute('aria-label', 'Ajustes');
   const barra = el('div', { class: 'p-barra' }, hayEquipo ? redondo(ic('caparazon', 26), 'Equipo', () => app.abrir('equipo')) : null,
     hayMapa ? redondo(ic('brujula', 26), 'Mapa', () => app.abrir('mapa')) : null, ajustes);
 
   const titulo = !i ? mundo.nombre : i.noCuenta ? 'Saliste pronto' : i.gano ? '¡Llegaste al corazón!' : i.record ? '¡Nuevo récord!' : 'Has bajado';
-  const metros = el('b', {}, String(i ? i.prof : rm.record || 0)), gemas = el('span', {}, i ? String(i.gemas) : '');
+  const logro = p.viajes >= 6 ? i?.meta : null;   // antes del viaje 6 no hay línea de meta: su premio va en lo ganado
+  const aparte = (logro?.premio || 0) + (i?.ayuda?.gemas || 0);   // lo que ya se dice en su línea
+  const ganado = i ? (i.totalAntes === undefined ? i.gemas : (i.total ??= p.gemas) - i.totalAntes - aparte) : 0;
+  const metros = el('b', {}, String(i ? i.prof : rm.record || 0)), gemas = el('span', {}, i ? fmt(ganado) : '');
   const nena = criaturaViva(baja ? 96 : 150, baja ? 62 : 128, { id: p.personaje, estado: i?.record ? 'feliz' : 'reposo' });
   const cab = el('div', { class: 'p-cab' }, nena, el('div', { class: 'p-cifra' }, el('h1', {}, titulo),
     el('div', { class: 'p-metros' }, metros, el('small', {}, 'm')),
@@ -71,28 +81,29 @@ export function monta(raiz, app, extra) {
 
   const mapa = pic(W - 20, baja ? 54 : 66, (g, w, h) => mapaZonas(g, w, h, mundo, rm.record || 0, !!rm.corazon), { clase: 'p-mapa' });
   // una sola meta: estrella, texto y cuánto va; si se acaba de cumplir, se dice (ya está cobrada)
-  const m = T.meta(p, datos);
-  const linea = i?.meta ? el('div', { class: 'p-meta lograda' }, ic('estrellaPremio', 22), el('span', {}, '¡Meta cumplida!'), el('em', {}, `+${fmt(i.meta.premio)}`, ic('gema', 16, 'gemas')))
+  const m = p.viajes >= 6 ? T.meta(p, datos) : null;
+  const linea = logro ? el('div', { class: 'p-meta lograda' }, ic('estrellaPremio', 22), el('span', {}, '¡Meta cumplida!'), el('em', {}, `+${fmt(logro.premio)}`, ic('gema', 16, 'gemas')))
+    : i?.ayuda ? el('div', { class: 'p-meta lograda' }, ic('gema', 22, 'gemas'), el('span', {}, i.ayuda.texto), el('em', {}, `+${fmt(i.ayuda.gemas)}`, ic('gema', 16, 'gemas')))
     : m ? el('div', { class: 'p-meta' }, ic('estrellaPremio', 22), el('span', {}, m.texto), el('b', {}, `${m.hay}/${m.de}`)) : el('span', { class: 'p-meta vacia' });
-  const bolsa = el('div', { class: 'p-bolsa' }, ic('gema', 24, 'gemas'), el('b', {}, fmt(p.gemas)));
+  const total = el('b', {}, fmt(p.gemas)), bolsa = el('div', { class: 'p-bolsa' }, ic('gema', 24, 'gemas'), total);
 
-  const ancho = Math.floor((W - 16 - 14) / 3), alto = Math.max(108, Math.min(154, Math.round((innerHeight - (baja ? 262 : 392)) / 3)));
-  const prieta = baja && !!i?.cofre && !i.cofreVisto;
-  const arte = prieta ? 34 : Math.max(44, alto - 66);
+  const ancho = Math.floor((W - 16 - 14) / 3), alto = baja ? 100 : Math.max(108, Math.min(150, Math.floor((innerHeight - (baja ? 262 : 416)) / 3)));
+  const arte = baja ? 30 : Math.max(36, alto - 76);
   const carta = (t) => {
-    const cerrada = t.estado === 'cerrada', llena = t.estado === 'llena';
+    const cerrada = t.estado === 'cerrada', llena = t.estado === 'llena', cara = t.estado === 'cara';
     const dibujo = pic(ancho - 8, llena ? 34 : arte, (g, w, h) => ilustra(g, w, h, t, p.personaje, datos));
     const b = boton([dibujo, cerrada ? el('i', { class: 'p-candado' }, ic('est_candado', 30)) : null,
       el('strong', {}, t.nombre),
       el('span', { class: 'p-cambio' }, llena ? el('b', {}, t.antes) : [`${t.antes} ▸ `, el('b', {}, /^(nivel|cada) |^0$/.test(t.antes) ? String(t.despues).replace(/^(nivel|cada) /, '') : t.despues)]),
-      el('span', { class: 'p-precio' }, cerrada ? t.cierre : llena ? 'Máximo' : [ic('gema', 16, 'gemas'), fmt(t.precio)])],
+      cara ? el('span', { class: 'p-precio p-faltan' }, `faltan ${fmt(t.faltan ?? t.precio - p.gemas)}`, el('i', { style: `--p:${Math.round(100 * Math.min(1, p.gemas / t.precio))}%` }))
+        : el('span', { class: 'p-precio' }, cerrada ? t.cierre : llena ? 'Máximo' : [ic('gema', 16, 'gemas'), fmt(t.precio)])],
     () => {
-      if (t.estado === 'comprable') { if (app.haz(T.comprar(p, t.id), 'compra')) { monta(raiz, app); raiz.querySelector(`[data-t="${t.id}"]`)?.classList.add('p-ya'); } return; }
+      if (t.estado === 'comprable') { if (app.haz(T.comprar(p, t.id), 'compra')) { if (i) i.total = undefined, i.totalAntes = undefined, i.gemas = ganado; monta(raiz, app); raiz.querySelector(`[data-t="${t.id}"]`)?.classList.add('p-ya'); anuncia(raiz, t.cartel || `¡${t.nombre}!`); } return; }
       app.suena('no'); b.classList.add('p-no'); setTimeout(() => b.classList.remove('p-no'), 400);
       app.avisa(cerrada ? `Se abre: ${t.cierre}` : llena ? 'Ya está al máximo' : `Te faltan ${fmt(t.precio - p.gemas)} gemas`);
     }, 'p-carta p-' + t.estado);
     b.dataset.t = t.id;
-    if (!llena) b.style.height = (prieta ? 98 : alto) + 'px';
+    if (!llena) b.style[p.ajustes.grande ? 'minHeight' : 'height'] = alto + 'px';   // con letra grande crecen: nada se corta
     return b;
   };
   const medio = el('div', { class: 'p-medio' }, mapa, el('div', { class: 'p-fila' }, linea, bolsa), el('div', { class: 'p-cartas' }, lista.map(carta)));
@@ -101,17 +112,17 @@ export function monta(raiz, app, extra) {
   const c = i?.cofre && !i.cofreVisto ? i.cofre : null, q = c && B.piezas(p).find((x) => x.id === c.id);
   const cierraCofre = () => { i.cofreVisto = true; monta(raiz, app); };
   // una sola fila: dibujo, nombre, efecto en pocas palabras y el botón; arriba, los metros y las gemas del viaje
-  const efecto = () => PIEZAS.find((x) => x.id === c.id)?.corto || (c.mejor ? 'Mejor que la tuya' : c.nueva ? 'Guardada en Equipo' : i.vendido ? `Vendida: +${fmt(i.vendido)}` : 'Repetida: guardada');
+  const efecto = () => (!c.nueva ? (i.vendido ? `Vendida: +${fmt(i.vendido)} gemas` : 'Ya la tenías') : PIEZAS.find((x) => x.id === c.id)?.corto || (c.mejor ? 'Mejor que la tuya' : 'Guardada en Equipo'));
   const hallazgo = q ? [el('div', { class: 'p-corto' }, el('b', {}, `${i.prof} m`), ' · ', el('span', {}, `+${fmt(i.gemas)}`), ic('gema', 18, 'gemas')),
     el('div', { class: 'p-hallazgo' }, icoPieza(q, 48), el('div', { class: 'datos' }, el('strong', {}, q.nombre), el('small', {}, efecto())),
       c.mejor && p.puesto[c.hueco] !== c.id ? boton('PONÉRMELO', () => { if (app.haz(T.ponerse(p, c.id), 'premio')) cierraCofre(); }, 'p-pon') : boton('VALE', cierraCofre, 'p-pon'))] : null;
-  pon(raiz, el('section', { class: 'pantalla principal-p' + (baja ? ' baja' : '') + (q ? ' con-cofre' : '') }, barra, hallazgo || cab, medio, el('div', { class: 'p-pie' }, otra)));
+  pon(raiz, el('section', { class: 'pantalla principal-p' + (baja ? ' baja' : '') + (q ? ' con-cofre' : '') }, barra, el('div', { class: 'p-arriba' }, hallazgo || cab), medio, el('div', { class: 'p-pie' }, otra)));
   medio.scrollTop = antes;
 
-  // las cifras suben contando
+  // las cifras suben contando: el total, desde lo que había antes
   if (i && extra !== undefined && !estaQuieto()) {
     const t0 = performance.now();
-    const cuenta = () => { if (!metros.isConnected) return; const k = Math.min(1, (performance.now() - t0) / 900), s = 1 - (1 - k) ** 3; metros.textContent = Math.round(i.prof * s); gemas.textContent = Math.round(i.gemas * s); if (k < 1) requestAnimationFrame(cuenta); };
+    const cuenta = () => { if (!metros.isConnected) return; const k = Math.min(1, (performance.now() - t0) / 900), s = 1 - (1 - k) ** 3; metros.textContent = Math.round(i.prof * s); gemas.textContent = fmt(Math.round(ganado * s)); if (i.totalAntes !== undefined) total.textContent = fmt(Math.round(i.totalAntes + (p.gemas - i.totalAntes) * s)); if (k < 1) requestAnimationFrame(cuenta); };
     cuenta();
   }
 }

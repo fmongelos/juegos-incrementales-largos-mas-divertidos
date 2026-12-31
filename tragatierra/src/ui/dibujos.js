@@ -1,7 +1,7 @@
 // Escenas compartidas por las pantallas: planetas, cuevas de la madriguera y recompensas.
 import { TAU, TINTA, mezcla, halo, disco, pieza, pCirculo, pElipse, pBlando, superficie, sombraSuave } from '../arte/materiales.js';
 import { MUNDOS as ARTE, dibujaGema } from '../arte/mundos.js';
-import { corazon } from '../arte/criaturas-mundo.js';
+import { corazon, pCorazon } from '../arte/criaturas-mundo.js';
 
 export const ORDEN_MUNDOS = ['huerto', 'cristal', 'panal', 'mar', 'fragua', 'reloj', 'luna', 'bostezo'];
 
@@ -43,3 +43,18 @@ export function adornos(g, w, h, t, nivel) {
 export function mesa(g, x, y, w) { superficie(g, 'madera', x - w / 2, y, w, 26, { radio: 6 }); }
 export function huecoBase(g, x, y, r) { sombraSuave(g, x, y, r, r * 0.3, 0.5); }
 export { dibujaGema, halo, disco, pieza, pCirculo, pElipse, pBlando, TINTA, mezcla };
+
+/** El corazón del planeta en pequeño: rosa y claro. Dormido es el mismo, apagado y con los ojos cerrados. */
+export function corazonRosa(g, x, y, r, despierto) {
+  g.save(); g.translate(x, y); g.lineJoin = g.lineCap = 'round';
+  const forma = pCorazon(r);
+  g.strokeStyle = '#1d0926'; g.lineWidth = Math.max(3, r * 0.3); g.stroke(forma);
+  g.fillStyle = despierto ? '#ff5c8a' : '#c4618a'; g.fill(forma);
+  g.fillStyle = despierto ? '#ffffffb0' : '#ffffff55'; g.beginPath(); g.ellipse(-r * 0.52, -r * 0.42, r * 0.2, r * 0.13, -0.6, 0, 6.3); g.fill();
+  g.strokeStyle = g.fillStyle = '#1d0926'; g.lineWidth = Math.max(1.6, r * 0.13);
+  for (const s of [-1, 1]) {
+    g.beginPath();
+    if (despierto) { g.arc(s * r * 0.33, -r * 0.06, r * 0.12, 0, 6.3); g.fill(); } else { g.arc(s * r * 0.33, -r * 0.14, r * 0.17, 0.35, 2.8); g.stroke(); }
+  }
+  g.restore();
+}

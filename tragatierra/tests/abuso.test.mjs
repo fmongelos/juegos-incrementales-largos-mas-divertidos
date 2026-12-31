@@ -6,7 +6,7 @@ test('cien viajes abandonados al segundo no dan nada', () => {
   assert.deepEqual(vacios(100), { viajes: 0, cofres: 0, piezas: 0, aliados: 0, mascotas: 0, oficio: 0 });
 });
 
-test('cortar el viaje nunca rinde más mineral por minuto que terminarlo', () => {
+test('cortar el viaje nunca rinde más gemas por minuto que terminarlo', () => {
   for (const nivel of [4, 9]) {
     const entero = porMinuto(300, { nivel });
     for (const seg of [8, 20, 30, 45]) assert.ok(porMinuto(seg, { nivel }) <= entero * 1.02, `nivel ${nivel}, ${seg} s: ${porMinuto(seg, { nivel })} > ${entero}`);
@@ -22,11 +22,3 @@ test('la Fragua traga gemas sin fin, cada vez más cara, y nunca deja saldo nega
   assert.equal(P.fragua(p, datos).find((x) => x.id === 'prisma').abierto, false);
 });
 
-test('las mutaciones se abren con los viajes: ninguna al principio, dos como mucho', async () => {
-  const datos = (await import('../src/datos/index.js')).default, P = await import('../src/meta/progreso.js');
-  const p = P.nuevoPerfil();
-  const mira = (viajes) => { p.viajes = viajes; return P.configViaje(p, datos, { semilla: 1 }); };
-  assert.equal(mira(0).mutaciones.length, 0);
-  const c = mira(10);
-  assert.ok(c.mutaciones.length > 0); assert.equal(c.maxMutaciones, 2);
-});

@@ -38,7 +38,7 @@ function abre(ctx, c, r) {
     for (const [dx, dy] of VECINAS) q.push(x + dx, y + dy);
   }
   const k = ctx.V.mundo.estratos[ctx.J.estrato].val * (ctx.V.res.arpegio || 1);
-  ctx.cuenta('geodas'); ctx.gana(20 * k, c, r, '#ffe14d'); ctx.tiempo(4); ctx.mineral(2, c + 0.5, r - 1, 'regla');
+  ctx.cuenta('geodas'); ctx.gana(20 * k, c, r, '#ffe14d'); ctx.tiempo(4);
   ctx.texto(c + 0.5, r - 1.5, '¡GEODA ABIERTA!', '#ffe14d', 34); ctx.sonido('raro'); ctx.sacude(8); ctx.emite('geoda_abierta', n);
 }
 
@@ -145,7 +145,7 @@ function veta(gen, c, r, n, color) {
 }
 
 export default {
-  id: 'cristal', nombre: 'Grutas de Cristal', recomienda: 20, elite: 'esquirla', profundo: 560, bifurca: true, premioCorazon: 9000, requiere: { corazon: 'huerto' },
+  id: 'cristal', nombre: 'Grutas de Cristal', recomienda: 20, elite: 'esquirla', profundo: 560, premioCorazon: 9000, requiere: { corazon: 'huerto' },
   lema: 'Del mismo color, se parten juntos', musica: 'cristal',
   mineral: { id: 'prisma', nombre: 'Prisma', color: '#c9a2ff' },
   escenas: CRISTAL,
@@ -182,7 +182,6 @@ export default {
         // acorde final: la veta paga más cuanto más larga, y las grandes devuelven tiempo
         if (res.n >= 5) {
           const J = ctx.J, seg = Math.min(5, res.n / 5);
-          ctx.mineral(Math.min(3, Math.floor(res.n / 7)), J.x, J.y - 1.5, 'regla');
           // arpegio: encadenar vetas grandes de colores distintos multiplica el premio
           const arp = res.tono === SIGUIENTE[res.ultimo] ? Math.min(3, (res.arpegio || 1) + 1) : 1;
           res.escala = res.tono === SIGUIENTE[res.ultimo] ? (res.escala || 1) + 1 : 1; ctx.maximo('escala', res.escala);
