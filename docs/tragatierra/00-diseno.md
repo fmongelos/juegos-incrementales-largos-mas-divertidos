@@ -268,3 +268,7 @@ Un dedo, cero decisiones con texto a mitad de viaje. Lo que no se entiende sin l
 **Cuentas claras** (loop 7). Lo comido es siempre tuyo entero; el premio por hondura solo se cobra al acabar el viaje. Un corte accidental paga como un viaje acabado. El resultado enseña las dos partes y suman lo cobrado. Ningún aviso promete algo que no esté puesto. Lo elegido a mano no se cambia solo. Sustituye al pago de 70 % + 10 % al salir.
 
 **Menos en la pantalla de mejoras** (loop 8). «Comprar N» solo sale con 10 compras o más a la vez (quien vuelve con mucho ahorrado). El desglose es una línea y se abre al tocarlo. «Ganadas» es siempre lo que cambió el saldo. Los conjuntos se recogen en una línea dentro de Equipo; no se quitan, porque los pidió el usuario. Imán y Bocaza siguen separadas, como en la piloto.
+
+**Sin condiciones ocultas** (loop 9). Si la pantalla pide algo, cumplirlo lo abre en el acto. Bolo: 600 m. Hilda: despertar El Huerto. Zumbo: despertar las Grutas. Sustituye a los viajes mínimos ocultos (16, 95 y 100).
+
+**Jugar tiene que importar** (loop 9). Tras 2,5 s sin tocar, el personaje se adormila y excava a un tercio. Un viaje sin tocar no puede dar más de la cuarta parte de uno normal, sin contar el cañón.
