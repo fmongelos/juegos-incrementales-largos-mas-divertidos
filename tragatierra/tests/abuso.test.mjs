@@ -6,10 +6,12 @@ test('cien viajes abandonados al segundo no dan nada', () => {
   assert.deepEqual(vacios(100), { viajes: 0, cofres: 0, piezas: 0, aliados: 0, mascotas: 0, oficio: 0 });
 });
 
-test('cortar el viaje nunca rinde más gemas por minuto que terminarlo', () => {
+// Desde el loop 7 lo comido es tuyo entero al salir (sin premio por hondura). Salir al poco no compensa; salir
+// a media bajada puede rendir hasta un 25 % más por minuto: se acepta a cambio de una regla que se entiende.
+test('entrar y salir al momento nunca rinde más que terminar, y a media bajada poco más', () => {
   for (const nivel of [4, 9]) {
     const entero = porMinuto(300, { nivel });
-    for (const seg of [8, 20, 30, 45]) assert.ok(porMinuto(seg, { nivel }) <= entero * 1.02, `nivel ${nivel}, ${seg} s: ${porMinuto(seg, { nivel })} > ${entero}`);
+    for (const seg of [1, 3, 8, 20, 30, 45]) assert.ok(porMinuto(seg, { nivel }) <= entero * (seg <= 8 ? 1.02 : 1.25), `nivel ${nivel}, ${seg} s: ${porMinuto(seg, { nivel })} > ${entero}`);
   }
 });
 

@@ -789,3 +789,44 @@ html:not(.grande) .principal-p.baja .p-carta>strong{grid-area:1/1/2/3}
 html:not(.grande) .principal-p.baja .p-carta>canvas{grid-area:2/1/3/2;border-radius:0}
 html:not(.grande) .principal-p.baja .p-carta>.p-cambio{grid-area:2/2/3/3;display:flex;flex-direction:column;align-items:center;line-height:1.1}
 html:not(.grande) .principal-p.baja .p-carta>.p-precio{grid-area:3/1/4/3;justify-self:stretch}
+
+/* a 320 con «Comprar todo»: la meta y el botón se turnan en la misma fila, sin crecer */
+.principal-p.baja .p-fila.turno button.p-todo{display:none}
+.principal-p.baja .p-fila:not(.turno):has(.p-todo) .p-meta:not(.vacia){flex:1;justify-content:center;gap:3px;padding-left:4px;padding-right:4px}
+.principal-p.baja .p-fila:not(.turno):has(.p-todo) .p-meta:not(.vacia)>span{display:none}
+/* el nombre de la pieza baja a otro renglón antes que cortarse */
+.p-linea strong{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.05}
+
+/* «mejor» encima de la cuenta; en móvil bajo la meta más larga cabe entera en la fila */
+.p-meta b{text-align:center;line-height:1}
+.p-meta b small{display:block;font:700 .75rem/1 Rubik,system-ui;color:#ffe9a8}
+html:not(.grande) .principal-p.baja .p-fila .p-meta{font-size:.8125rem;line-height:1;gap:4px;padding:1px 8px}
+html:not(.grande) .principal-p.baja .p-fila .p-meta>canvas{width:18px!important;height:18px!important}
+html:not(.grande) .principal-p .p-fila:not(:has(.p-todo)) .p-meta:not(.lograda):not(.vacia),html:not(.grande) .principal-p .p-fila.turno .p-meta:not(.lograda),html:not(.grande) .principal-p:not(.baja) .p-fila .p-meta:not(.lograda):not(.vacia){display:grid;grid-template-columns:18px minmax(0,1fr);align-content:center;column-gap:5px;row-gap:1px;border-radius:14px;font-size:.8125rem;line-height:1;padding:1px 8px}
+html:not(.grande) .principal-p .p-fila .p-meta>canvas{width:18px!important;height:18px!important}
+.principal-p .p-fila .p-meta>canvas{grid-row:span 2;align-self:center}
+.principal-p .p-fila .p-meta b{grid-column:2}
+.principal-p .p-fila .p-meta b small{display:inline;margin-right:3px}
+
+/* la tira de la pieza va debajo de la fila de botones: no tapa Equipo ni el engranaje */
+.principal-p .p-barra .p-linea,.principal-p.baja .p-barra .p-linea{inset:100% 8px auto 8px;min-height:34px;height:auto;padding:2px 8px}
+.p-vuela{position:fixed;z-index:20;pointer-events:none}
+.hud .cinta{transition:opacity .2s}
+.hud .cinta.tenue{opacity:.25}
+
+.p-partes{display:flex;flex-direction:column;font:700 .875rem/1.2 Rubik,system-ui;color:#cbbbe8;white-space:nowrap}
+.principal-p.baja .p-partes{font-size:.75rem;line-height:1.1}
+button.p-todo>span{display:flex;align-items:center;justify-content:center;gap:2px;margin:0;white-space:nowrap}
+
+button.p-todo{flex-direction:column;justify-content:center;gap:1px;overflow:hidden}
+.p-carta .p-cambio b{white-space:normal}
+/* móvil bajo: metros y total arriba; las dos partes de la cuenta, en un renglón debajo */
+.principal-p.baja .p-cifra:has(.p-partes){flex-wrap:wrap;row-gap:0}
+.principal-p.baja .p-cifra .p-partes{order:3;flex-direction:row;justify-content:center;gap:10px;width:100%}
+
+.principal-p.baja button.p-todo{padding:2px 3px;font-size:.8125rem}
+.p-carta .p-cambio b.p-texto{font-size:.8125rem;line-height:1.05;padding-right:3px}
+button.p-todo{padding-left:3px;padding-right:3px;max-width:108px;font-size:.8125rem}
+html:not(.grande) .principal-p:not(.baja) .p-carta .p-cambio b.p-texto{font-size:.75rem;white-space:nowrap;padding:0}
+html:not(.grande) .principal-p:not(.baja) .p-cifra .p-partes{font-size:.8125rem;line-height:1.05}
+html:not(.grande) .principal-p:not(.baja) .p-cifra:has(.p-partes) .p-metros b{font-size:3.3rem}

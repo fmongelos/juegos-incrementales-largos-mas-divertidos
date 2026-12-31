@@ -80,7 +80,7 @@ function mira() {
   const otra = raiz.querySelector('.p-otra');
   if (otra && !otra.textContent.includes(window.__tt.estado.perfil.viajes ? 'OTRA VEZ' : 'EXCAVAR')) r.push('el botón grande dice ' + otra.textContent);
   // cifras enteras y cortas: ni 9500 ni 2.8863
-  const larga = texto.match(/\d{4,}(?![\d ]*m\b)|\d[.,]\d{3,}/);   // los metros van con sus cuatro cifras if (larga) r.push('cifra larga: ' + larga[0]);
+  const larga = texto.match(/\d{5,}(?![\d ]*m\b)|\d[.,]\d{3,}/);   // los metros van con sus cuatro cifras if (larga) r.push('cifra larga: ' + larga[0]);
   if (!hoja && !grande && cartas.length && raiz.querySelector('.p-medio').scrollTop === 0) { const y = Math.round(cartas[0].getBoundingClientRect().top); window.__y ??= y; if (Math.abs(y - window.__y) > 1) r.push(`la rejilla se mueve: ${window.__y} -> ${y}`); }
   // ni inconvenientes ni preguntas al acabar
   if (!hoja && /▼|PONÉRMELO|\bVALE\b/.test(texto)) r.push('pide decidir o enseña una pega');
@@ -148,6 +148,7 @@ async function actos(p) {
   await abre('mejoras', {}); if (await p.locator('.p-todo').count()) mal.push('«Comprar todo» sin nada que comprar');
   await p.evaluate(() => { const q = window.__tt.estado.perfil; q.gemas = 99999; q.cartas = {}; q.viajes = Math.max(q.viajes, 8); });
   await abre('mejoras', {});
+  await p.locator('.p-todo').first().waitFor({ timeout: 3500 }).catch(() => {});   // en móvil bajo sale tras la meta
   if (!(await toca('.p-todo'))) mal.push('no sale «Comprar todo» con todo al alcance');
   else { await espera(200); if (await p.locator('.p-todo').count() || await p.locator('.p-carta.p-comprable').count()) mal.push('«Comprar todo» deja cosas al alcance'); if (await donde() === 'juego') mal.push('«Comprar todo» arranca un viaje'); }
   // antes del primer viaje, EXCAVAR
@@ -157,10 +158,11 @@ async function actos(p) {
   // la tira de la pieza se va sola y los metros siguen ahí
   await abre('resultado', informe({ id: 'topo-dientes', nombre: 'Palas', hueco: 'dientes', nueva: true, da: 'Giras, muerdes doble' }));
   if (!(await p.locator('.p-linea').count())) mal.push('no sale la tira de la pieza');
-  await espera(3000); if (await p.locator('.p-linea').count() || !(await p.locator('.p-metros').count())) mal.push('la tira no se va sola o faltan los metros');
+  await espera(1800); if (await p.locator('.p-linea').count() || !(await p.locator('.p-metros').count())) mal.push('la tira no se va sola o faltan los metros');
   // partida rica, después de «Comprar todo»: ni un texto cortado
   await p.evaluate(() => { const q = window.__tt.estado.perfil; q.gemas = 120000; q.cartas = {}; q.viajes = 60; q.huecos = null; for (const m of ['huerto', 'cristal', 'panal']) q.mundos[m] = { record: 900, corazon: m !== 'panal', viajes: 12 }; });
   await abre('mejoras', {});
+  await p.locator('.p-todo').first().waitFor({ timeout: 3500 }).catch(() => {});   // en móvil bajo sale tras la meta
   if (await toca('.p-todo')) await espera(2600);
   await abre('mejoras', {});
   const cortadas = await p.evaluate(() => [...document.querySelectorAll('.p-carta strong, .p-carta .p-cambio, .p-carta .p-precio')].filter((n) => { const c = n.getBoundingClientRect(), t = n.closest('.p-carta').getBoundingClientRect(), r = document.createRange(); r.selectNodeContents(n); const x = r.getBoundingClientRect(); return n.scrollWidth > n.clientWidth + 1 || x.left < t.left + 2 || x.right > t.right - 2 || c.bottom > t.bottom + 1; }).map((n) => n.textContent));

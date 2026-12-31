@@ -80,3 +80,6 @@ Reequilibrio: salir a propósito cobra además solo el 70 % de lo comido (con el
 
 ## Ronda del loop 6 (piezas y metas)
 Pruebas cambiadas: las piezas ya no tienen `contra`; `migrar` devuelve cuatro líneas {icono, texto}; el mar tiene 5 escenas; la primera pieza se pone sola. Nuevas (v4.4 en tests/v4.test.mjs): se pone sola, ninguna quita nada, sin columnas de metal, toda meta se puede cumplir, aviso, corazón despierto, «comprar todo».
+
+## Loop 7
+Cambiadas: salir paga lo comido entero y ningún premio por hondura, así que `abuso` ya no exige que un corte a media bajada rinda igual que terminar (hasta +25 %); lo elegido a mano no lo cambia ni una pieza mejor; el aviso de vuelta tiene otras líneas.

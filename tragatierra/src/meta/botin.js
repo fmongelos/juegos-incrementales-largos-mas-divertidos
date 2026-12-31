@@ -225,12 +225,12 @@ export const bonosPermanentes = (p) => Object.entries(bonosSistemas(p)).map(([ti
 export const equipar = accion((p, id) => {
   const q = pieza(id);
   if (!q || !p.piezas[id]) return no('Aún no tienes esa pieza');
-  p.puesto[q.hueco] = id; elegidoAMano(p, q.hueco, q.rareza);
+  p.puesto[q.hueco] = id; elegidoAMano(p, q.hueco);
   return si({ hueco: q.hueco, id });
 });
 export const quitar = accion((p, hueco) => {
   if (!p.puesto[hueco]) return no('Ese hueco ya está vacío');
-  elegidoAMano(p, hueco, pieza(p.puesto[hueco])?.rareza);
+  delete p.aMano?.[hueco];                       // quitada: ese hueco ya no tiene nada elegido
   delete p.puesto[hueco];
   return si({ hueco });
 });

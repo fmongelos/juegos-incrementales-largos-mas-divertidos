@@ -1,6 +1,6 @@
 // Equipo, todo en una pantalla: tu criatura, sus 4 piezas, los personajes y las insignias de conjunto.
 import { el, boton, marco, pic, hoja, botonGrande, porque, llano } from './componentes.js';
-import { retrato, silueta, PERSONAJES as ARTE_P } from '../arte/personajes.js';
+import { retrato, PERSONAJES as ARTE_P } from '../arte/personajes.js';
 import { atlas } from '../arte/pintados.js';
 import { HAY_PRIMO } from '../arte/primos.js';
 import { RECORTES } from '../arte/recortes-datos.js';
@@ -35,12 +35,20 @@ function encaja(g, w, h, pinta) {
 
 /** La figura pintada de frente (Mordi y sus primos van con su retrato: el mismo bicho que se juega). tengo=false: en sombra. */
 function figura(g, w, h, id, tengo) {
-  const r = !HAY_PRIMO[id] && RECORTES[id]?.partes.cuerpo, img = r && atlas(id);
-  if (!img) return encaja(g, w, h, (q, x, y, t) => (tengo ? retrato : silueta)(q, x, y, t, 1, { id }));
-  const k = Math.min(w / r[2], h / r[3]);
-  if (!tengo) { g.filter = 'brightness(0) invert(.55) sepia(1) hue-rotate(220deg)'; g.globalAlpha = 0.55; }
-  g.drawImage(img, r[0], r[1], r[2], r[3], (w - r[2] * k) / 2, (h - r[3] * k) / 2, r[2] * k, r[3] * k);
-  g.filter = 'none'; g.globalAlpha = 1;
+  const pinta = (q, an, al) => {
+    const r = !HAY_PRIMO[id] && RECORTES[id]?.partes.cuerpo, img = r && atlas(id);
+    if (!img) return encaja(q, an, al, (c, x, y, t) => retrato(c, x, y, t, 1, { id }));
+    const k = Math.min(an / r[2], al / r[3]);
+    q.drawImage(img, r[0], r[1], r[2], r[3], (an - r[2] * k) / 2, (al - r[3] * k) / 2, r[2] * k, r[3] * k);
+  };
+  if (tengo) return pinta(g, w, h);
+  // en sombra: solo lo macizo del dibujo, de un color (lo casi transparente dibujaba un recuadro)
+  const c = document.createElement('canvas'); c.width = w * 2; c.height = h * 2;
+  const q = c.getContext('2d', { willReadFrequently: true }); pinta(q, c.width, c.height);
+  const d = q.getImageData(0, 0, c.width, c.height);
+  for (let j = 0; j < d.data.length; j += 4) { d.data[j] = 145; d.data[j + 1] = 130; d.data[j + 2] = 180; d.data[j + 3] = d.data[j + 3] > 200 ? 140 : 0; }
+  q.putImageData(d, 0, 0);
+  g.drawImage(c, 0, 0, w, h);
 }
 
 export function monta(raiz, app) {
@@ -89,7 +97,7 @@ export function monta(raiz, app) {
   const icoConj = (c) => icoPieza(todas.find((x) => x.id === c.piezas.find((id) => todas.find((y) => y.id === id).hallada)), 40);
   const hechos = conj.filter((c) => c.completo);
   const verHechos = () => hoja(raiz, [el('h2', {}, 'Conjuntos'), ...hechos.map((c) => boton([icoConj(c), el('span', {}, el('strong', {}, c.nombre), ` · Con 4 piezas: ${premio(c)}`)], () => verConjunto(c), 'e-insignia'))]);
-  const cerca = conj.filter((c) => !c.completo).slice(0, 2).map((c) => boton([icoConj(c), el('span', {}, el('strong', {}, `${c.nombre} ${c.tengo}/4`), el('span', { class: 'e-falta' }, ` · Con 4 piezas: ${premio(c)}`))], () => verConjunto(c), 'e-insignia'));
+  const cerca = conj.filter((c) => !c.completo && c.tengo > 0).map((c) => boton([icoConj(c), el('span', {}, el('strong', {}, `${c.nombre} ${c.tengo}/4`), el('span', { class: 'e-falta' }, ` · Con 4 piezas: ${premio(c)}`))], () => verConjunto(c), 'e-insignia'));
 
   // tus aliados: quién viene contigo, a qué nivel y qué hace
   const fichas = T.aliadosDe(p, datos).sort((a, b) => b.nivel - a.nivel).map((a) => el('div', { class: 'e-amigo' }, pic(46, 46, (g) => aliado(g, 23, 27, 44, 0.2, { id: a.id, ang: Math.PI / 2, nivel: a.nivel, sombra: false })),

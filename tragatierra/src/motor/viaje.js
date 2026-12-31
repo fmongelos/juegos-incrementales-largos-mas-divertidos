@@ -14,8 +14,7 @@ const PAGA_SALTADO = 0.25, PAGA_QUIETO = 0.15;
 export const TIEMPO_REGLA = 22;
 export const VIAJE_VALE = 30;
 export const PAGA_METRO = 6;
-export const COMIDO_AL_SALIR = 0.7; // y de lo comido: si no, entrar y salir a los 8 s rendiría más que jugar
-export const PAGA_AL_SALIR = 0.1;   // parte de la paga por hondura si sales desde la pausa       // gemas por metro jugado (x valor del estrato): que llegar hondo pague aunque comas regular
+// gemas por metro jugado (x valor del estrato): que llegar hondo pague aunque comas regular
 
 // Ritmo del viaje: avanza y gasta a la vez un 25 % más deprisa, así cada metro cuesta la misma energía.
 export const AVANCE = 1.25;
@@ -56,6 +55,9 @@ export function prepara(cfg) {
   return { permanentes, aliados, st, fuente };
 }
 
+export const TOPE_VEL = 55;   // casillas por segundo
+const GOLPES = { gas: 'Gas', esquirla: 'Esquirla', guardian: 'Guardián', cristal_negro: 'Cristal negro', abeja: 'Abeja', erizo: 'Erizo', medusa: 'Medusa' };
+const nombreGolpe = (f) => GOLPES[f] || 'Roca';     // lo demás que quita tiempo son cosas que caen
 export function creaViaje(cfg) {
   const bus = cfg.bus || creaBus(), mundo = cfg.mundo;
   const azar = creaAzar(cfg.semilla ?? 1);
@@ -139,8 +141,8 @@ export function creaViaje(cfg) {
     for (let i = 0; i < G.alGolpe.length; i++) { const r = G.alGolpe[i][0](ctx, G.alGolpe[i][1], seg, fuenteD); if (r !== undefined) seg = r; }
     if (seg <= 0) return false;
     seg = Math.max(1, Math.round(seg));          // un golpe quita segundos enteros, los mismos que se leen
-    J.e -= seg; J.inv = 0.8; V.cuenta.golpes++; sacude(10); bus.emite('golpe', fuenteD, seg); bus.emite('vibra', 90);
-    texto(J.x, J.y - 1.2, '¡pum! −' + seg + ' s', '#ffb26a', 19);
+    J.e -= seg; J.inv = 0.8; V.cuenta.golpes++; sacude(10); const que = nombreGolpe(fuenteD); bus.emite('golpe', fuenteD, seg, { que, seg, gemas: 0 }); bus.emite('vibra', 90);
+    texto(J.x, J.y - 1.2, `¡${que}! −${seg} s`, '#ffb26a', 19);
     return true;
   }
 
@@ -427,24 +429,23 @@ export function creaViaje(cfg) {
     // cada metro paga según su estrato, y solo en la parte del viaje en la que hubo dedo en juego
     let metros = 0;
     for (let y = 0; y < prof; y += 5) metros += Math.min(5, prof - y) * (mundo.estratos[g.estratoDe(y)].val || 1) * (y < saltado ? PAGA_SALTADO : 1);
-    const bonoProf = prof > 3 ? Math.round(MONEDA * (metros * PAGA_METRO * st.valor * st.bono * activo + 10) * (V.abandonado ? PAGA_AL_SALIR : 1)) : 0;   // solo salir queriendo (menú de pausa) paga menos hondura; lo que se corta solo, entera
-    // Jugar paga, abandonar no: a medias (al salir o si se corta) se cobra lo comido;
+    const bonoProf = !V.abandonado && prof > 3 ? Math.round(MONEDA * (metros * PAGA_METRO * st.valor * st.bono * activo + 10)) : 0;   // lo comido es siempre tuyo entero; el premio por hondura es solo por acabar (lo que se corta solo cuenta como acabado)
     // y el viaje solo «vale» (cofres, Oficio, puestos...) si acabó jugando o llevaba 30 s de excavación activa.
     const entero = V.gano || (V.fase === 'fin' && !V.abandonado), vale = entero || V.tActivo >= VIAJE_VALE;
     const premioSellos = (cfg.sellos || []).reduce((s, x) => s + (x.premio || 0), 0);
+    const mult = (1 + premioSellos) * (1 + 0.2 * P), gemas = Math.round((V.gan + bonoProf) * mult), premio = Math.min(gemas, Math.round(bonoProf * mult));
     return {
-      mundo: mundo.id, presion: P, prof, gemas: Math.round((V.gan * (V.abandonado ? COMIDO_AL_SALIR : 1) + bonoProf) * (1 + premioSellos) * (1 + 0.2 * P)), comido: V.comido, comidoAliado: V.comidoAliado, bonoProf,
+      comidas: gemas - premio, premio, mundo: mundo.id, presion: P, prof, gemas, comido: V.comido, comidoAliado: V.comidoAliado, bonoProf,
       visto: !!V.visto, entero, vale, dur: V.dur, gano: V.gano, guardianCaido: V.guardianCaido, hallazgos: V.hallazgos.slice(), cofres: V.cofres.slice(),
       cuenta: { ...V.cuenta, prof }, estrellas: V.estrellas.map((s) => s.slice()), valorPermanente: st.valorPermanente, semilla: cfg.semilla,
     };
   };
-  // Para el aviso de salida, al gema: lo que te llevas si sales ahora y lo que sería si el viaje acabara aquí mismo.
+  // Para el aviso de salida, al gema: lo que te llevas si sales ahora.
   V.salida = () => {
     const era = V.abandonado;
-    V.abandonado = true; const sales = V.resumen()?.gemas || 0;
-    V.abandonado = false; const acabando = V.resumen()?.gemas || 0;
+    V.abandonado = true; const r = V.resumen();
     V.abandonado = era;
-    return { sales, acabando };
+    return { comidas: r?.gemas || 0, premio: 0, total: r?.gemas || 0 };
   };
   V.abandona = () => { if (V.fase !== 'fin') V.abandonado = V.fase !== 'gloria'; termina(); };
 
@@ -488,6 +489,7 @@ export function creaViaje(cfg) {
     if (st.hilo !== 1 && !reg.tipos[g.ver(Math.floor(J.x + cx), Math.floor(J.y + cy))].hp) v *= st.hilo;
     const freno = muerde(J.x + cx * 0.45, J.y + cy * 0.45, rad, dt * extraF);
     if (freno > 0) v *= 0.16; else if (J.muerde) v *= 0.6;
+    v = Math.min(v, TOPE_VEL);     // nadie pasa de una casilla por fotograma, sume lo que sume
     const ax = J.x, ay = J.y;
     const nx = limite(J.x + cx * v * dt, 0.6, COLS - 0.6);
     if (!bloquea(nx + Math.sign(cx) * 0.4, J.y)) J.x = nx;

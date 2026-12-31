@@ -115,7 +115,8 @@ export function creaRender(cv) {
     fx.limpia(); camara.centra(V, vista); preparaTodo(); camara.centra(V, vista); golpe = 0; pet.x = V.J.x - 2; pet.y = V.J.y - 1;
     fx.conecta(V.bus, () => gemas);
     V.bus.on('sucia', terreno.repinta);
-    V.bus.on('golpe', () => { golpe = 1; });
+    V.bus.on('golpe', (fuente, seg, info) => { golpe = 1; senala(fuente, seg, info); });
+    vistos = extra.vistos || null; cartelitos.length = 0; pegon = null;
     V.bus.on('rompe', (c, r, que, quien) => {
       if (quien === 'iman') iman = 1;
       else if (que === 'roca' || que === 'dura') trozos.salta(c + 0.5, r + 0.5, Math.max(0, Math.round(V.st.roca - 1)), que === 'roca' ? '#948ca8' : V.mundo.estratos[V.J.estrato]?.tierra[0] || '#9b6038');
@@ -123,6 +124,36 @@ export function creaRender(cv) {
     caliente = false;
   }
 
+  // qué te ha golpeado: lo más cercano de su clase destella, con lo perdido al lado
+  let pegon = null, vistos = null, cabeza = null; const cartelitos = [];
+  function senala(fuente, seg, info) {
+    const J = V.J, cerca = (l) => l.reduce((a, b) => (!a || Math.hypot(b.x - J.x, b.y - J.y) < Math.hypot(a.x - J.x, a.y - J.y) ? b : a), null);
+    const e = cerca(V.ents.filter((q) => q.def.id === fuente || q.tipo === fuente)) || cerca(V.fis.rocas.filter((q) => q.v).map((q) => ({ x: q.c + 0.5, y: q.y + 0.5 })));
+    const lejos = !e || Math.hypot(e.x - J.x, e.y - J.y) > 5;
+    pegon = { e: lejos ? { x: J.x + Math.cos(J.ang), y: J.y + Math.sin(J.ang) } : e, s: `${info?.que ? info.que + ' ' : ''}−${seg} s`, v: 1.1 };
+  }
+  // la primera vez que sale algo, dos o tres palabras a su lado y no vuelve más
+  const PRIMERA = { topo: 'Topo: ¡cómelo!', raiz: 'Raíz: rebota', frenesi: '¡Cómelo todo!' };
+  function presenta(clave, donde) { vistos['visto_' + clave] = true; cartelitos.push({ clave, donde, v: 2.8 }); }
+  function senales(X, Y, juego) {
+    const C = vista.C, J = V.J, an = COLS * C;
+    const pon = (s, x, y, color, v) => fx.rotulo(g, s, Math.max(80, Math.min(an - 100, x)), y, 18, color, Math.min(1, v * 3));
+    if (pegon) {
+      const x = X(pegon.e.x), y = Y(pegon.e.y);
+      g.strokeStyle = '#fff'; g.lineWidth = 3 + 3 * Math.abs(Math.sin(pegon.v * 18)); g.beginPath(); g.arc(x, y, C * (0.9 + (1.1 - pegon.v) * 0.4), 0, TAU); g.stroke();
+      pon(pegon.s, x + (pegon.e.x < COLS / 2 ? 2.4 : -2.4) * C, y - C * 0.6, '#fff', pegon.v);
+    }
+    if (!juego) return;
+    if (vistos && !cartelitos.length) {
+      const topo = !vistos.visto_topo && V.ents.find((e) => e.def.id === 'topo' && Y(e.y) > 200 && Y(e.y) < vista.H - 80);
+      if (J.furia > 0 && !vistos.visto_frenesi) presenta('frenesi', () => ({ x: J.x, y: J.y + 3 }));
+      else if (topo) presenta('topo', () => ({ x: topo.x, y: topo.y - 1.3 }));
+      else if (!vistos.visto_raiz && V.reg.ids.raiz !== undefined) {
+        busca: for (let r = Math.floor(J.y) + 2; r < J.y + 7; r++) for (let c = 2; c < COLS - 2; c++) if (V.g.ver(c, r) === V.reg.ids.raiz) { presenta('raiz', () => ({ x: c + 0.5, y: r - 0.6 })); break busca; }
+      }
+    }
+    for (const k of cartelitos) { const d = k.donde(); pon(PRIMERA[k.clave], X(d.x), Y(d.y), '#fff', k.v); }
+  }
   const interpola = creaInterpola(), propios = [camara, pet];
   const antes = () => interpola.antes(V, propios);
   function anota() {
@@ -142,6 +173,8 @@ export function creaRender(cv) {
     }
     t += dt; golpe = Math.max(0, golpe - dt * 2.5);
     fx.actualiza(V.J, dt);
+    if (pegon && (pegon.v -= dt) <= 0) pegon = null;
+    if (cartelitos.length && (cartelitos[0].v -= dt) <= 0) cartelitos.length = 0;
     trozos.actualiza(dt); iman = Math.max(0, iman - dt * 2.2);
     if (estela && (reloj += dt) > 0.045) { reloj = 0; rastro.unshift({ x: V.J.x, y: V.J.y }); if (rastro.length > 10) rastro.pop(); }
     camara.sigue(V, vista, dt);
@@ -326,6 +359,8 @@ export function creaRender(cv) {
     if (J.escudo > 0) { g.strokeStyle = '#8df2ffcc'; g.lineWidth = 3; g.beginPath(); g.arc(hx, jy, tam * 0.68, 0, TAU); g.stroke(); }
     if (vuelo) fx.rotulo(g, '¡ATAJO!', (COLS * C) / 2, H * 0.62, 34, '#fff');
     else fx.dibuja(g, C, yc, COLS, 'encima', J);
+    senales(X, Y, juego);
+    cabeza = juego || vuelo ? { x: ox + hx, y: jy, r: tam * medio } : null;
     g.restore();
     // la viñeta de cada mundo va en CSS (gratis); solo el mundo a oscuras necesita luz en el lienzo
     if (W.MUNDOS[id].oscuro) W.ambiente(g, id, { w: ancho, h: H, jx: ox + X(J.x), jy: Y(J.y), t });
@@ -335,5 +370,5 @@ export function creaRender(cv) {
     if (dedo.activo) { g.setTransform(vista.dpr, 0, 0, vista.dpr, 0, 0); g.fillStyle = '#ffffff1f'; g.strokeStyle = '#ffffff73'; g.lineWidth = 3; g.beginPath(); g.arc(dedo.x, dedo.y, 30, 0, TAU); g.fill(); g.stroke(); }
   }
 
-  return { g, vista, camara, particulas: fx, medir, carga, antes, actualiza, dibuja, get tiempo() { return t; }, get templando() { return telon; } };
+  return { g, vista, camara, particulas: fx, medir, carga, antes, actualiza, dibuja, get tiempo() { return t; }, get templando() { return telon; }, get cabeza() { return cabeza; } };
 }

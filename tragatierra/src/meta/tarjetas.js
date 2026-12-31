@@ -117,7 +117,8 @@ export function comprarTodo(p, datos = DATOS) {
   let n = 0, gastado = 0;
   const lista = [];
   for (;;) {
-    const x = tarjetas(p, datos).filter((c) => c.estado === 'comprable').sort((a, b) => a.precio - b.precio)[0];
+    // primero lo recién abierto (sin comprar aún); después, de la más barata a la más cara
+    const x = tarjetas(p, datos).filter((c) => c.estado === 'comprable').sort((a, b) => !!a.nivel - !!b.nivel || a.precio - b.precio)[0];
     if (!x || !comprar(p, x.id, datos).ok) break;
     n++; gastado += x.precio;
     let y = lista.find((c) => c.id === x.id);
@@ -125,6 +126,12 @@ export function comprarTodo(p, datos = DATOS) {
     y.niveles++; y.despues = x.despues;
   }
   return { n, gastado, lista };
+}
+
+/** Lo que haría «Comprar todo», sin comprar: {n, coste}. */
+export function previoTodo(p, datos = DATOS) {
+  const r = comprarTodo(structuredClone(p), datos);
+  return { n: r.n, coste: r.gastado };
 }
 
 export function comprar(p, id, datos = DATOS) {
@@ -172,13 +179,14 @@ export const inicioDe = (p, record) => { const n = p.cartas?.canon || 0; return 
 // ---------- una sola meta a la vez ----------
 const METAS_PACIENCIA = 4;          // viajes sin lograrla: pasa a la cola y sale otra
 // ¿Se puede lograr en uno a tres viajes con este récord? Las de bajar, además, no pueden estar ya superadas.
-function aTiro(s, record, min, conPasadas) {
+function aTiro(s, record, min, conPasadas, fondo) {
   if (record < min) return false;
+  if (s.cuenta === 'guardian' || s.cuenta === 'corazon') return record >= fondo - 80;      // el guardián está al fondo
   if (s.cuenta !== 'prof' || s.total) return true;
   if (s.si || s.como) return s.meta <= Math.max(60, record * 0.85);
   return s.meta <= record * 1.4 + 60 && (conPasadas || s.meta > record);
 }
-const LLANAS = [['gemas', 200, 'Come 200 gemas'], ['combo', 60, 'Come 60 gemas sin parar']];
+const LLANAS = [['gemas', 200, 'Come 200 gemas en un viaje'], ['combo', 60, '60 gemas seguidas en un viaje']];
 // la que ya se está persiguiendo no cambia de un viaje a otro
 const libreLlana = (p, mundo) => LLANAS.find((x) => p.meta?.ref === 'libre-' + mundo.id + '-' + x[0] + 0) || LLANAS[(p.viajes || 0) % LLANAS.length];
 // Siempre hay una meta: si la lista no tiene ninguna a tiro, una a la medida (no cuenta como estrella).
@@ -189,7 +197,7 @@ function libre(p, datos, mundo) {
     : libreLlana(p, mundo);
   const id = 'libre-' + mundo.id + '-' + cuenta, ref = id + 0;       // cada cosa que se cuenta, su propia cuenta
   const de = p.meta?.ref === ref && p.meta.de > record ? p.meta.de : meta;
-  const s = { cuenta, meta: hondo ? de : meta, texto: hondo ? `Baja ${de} m` : texto, premio: {} };
+  const s = { cuenta, meta: hondo ? de : meta, texto: hondo ? `Baja ${de} m en un viaje` : texto, premio: {} };
   return { m: { id, mundo: mundo.id, nombre: 'Meta', estrellas: [s] }, s, i: 0, libre: true };
 }
 const mundoDeMeta = (p, datos) => datos.MUNDOS.find((m) => m.id === p.mundo && METAS[m.id]) || datos.MUNDOS.find((m) => m.id === masLejos(p));
@@ -199,7 +207,7 @@ function candidatas(p, datos, conPasadas) {
     const m = datos.MISIONES.find((x) => x.id === id);
     if (!m || p.misiones[id]?.estrellas[i]) continue;
     const s = { texto, cuenta, meta, premio: m.estrellas[i].premio || {}, ...extra };
-    if (!aTiro(s, record, min, conPasadas)) continue;
+    if (!aTiro(s, record, min, conPasadas, mundo.profundo)) continue;
     l.push({ m: { ...m, estrellas: m.estrellas.map((e, k) => (k === i ? s : e)) }, s, i });
   }
   return l;
@@ -211,6 +219,7 @@ export function metaActual(p, datos = DATOS, conPasadas = false) {
   const veces = (x) => saltadas.filter((r) => r === x.m.id + x.i).length;
   return l.find((x) => x.m.id + x.i === p.meta?.ref) || l.sort((a, b) => veces(a) - veces(b))[0] || libre(p, datos, mundoDeMeta(p, datos));
 }
+export const claveTotal = (x) => x.s.cuenta + ':' + x.i;
 export function premioMeta(x) {
   const w = x.m.mundo, suelo = { huerto: 15, cristal: 500, panal: 3000 }[w] || 3000;
   return suelo * (x.i + 1) + Math.round((x.s.premio?.gemas || 0) * MONEDA);
@@ -218,8 +227,8 @@ export function premioMeta(x) {
 export function meta(p, datos = DATOS) {
   const x = metaActual(p, datos);
   if (!x) return null;
-  const hay = x.s.total ? p.misiones[x.m.id]?.total?.[x.s.cuenta] || 0 : p.meta?.ref === x.m.id + x.i ? p.meta.hay || 0 : 0;
-  return { texto: x.s.texto, hay: Math.floor(Math.min(hay, x.s.meta)), de: x.s.meta, premio: premioMeta(x), mundo: x.m.mundo, ref: x.m.id + x.i };
+  const hay = x.s.total ? p.misiones[x.m.id]?.total?.[claveTotal(x)] || 0 : p.meta?.ref === x.m.id + x.i ? p.meta.hay || 0 : 0;
+  return { texto: x.s.texto, hay: Math.floor(Math.min(hay, x.s.meta)), de: x.s.meta, premio: premioMeta(x), suma: !!x.s.total, mundo: x.m.mundo, ref: x.m.id + x.i };
 }
 // ¿El viaje que acaba ya bastaba? Solo para las de un viaje cuya condición se puede comprobar con sus cuentas.
 export function yaCumplida(x, cuenta, prof) {
@@ -270,17 +279,18 @@ export function mejorQuePuesta(p, datos, id) {
 export function ponerse(p, id, datos = DATOS) {
   const q = datos.PIEZAS.find((x) => x.id === id);
   if (!q || !p.piezas[id]) return { ok: false };
-  p.puesto[q.hueco] = id; elegidoAMano(p, q.hueco, q.rareza);
+  p.puesto[q.hueco] = id; elegidoAMano(p, q.hueco);
   return { ok: true };
 }
-/** Lo que se elige a mano se respeta: solo lo cambia una pieza de rareza mayor. */
-export function elegidoAMano(p, hueco, rareza) { (p.aMano ||= {})[hueco] = Math.max(0, RAREZAS.indexOf(rareza)); }
-/** Una pieza recién ganada se pone sola si el hueco está libre o es mejor. Devuelve si quedó puesta. */
+/** Lo que se elige a mano se queda hasta que el jugador lo cambie. */
+export function elegidoAMano(p, hueco) { (p.aMano ||= {})[hueco] = 1; }
+const enConjuntoCompleto = (p, datos, q) => datos.PIEZAS.filter((x) => x.conjunto === q.conjunto).every((x) => p.puesto[x.hueco] === x.id);
+/** Una pieza recién ganada se pone sola si el hueco está libre o es de más rareza; nunca quita lo elegido a mano ni rompe un conjunto completo. */
 export function estrenaPieza(p, datos, id) {
   const q = datos.PIEZAS.find((x) => x.id === id);
   if (!q || !p.piezas[id]) return false;
-  const tope = p.aMano?.[q.hueco];
-  if (mejorQuePuesta(p, datos, id) && (tope === undefined || RAREZAS.indexOf(q.rareza) > tope)) p.puesto[q.hueco] = id;
+  const otra = datos.PIEZAS.find((x) => x.id === p.puesto[q.hueco]);
+  if (mejorQuePuesta(p, datos, id) && !(otra && (p.aMano?.[q.hueco] !== undefined || enConjuntoCompleto(p, datos, otra)))) p.puesto[q.hueco] = id;
   return p.puesto[q.hueco] === id;
 }
 
@@ -309,11 +319,16 @@ function rescataHuevos(p, datos) {
   p.huevos = [];
 }
 // El aviso de la conversión: cuatro líneas {icono, texto} con cifras ciertas. Queda en `p.avisoVuelta` hasta que se toca VALE.
-function avisa(p, datos) {
-  return (p.avisoVuelta = [['est_nuevo', 'Todo en una pantalla y solo con gemas.'],
-    ['gema', `Gemas y precios se dividen entre 10: tienes ${fmt(p.gemas)} y compran lo mismo.`],
-    ['mision_bajar', `El corazón está más hondo, ${datos.MUNDOS[0].profundo} m, pero llegas más lejos.`],
-    ['est_hecho', 'Tus mejoras, piezas y aliados siguen contigo.']].map(([icono, texto]) => ({ icono, texto })));
+const en = (l) => { const t = l.length > 1 ? l.slice(0, -1).join(', ') + ' y ' + l.at(-1) : l[0]; return t[0].toUpperCase() + t.slice(1); };
+// antes/quedan: las gemas que había y las que son tras dividir; perdido: lo que tenía y ya no existe.
+function avisa(p, antes, quedan, perdido = []) {
+  const dadas = p.gemas - quedan, n = perdido.length;
+  const venta = n && `${en(perdido)} ya no ${n > 1 || /s$/.test(perdido[0]) ? 'están' : 'está'}${dadas > 0 ? `: te dimos ${fmt(dadas)} gemas` : ''}.`;
+  return (p.avisoVuelta = [venta ? null : ['est_nuevo', 'Todo en una pantalla y solo con gemas.'],
+    ['gema', `Gemas y precios se dividen entre 10: tenías ${fmt(antes)}, son ${fmt(quedan)}.`],
+    venta ? ['ficha', venta] : null,
+    ['mision_bajar', 'El corazón está más hondo, pero llegas más lejos.'],
+    ['est_hecho', 'Tus mejoras, piezas y aliados siguen contigo.']].filter(Boolean).map(([icono, texto]) => ({ icono, texto })));
 }
 /** Todos los aliados que tiene, sean del mundo que sean: [{id, nombre, nivel, que}]. */
 export const aliadosDe = (p, datos = DATOS) => datos.ALIADOS.filter((a) => p.aliados[a.id]).map((a) => ({ id: a.id, nombre: a.nombre, nivel: p.aliados[a.id].nivel, que: a.funcion }));
@@ -322,8 +337,9 @@ export function migrar(p, datos = DATOS) {
   const yaEnV4 = p.v4 === 1, tenia0 = p.gemas;
   p.v4 = 2; p.cartas ||= {}; p.meta ||= { ref: null, hay: 0, viajes: 0, saltadas: [] };
   empequenece(p);
+  const quedan = p.gemas;
   if (yaEnV4) rescataHuevos(p, datos);
-  if (yaEnV4) return tenia0 ? { gemas: 0, aviso: avisa(p, datos) } : null;
+  if (yaEnV4) return tenia0 ? { gemas: 0, aviso: avisa(p, tenia0, quedan) } : null;
   if (!p.viajes && !Object.keys(p.arbol).length) { p.huevos = []; return null; }
   // el árbol → nivel de tarjeta que iguala (o supera) su cifra principal
   const antes = statsBase();
@@ -339,6 +355,9 @@ export function migrar(p, datos = DATOS) {
   for (const t of TARJETAS) if (t.aliado && p.aliados[t.aliado]) p.cartas[t.id] = Math.min(t.max, p.aliados[t.aliado].nivel);
   rescataHuevos(p, datos);
   p.equipo = equipoDe(p);
+  const hay = (o) => Object.values(o || {}).some((v) => v > 0);
+  const perdido = [['mascota', p.mascota || Object.keys(p.mascotas || {}).length], ['fichas', p.fichas > 0 || p.ruleta.compradas > 0],
+    ['chatarra', p.chatarra > 0], ['minerales', hay(p.minerales) || p.ruleta.mineral > 0], ['cofres', hay(p.cofres)]].filter((x) => x[1]).map((x) => x[0]);
   // los cofres sin abrir se abren ahora, para que no regalen un segundo montón de gemas al primer viaje
   p.botin.porDefecto = 'chatarra'; abrirTodos(p);
   const tenia = p.gemas, ganadas = p.ganado;
@@ -350,7 +369,7 @@ export function migrar(p, datos = DATOS) {
   const tres = tarjetas(p, datos).filter((x) => x.estado === 'cara' || x.estado === 'comprable').map((x) => x.precio).sort((a, b) => a - b).slice(0, 3);
   const gemas = Math.min(valen, tres.reduce((a, b) => a + b, 0));
   p.gemas = tenia + gemas; p.ganado = ganadas + gemas;
-  return { gemas, aviso: avisa(p, datos) };
+  return { gemas, aviso: avisa(p, tenia0, quedan, perdido) };
 }
 
 export const huecosDeAliado = (p) => Math.min(3, Object.keys(p.aliados).length);

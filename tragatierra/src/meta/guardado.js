@@ -48,7 +48,7 @@ export function creaGuardado({ almacen, nube = null, ahora = Date.now, avisa = (
   const lee = (k) => { try { return almacen.getItem(k); } catch { return null; } };
   const pone = (k, v) => { try { almacen.setItem(k, v); return true; } catch { return false; } };
   const dev = lee(DEV) || (pone(DEV, pestana), pestana);
-  let noPisar = false, activa = true, fallo = false, ultimaCopia = -1e15;
+  let noPisar = false, activa = true, miTab = false, fallo = false, ultimaCopia = -1e15;
   // text: copia de la nube que conocemos; solo esa se sustituye sin preguntar.
   const n = { lista: false, ocupada: false, ultima: -1e15, text: null, estado: 'local' };
 
@@ -88,7 +88,7 @@ export function creaGuardado({ almacen, nube = null, ahora = Date.now, avisa = (
   }
 
   function carga() {
-    pone(TAB, pestana); activa = true;
+    miTab = pone(TAB, pestana); activa = true;
     let perfil = null;
     for (const k of [CLAVE, COPIA]) {
       const crudo = lee(k);
@@ -103,7 +103,8 @@ export function creaGuardado({ almacen, nube = null, ahora = Date.now, avisa = (
 
   function guarda(p) {
     if (!activa) return false;
-    const duena = lee(TAB);
+    // si no se pudo apuntar esta pestaña (almacén lleno), el apunte viejo no dice nada de nadie
+    const duena = miTab ? lee(TAB) : null;
     if (duena && duena !== pestana) { activa = false; pasiva(); return false; }
     if (ahora() - ultimaCopia > 60000) {
       const viejo = lee(CLAVE);
@@ -169,7 +170,7 @@ export function creaGuardado({ almacen, nube = null, ahora = Date.now, avisa = (
   guardaActual = guarda;
   return {
     carga, guarda, arranca, sincroniza,
-    tomar() { pone(TAB, pestana); activa = true; return carga(); },
+    tomar() { return carga(); },
     estado: () => ({ activa, fallo, nube: n.estado }),
   };
 }

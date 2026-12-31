@@ -122,7 +122,7 @@ export function marco(raiz, app, o) {
 export function hoja(raiz, contenido, acciones = [], { sinX = false } = {}) {
   raiz.querySelector('.velo')?.remove();
   const vuelve = document.activeElement;
-  const cierra = () => { velo.remove(); bloquea(); removeEventListener('keydown', tecla); if (vuelve?.isConnected) vuelve.focus(); };
+  const cierra = () => { velo.remove(); bloquea(450); removeEventListener('keydown', tecla); if (vuelve?.isConnected) vuelve.focus(); };
   const tecla = (e) => { if (!velo.isConnected) removeEventListener('keydown', tecla); else if (e.key === 'Escape') cierra(); };
   addEventListener('keydown', tecla);
   bloquea();
@@ -142,3 +142,6 @@ export function vistePiel() {
   pon('madera', 'madera'); pon('piedra', 'piedra'); pon('arena', 'arenisca'); pon('magenta', 'magenta'); pon('gema', 'gema'); pon('apag', 'apagada'); pon('oro', 'oro'); pon('metal', 'metal'); pon('cristal', 'cristal');
 }
 export { superficie, TINTA };
+
+/** La cifra entera hasta 9999 (un «1 k» clavado parece parado); de ahí en adelante, abreviada. */
+export const cifra = (n) => (n < 10000 ? String(Math.max(0, Math.floor(n))) : fmt(n));

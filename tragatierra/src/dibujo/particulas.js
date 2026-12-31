@@ -90,7 +90,7 @@ export function creaParticulas() {
       }
       return;
       }
-      if (J && suma.v > 0) rotulo(g, '+' + suma.n, limite(X(J.x), 34, COLS * C - 34), Math.max(190, Y(J.y) - C * 2.4), Math.round(21 * (e.grande ? 1.7 : 1) * (1 + Math.max(0, suma.v - 0.75) * 2)), '#fff27a', Math.min(1, suma.v * 3));
+      if (J && suma.v > 0) rotulo(g, '+' + suma.n, limite(X(J.x) + (J.x < COLS / 2 ? 1.5 : -1.5) * C, 34, COLS * C - 80), Math.max(190, Y(J.y) - C * 2.4), Math.round(21 * (e.grande ? 1.7 : 1) * (1 + Math.max(0, suma.v - 0.75) * 2)), '#fff27a', Math.min(1, suma.v * 3));
       if (J && T[0].v > 0) rotulo(g, T[0].s, limite(X(J.x) + (J.x < COLS / 2 ? 3.2 : -3.2) * C, 30, COLS * C - 30), Math.max(214, Y(J.y)), 19, T[0].c, Math.min(1, T[0].v * 3));
       if (aviso) {
         const ancho = COLS * C, w = (sello(aviso.s, aviso.c).w * aviso.t) / 22;

@@ -1,7 +1,6 @@
 // Marcador del viaje: energía, gemas, profundidad con el corazón y sus metros, y la pausa. Con guardián, su barra. Nada más.
-import { el, pic, ic, gemas, estaQuieto } from './componentes.js';
+import { el, pic, ic, gemas, estaQuieto, cifra } from './componentes.js';
 import { barraGuardian } from '../arte/marcador.js';
-import { fmt } from '../meta/numeros.js';
 import { guardian } from '../arte/criaturas-mundo.js';
 import { corazonRosa } from './dibujos.js';
 import { imagen } from '../arte/imagenes.js';
@@ -48,8 +47,15 @@ export function creaHud(raiz, app) {
     g.beginPath(); g.roundRect(x - 9, y - 3, 18, 42, 9); g.fill(); g.stroke(); g.beginPath(); g.roundRect(x - 17, y + 26, 42, 34, 14); g.fill(); g.stroke();
   }
 
+  let caja = null, tenue = false;
   return api = {
     franja: 156,
+    // con la cabeza cerca, la barra de metros casi se quita de en medio
+    cerca(c) {
+      if (c && !caja?.width) caja = cinta.getBoundingClientRect();
+      const si = !!c && !!caja && c.x + c.r > caja.left - 48 && c.y + c.r > caja.top - 30 && c.y - c.r < caja.bottom + 30;
+      if (si !== tenue) { tenue = si; cinta.classList.toggle('tenue', si); }
+    },
     // el guardián irrumpe pintado, sin caja: poco más de un segundo y sin tapar el dedo
     llega(V) {
       const w = Math.round(Math.min(340, innerWidth - 24, innerHeight * 0.46)), h = Math.round(w * 0.9), t0 = performance.now();
@@ -66,7 +72,7 @@ export function creaHud(raiz, app) {
       // el dibujo se va al poco; la orden de cómo herirlo se queda dos segundos largos
       cartel.hidden = false; clearTimeout(tCartel); tCartel = setTimeout(() => { cartel.firstChild.remove(); tCartel = setTimeout(() => { cartel.hidden = true; cartel.replaceChildren(); }, 1000); }, 1200);
     },
-    muestra(si, V) { raizHud.hidden = !si; if (si && V) { monta(V); this.actualiza(V); mideFranja(); } },
+    muestra(si, V) { caja = null; raizHud.hidden = !si; if (si && V) { monta(V); this.actualiza(V); mideFranja(); } },
     actualiza(V) {
       const ahora = performance.now();
       if (ahora - ultimo < 50 && V.fase === 'juego') return;   // el DOM a 20 Hz basta
@@ -79,7 +85,7 @@ export function creaHud(raiz, app) {
       pon('e', Math.round(Math.max(0, Math.min(1, J.e / J.emax)) * 200), (v) => { relleno.style.transform = `scaleX(${v / 200})`; });
       pon('s', Math.max(0, Math.ceil(seg)), (v) => { textoE.textContent = v + ' s'; });
       pon('clase', 'energia' + (J.furia > 0 ? ' furia' : poca ? ' poca' : ''), (v) => { energia.className = v; });
-      pon('g', fmt(Math.floor(V.gan)), (v) => { nGemas.lastChild.textContent = v; });
+      pon('g', cifra(V.gan), (v) => { nGemas.lastChild.textContent = v; });
       pon('y', Math.round(Math.max(0, Math.min(1, J.y / fondo)) * 200), (v) => { yo.style.top = v / 2 + '%'; });
       pon('d', J.max > 2 ? Math.round(J.max) : 0, (v) => { marcaYo.textContent = v + ' m'; });
       const gu = V.guardian && V.ents.find((e) => e.tipo === 'guardian' && e.vivo !== false);

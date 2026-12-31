@@ -7,7 +7,7 @@ import { creaGuardado, parejaNube, deserializa } from './meta/guardado.js';
 import { creaRender } from './dibujo/render.js';
 import { creaSonido } from './sonido/sonido.js';
 import { creaHud } from './ui/hud.js';
-import { el, boton, ic, pic, hoja, reduce, vistePiel, bloquea } from './ui/componentes.js';
+import { cifra, el, boton, ic, pic, hoja, reduce, vistePiel, bloquea } from './ui/componentes.js';
 import { graba, repite } from './ui/relevo.js';
 import * as mapa from './ui/mapa.js';
 import * as mejoras from './ui/mejoras.js';
@@ -153,7 +153,7 @@ function viajar(semilla, antes) {
   if (antes) repite(V, antes);   // relevo: se rehace el viaje antes de conectar dibujo y sonido
   pantalla = 'juego'; pausado = false; dedo.activo = false;
   bloquea(); capa.replaceChildren(); cv.style.visibility = ''; bSon.hidden = false; bCasa.hidden = perfil.viajes === 0;   // la primera vez, directo a morder
-  render.carga(V, datosDeViaje(app)); sonido.conecta(V.bus); sonido.musica(V.mundo.id); hud.muestra(true, V);
+  render.carga(V, { ...datosDeViaje(app), vistos: perfil.ajustes }); sonido.conecta(V.bus); sonido.musica(V.mundo.id); hud.muestra(true, V);
   V.bus.on('inicio', () => { bCasa.hidden = true; });
   if (antes) {
     bCasa.hidden = V.fase !== 'listo';
@@ -164,7 +164,6 @@ function viajar(semilla, antes) {
   V.bus.on('fin', (r) => {
     const totalAntes = perfil.gemas, informe = P.aplicaViaje(perfil, datos, r);
     if (informe) informe.totalAntes = totalAntes;   // el resultado cuenta desde aquí
-    if (informe) informe.hondo = Math.round((r.bonoProf || 0) * (1 + (V.cfg.sellos || []).reduce((s, x) => s + (x.premio || 0), 0)) * (1 + 0.2 * (r.presion || 0)));
     persiste(true); sonido.toca('fin');
     const este = V; hud.muestra(false); bSon.hidden = bCasa.hidden = true;   // nada que tocar hasta el resultado
     setTimeout(() => { if (V === este) abrir('resultado', informe); }, 650);
@@ -282,8 +281,11 @@ function cuadro(ms) {
   render.particulas.franja = hud.franja;
   render.dibuja(dedo, pausado ? 1 : Math.max(0, resto / PASO));
   hud.actualiza(V);
+  hud.cerca(render.cabeza);
   const coste = performance.now() - t0;
   mideFps(ms, intervalo, coste);
+  // en el instante del corazón se guarda: recargar durante la gloria lo paga igual
+  if (V.gano && !V.ganoGuardado) { V.ganoGuardado = true; perfil.enCurso = V.resumen(); guardado.guarda(perfil); }
   if (V.fase !== 'juego') return;
   if ((chequeo += dt) > 4) { chequeo = 0; perfil.enCurso = V.resumen(); guardado.guarda(perfil); }
   if (!pausado) juzga(intervalo, coste);
@@ -321,9 +323,9 @@ hot?.snapshot?.(() => ({ perfil: JSON.stringify({ ...perfil, enCurso: null }), v
 function viajeCortado(r) {
   const cierra = hoja(capa, [
     el('h2', {}, 'Tu viaje se cortó'), el('p', {}, 'Lo que comiste ya es tuyo:'),
-    r.noCuenta ? el('p', {}, NO_CUENTA) : null,
-    el('div', { class: 'totales' }, el('div', {}, ic('gema', 40), el('b', {}, '+' + fmt(r.gemas)), el('small', {}, 'gemas')),
+    el('div', { class: 'totales' }, el('div', {}, ic('gema', 40), el('b', {}, '+' + cifra(r.gemas)), el('small', {}, 'gemas')),
       el('div', {}, ic('mision_bajar', 40), el('b', {}, r.prof + ' m'), el('small', {}, 'hondo'))),
+    r.noCuenta ? el('p', {}, NO_CUENTA) : null,
   ], [boton('SEGUIR', () => { cierra(); avisaV4(); }, 'principal')], { sinX: true });
 }
 async function arranca() {
@@ -343,7 +345,10 @@ async function arranca() {
   if (heredado && relevo.viaje) {
     try { viajar(relevo.viaje.semilla, relevo.viaje); if (V.fase === 'juego') pausa(); }
     catch (e) { console.warn('relevo', e); perfil.enCurso = V?.resumen() || null; V = null; P.recuperaViaje(perfil, datos); entra(); }
-  } else if (perfil.viajes === 0) viajar(); else { corteEnCola = !!cortado; entra(); }
+  } else {
+    if (perfil.porCelebrar) cortado = null;   // llegó al corazón: se celebra, no «se cortó»
+    if (perfil.viajes === 0) viajar(); else { corteEnCola = !!cortado; entra(); }
+  }
   if (cortado) viajeCortado(cortado);
   corteEnCola = false;
   perfil.ajustes.visto = Date.now();
