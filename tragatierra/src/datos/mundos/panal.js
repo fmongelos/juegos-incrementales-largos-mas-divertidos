@@ -46,7 +46,7 @@ const POZOS = [[3, -5], [11, -5], [3, 4], [11, 4], [7, 7]];
 const llena = (pon, cx, cy) => { for (let y = -1; y <= 1; y++) for (let x = -1; x <= 1; x++) if (Math.abs(x) + Math.abs(y) < 2 || x === 0) pon(cx + x, cy + y, 'miel'); };
 
 const reina = {
-  id: 'reina', nombre: 'La Reina Zángana', r: 1.6, filas: 24, energia: 11, vida: 3,
+  id: 'reina', nombre: 'La Reina Zángana', orden: '¡Pégala en miel y muerde!', r: 1.6, filas: 24, energia: 11, vida: 3,
   genera(gen, ini, suelo) {
     const cy = suelo - 10;
     for (const [x, y] of POZOS) llena(gen.pon, x, cy + y);
@@ -59,7 +59,8 @@ const reina = {
     if (e.pegada > 0) { e.pegada -= dt; return; }
     const c = Math.floor(e.x), r = Math.floor(e.y);
     if (e.inv <= 0 && ctx.leer(c, r) === 'miel') {
-      e.pegada = 3.8 * (1 + ctx.V.fuerza.verde); ctx.sonido('guardian');     // 3,8 s reales aunque vaya acelerada ctx.texto(e.x, e.y - 2.5, '¡pegada! ¡muérdela!', '#ffd23a', 26); ctx.sacude(6);
+      e.pegada = 3.8 * (1 + ctx.V.fuerza.verde); ctx.sonido('guardian');     // 3,8 s reales aunque vaya acelerada
+      ctx.texto(e.x, e.y - 2.5, '¡pegada! ¡muérdela!', '#ffd23a', 26); ctx.sacude(6);
       return;
     }
     const dx = J.x - e.x, dy = J.y - e.y, d = Math.hypot(dx, dy) || 1, v = Math.min(2 + (e.vidaMax - e.vida) * 0.2, 2.6) * dt / (1 + ctx.V.fuerza.verde);     // nunca más rápida que tú
@@ -81,7 +82,7 @@ const reina = {
   },
   hiere(ctx, e) {
     e.vida--; e.inv = 3; e.pegada = 0;
-    ctx.energia(3 * (ctx.V.mundo.estratos[ctx.J.estrato].gasto || 1)); ctx.sacude(12); ctx.chispas(e.x, e.y, '#ffd23a', 34, 14); ctx.sonido('guardian'); ctx.emite('guardian_golpe', e.vida);
+    ctx.energia(3); ctx.sacude(12); ctx.chispas(e.x, e.y, '#ffd23a', 34, 14); ctx.sonido('guardian'); ctx.emite('guardian_golpe', e.vida);
     ctx.texto(e.x, e.y - 3, e.vida ? '¡zas! ' + (e.vidaMax - e.vida) + '/' + e.vidaMax : '¡destronada!', '#fff27a', 34);
     if (e.vida <= 0) { e.vivo = false; ctx.V.guardian = null; ctx.tiraGuardian(); return; }
     e.x = e.x < 7.5 ? 13 : 2; e.y = e.y0;
@@ -106,10 +107,10 @@ export default {
     { id: 'panal-atajo2', nombre: 'Ascensor de zánganos', r: 230, record: 300, coste: { gemas: 1500000, jalea: 70 } },
   ],
   estratos: [
-    { d: 0, n: 'Cera tierna', tierra: ['#c8791a', '#b56c14', '#a86210'], dura: '#8a4a10', hondo: '#4a1d0c', gema: '#fff06a', g2: '#ff6fae', val: 9, hp: 28.2, gasto: 9.96, rocas: 0.8, vetas: 2.4, geoda: 0.5, mineral: 0.9, pozos: 1.8, abejas: 7 },
-    { d: 110, n: 'Las Celdillas', tierra: ['#b0600f', '#9e550c', '#924e0a'], dura: '#6e380a', hondo: '#3a1608', gema: '#ffd23a', g2: '#ff6fae', val: 10.5, hp: 148.49, gasto: 15.62, rocas: 1.6, vetas: 2.6, geoda: 0.5, mineral: 1.1, pozos: 2, abejas: 5 },
-    { d: 250, n: 'La Guardería', tierra: ['#a04a2a', '#8e4024', '#823a20'], dura: '#5c2410', hondo: '#2e1008', gema: '#ff9ad2', g2: '#fff06a', val: 12, hp: 717.97, gasto: 22.36, rocas: 2, vetas: 2.8, geoda: 0.6, mineral: 1.3, pozos: 2.2, abejas: 3 },
-    { d: 390, n: 'Sala del Trono', tierra: ['#7a2e4a', '#6c2840', '#622438'], dura: '#461428', hondo: '#220a14', gema: '#fff06a', g2: '#7dfff0', val: 14, hp: 3300, gasto: 31.5, rocas: 2, vetas: 3, geoda: 0.6, mineral: 1.6, pozos: 2.4, abejas: 4 },
+    { d: 0, n: 'Cera tierna', tierra: ['#c8791a', '#b56c14', '#a86210'], dura: '#8a4a10', hondo: '#4a1d0c', gema: '#fff06a', g2: '#ff6fae', val: 9, hp: 28.2, rocas: 0.8, vetas: 2.4, geoda: 0.5, mineral: 0.9, pozos: 1.8, abejas: 7 },
+    { d: 110, n: 'Las Celdillas', tierra: ['#b0600f', '#9e550c', '#924e0a'], dura: '#6e380a', hondo: '#3a1608', gema: '#ffd23a', g2: '#ff6fae', val: 10.5, hp: 148.49, rocas: 1.6, vetas: 2.6, geoda: 0.5, mineral: 1.1, pozos: 2, abejas: 5 },
+    { d: 250, n: 'La Guardería', tierra: ['#a04a2a', '#8e4024', '#823a20'], dura: '#5c2410', hondo: '#2e1008', gema: '#ff9ad2', g2: '#fff06a', val: 12, hp: 717.97, rocas: 2, vetas: 2.8, geoda: 0.6, mineral: 1.3, pozos: 2.2, abejas: 3 },
+    { d: 390, n: 'Sala del Trono', tierra: ['#7a2e4a', '#6c2840', '#622438'], dura: '#461428', hondo: '#220a14', gema: '#fff06a', g2: '#7dfff0', val: 14, hp: 3300, rocas: 2, vetas: 3, geoda: 0.6, mineral: 1.6, pozos: 2.4, abejas: 4 },
   ],
   celdas: {
     // colmena sellada: solo se abre si vas rebozada en miel

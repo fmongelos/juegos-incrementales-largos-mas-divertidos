@@ -1,10 +1,10 @@
-// Números legibles y cortos para cualquier tamaño: 9999 · 12,3 k · 4,5 M · 1,2 B · 7,8 T · 3 aa · 5 ab...
+// Números legibles y cortos para cualquier tamaño: 999 · 9,5 k · 4,5 M · 1,2 B · 7,8 T · 3 aa · 5 ab...
 const SUF = ['', 'k', 'M', 'B', 'T'], L = 'abcdefghijklmnopqrstuvwxyz';
 export function fmt(n) {
   if (!Number.isFinite(n)) return '∞';
   const s = n < 0 ? '-' : '';
   let v = Math.floor(Math.abs(n));
-  if (v < 10000) return s + v;
+  if (v < 1000) return s + v;
   let i = 0;
   while (v >= 1000) { v /= 1000; i++; }
   const suf = SUF[i] ?? L[Math.floor((i - 5) / 26) % 26] + L[(i - 5) % 26];

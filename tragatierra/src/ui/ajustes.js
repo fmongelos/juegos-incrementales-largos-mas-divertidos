@@ -47,7 +47,7 @@ export function monta(raiz, app) {
       fila('brujula', 'Mando y lectura', 'Letra grande, movimiento', grupo('Mando y lectura', [['s', 'relativo', 'Timón relativo', 'brujula'], ['s', 'grande', 'Letra grande', 'mision_cazar'], ['s', 'quieto', 'Menos movimiento', 'mision_tiempo'], ['s', 'sinVibrar', 'Sin vibración', 'rayo']])),
       fila('mision_cofre', 'Copiar partida', 'Para guardarla', () => copiar(raiz, app)),
       fila('huevo', 'Pegar partida', 'Recupera una guardada', () => pegar(raiz, app)),
-      boton(app.perfil.ajustes.fps ? 'Ocultar FPS' : 'Ver FPS', () => { app.cambia((p) => { p.ajustes.fps = !p.ajustes.fps; }); monta(raiz, app); }, 'quieta corta'),
+      !location.hash.includes('debug') ? null : boton(app.perfil.ajustes.fps ? 'Ocultar FPS' : 'Ver FPS', () => { app.cambia((p) => { p.ajustes.fps = !p.ajustes.fps; }); monta(raiz, app); }, 'quieta corta'),
     ],
   });
 }

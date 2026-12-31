@@ -216,7 +216,7 @@ test('una copia de la nube con un campo roto se repara y se ofrece; el original 
 
 test('las piezas enseñan sus cifras', () => {
   const l = B.piezas(P.nuevoPerfil()), q = (id) => l.find((x) => x.id === id);
-  assert.match(q('raiz-amuleto').contra, /\(Energía −\d/);
+  assert.match(q('raiz-amuleto').contra, /\(Energía: \d[\d,]* % peor/);
   assert.ok(l.filter((x) => /\d/.test(x.desc + x.contra)).length > 25);
   assert.equal(B.textoBono('iman', 0.05), 'Imán +5 %');
 });

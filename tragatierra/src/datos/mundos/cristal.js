@@ -93,7 +93,7 @@ function alcanza(ctx, c, r, g) {
 }
 
 const geoda = {
-  id: 'geoda', nombre: 'La Geoda', r: 2, filas: 24, energia: 9, vida: 3,
+  id: 'geoda', nombre: 'La Geoda', orden: '¡Rompe cristales que la toquen!', r: 2, filas: 24, energia: 9, vida: 3,
   genera(gen, ini, suelo) {
     const cy = suelo - 10;
     BRAZOS.forEach((b, i) => brota(gen.pon, cy, i, COLORES[i % 3], () => true));
@@ -121,7 +121,7 @@ const geoda = {
   hiere(ctx, e) {
     if (e.inv > 0 || !e.vivo) return;
     e.vida--; e.inv = 2;
-    ctx.energia(2 * (ctx.V.mundo.estratos[ctx.J.estrato].gasto || 1)); ctx.sacude(12); ctx.chispas(e.x, e.y, '#8ffaff', 34, 14); ctx.sonido('guardian'); ctx.emite('guardian_golpe', e.vida);
+    ctx.energia(2); ctx.sacude(12); ctx.chispas(e.x, e.y, '#8ffaff', 34, 14); ctx.sonido('guardian'); ctx.emite('guardian_golpe', e.vida);
     ctx.texto(e.x, e.y - 3, e.vida ? '¡canta! ' + (e.vidaMax - e.vida) + '/' + e.vidaMax : '¡SE ABRE!', '#8ffaff', 34);
     if (e.vida <= 0) { e.vivo = false; ctx.V.guardian = null; ctx.tiraGuardian(); }
   },
@@ -155,10 +155,10 @@ export default {
     { id: 'cristal-atajo2', nombre: 'Galería cantarina', r: 220, record: 280, coste: { gemas: 150000, prisma: 70 } },
   ],
   estratos: [
-    { d: 0, n: 'Antesala', tierra: ['#4656a8', '#3d4c96', '#384488'], dura: '#2a2f66', hondo: '#14163e', gema: '#59f3ff', g2: '#ff8df0', val: 4, hp: 5.48, gasto: 5.48, rocas: 0.6, vetas: 0.8, geoda: 0.3, mineral: 0.9, cantos: 4.5, picos: 1.2, negros: 0, esquirlas: 0 },
-    { d: 100, n: 'Coral de cuarzo', tierra: ['#4a429c', '#40388c', '#38317e'], dura: '#2c2466', hondo: '#1c1248', gema: '#c5a6ff', g2: '#ff8df0', val: 4.6, hp: 14.27, gasto: 10.26, rocas: 1, vetas: 0.8, geoda: 0.3, mineral: 1.1, cantos: 5, picos: 2.4, negros: 0.8, esquirlas: 0.25 },
-    { d: 230, n: 'Bosque de agujas', tierra: ['#57388a', '#4b307a', '#40296c'], dura: '#321c58', hondo: '#22103c', gema: '#ff9ee8', g2: '#8ffaff', val: 5.2, hp: 12.51, gasto: 18.48, rocas: 1, vetas: 0.8, geoda: 0.3, mineral: 1.3, cantos: 5.5, picos: 3.8, negros: 1.6, esquirlas: 0.45 },
-    { d: 370, n: 'La Caja de Música', tierra: ['#2f3470', '#292d62', '#232656'], dura: '#171942', hondo: '#0a0b24', gema: '#59f3ff', g2: '#ffe14d', val: 6, hp: 28.18, gasto: 29.84, rocas: 1, vetas: 1, geoda: 0.4, mineral: 1.6, cantos: 6, picos: 3.4, negros: 2.4, esquirlas: 0.65 },
+    { d: 0, n: 'Antesala', tierra: ['#4656a8', '#3d4c96', '#384488'], dura: '#2a2f66', hondo: '#14163e', gema: '#59f3ff', g2: '#ff8df0', val: 4, hp: 5.48, rocas: 0.6, vetas: 0.8, geoda: 0.3, mineral: 0.9, cantos: 4.5, picos: 1.2, negros: 0, esquirlas: 0 },
+    { d: 100, n: 'Coral de cuarzo', tierra: ['#4a429c', '#40388c', '#38317e'], dura: '#2c2466', hondo: '#1c1248', gema: '#c5a6ff', g2: '#ff8df0', val: 4.6, hp: 14.27, rocas: 1, vetas: 0.8, geoda: 0.3, mineral: 1.1, cantos: 5, picos: 2.4, negros: 0.8, esquirlas: 0.25 },
+    { d: 230, n: 'Bosque de agujas', tierra: ['#57388a', '#4b307a', '#40296c'], dura: '#321c58', hondo: '#22103c', gema: '#ff9ee8', g2: '#8ffaff', val: 5.2, hp: 12.51, rocas: 1, vetas: 0.8, geoda: 0.3, mineral: 1.3, cantos: 5.5, picos: 3.8, negros: 1.6, esquirlas: 0.45 },
+    { d: 370, n: 'La Caja de Música', tierra: ['#2f3470', '#292d62', '#232656'], dura: '#171942', hondo: '#0a0b24', gema: '#59f3ff', g2: '#ffe14d', val: 6, hp: 28.18, rocas: 1, vetas: 1, geoda: 0.4, mineral: 1.6, cantos: 6, picos: 3.4, negros: 2.4, esquirlas: 0.65 },
   ],
   celdas: {
     sello, cristal_r: cristal('cristal_r'), cristal_v: cristal('cristal_v'), cristal_a: cristal('cristal_a'),

@@ -67,18 +67,25 @@ function mira() {
     const b = n.getBoundingClientRect(), dentro = [...n.querySelectorAll('strong, small, span, b, button')].every((h) => { const c = h.getBoundingClientRect(); return !c.width || (c.left >= b.left - 1 && c.right <= b.right + 1 && c.bottom <= b.bottom + 1); });
     if (n.scrollHeight > n.clientHeight + 1 || !dentro) { r.push(`cortado: ${nombre(n)} (${n.scrollHeight} en ${n.clientHeight})`); break; }
   }
-  if (!hoja && !grande && cartas.length && H >= 800) {
-    const pie = raiz.querySelector('.p-pie').getBoundingClientRect().top, caben = cartas.slice(0, 9).filter((n) => n.getBoundingClientRect().bottom <= pie + 2).length;
-    if (caben < Math.min(9, cartas.length)) r.push(`solo caben ${caben} tarjetas sin desplazar`);
+  // nueve huecos fijos, todos a la vista y sin desplazar
+  if (!hoja && !grande && raiz.querySelector('.p-cartas')) {
+    const huecos = [...raiz.querySelector('.p-cartas').children], pie = raiz.querySelector('.p-pie').getBoundingClientRect().top, m = raiz.querySelector('.p-medio');
+    if (huecos.length !== 9) r.push(`hay ${huecos.length} huecos`);
+    const caben = huecos.filter((n) => n.getBoundingClientRect().bottom <= pie + 2).length;
+    if (caben < huecos.length) r.push(`solo caben ${caben} huecos sin desplazar`);
+    if (m.scrollHeight > m.clientHeight + 1) r.push(`la rejilla se desplaza (${m.scrollHeight} en ${m.clientHeight})`);
   }
+  // siempre OTRA VEZ después de un viaje; EXCAVAR solo antes del primero
+  const otra = raiz.querySelector('.p-otra');
+  if (otra && !otra.textContent.includes(window.__tt.estado.perfil.viajes ? 'OTRA VEZ' : 'EXCAVAR')) r.push('el botón grande dice ' + otra.textContent);
+  // cifras enteras y cortas: ni 9500 ni 2.8863
+  const larga = texto.match(/\d{4,}|\d[.,]\d{3,}/); if (larga) r.push('cifra larga: ' + larga[0]);
   if (!hoja && !grande && cartas.length && raiz.querySelector('.p-medio').scrollTop === 0) { const y = Math.round(cartas[0].getBoundingClientRect().top); window.__y ??= y; if (Math.abs(y - window.__y) > 1) r.push(`la rejilla se mueve: ${window.__y} -> ${y}`); }
   // con cofre: siguen los metros y las gemas, la pieza cabe en una fila y se ven seis tarjetas
   const h = raiz.querySelector('.p-hallazgo');
   if (h && !hoja && !grande) {
-    if (h.offsetHeight > 84 || h.scrollHeight > h.clientHeight + 1) r.push(`la tarjeta del cofre mide ${h.scrollHeight}px`);
+    if (h.offsetHeight > 98 || h.scrollHeight > h.clientHeight + 1) r.push(`la tarjeta del cofre mide ${h.scrollHeight}px`);
     if (!/\d+ m/.test(raiz.querySelector('.p-corto')?.textContent || '')) r.push('el cofre tapa los metros');
-    const pie = raiz.querySelector('.p-pie').getBoundingClientRect().top, seis = [...raiz.querySelectorAll('.p-carta')].slice(0, 6).filter((n) => n.getBoundingClientRect().bottom <= pie + 2).length;
-    if (seis < 6) r.push(`con cofre solo se ven ${seis} tarjetas`);
   }
   return { r };
 }
@@ -122,6 +129,28 @@ async function actos(p) {
   await p.evaluate(() => { const q = window.__tt.estado.perfil; q.gemas = 999999; q.cartas = {}; });
   await abre('mejoras', {}); await toca('.p-carta.p-comprable', 3, 500); await espera(100);
   if ((await perfil()).n < 3) mal.push('comprar tres veces con 0,5 s entre toques no compra tres');
+  // el cartel de compra va sobre los metros: no pisa ninguna tarjeta ni para los toques
+  await p.evaluate(() => { const q = window.__tt.estado.perfil; q.gemas = 5000; q.cartas = {}; });
+  await abre('mejoras', {}); await toca('.p-carta.p-comprable'); await espera(150);
+  const cartel = await p.evaluate(() => {
+    const c = document.querySelector('.p-anuncio'); if (!c) return 'no sale el cartel de compra';
+    const b = c.getBoundingClientRect(), a = document.querySelector('.p-arriba').getBoundingClientRect(), t = document.querySelector('.p-cartas').getBoundingClientRect();
+    if (b.bottom > t.top + 1 || b.bottom > a.bottom + 1 || b.top < a.top - 1 || c.scrollHeight > c.clientHeight + 1) return `el cartel no cabe sobre los metros (${b.top | 0}-${b.bottom | 0}, zona ${a.top | 0}-${a.bottom | 0})`;
+    if (getComputedStyle(c).pointerEvents !== 'none') return 'el cartel para los toques';
+    return /▸/.test(c.textContent) ? '' : 'el cartel no dice antes y después';
+  });
+  if (cartel) mal.push(cartel);
+  // «Comprar todo»: solo con cinco o más al alcance; un toque y desaparece
+  await p.evaluate(() => { const q = window.__tt.estado.perfil; q.gemas = 0; q.cartas = {}; });
+  await abre('mejoras', {}); if (await p.locator('.p-todo').count()) mal.push('«Comprar todo» sin nada que comprar');
+  await p.evaluate(() => { const q = window.__tt.estado.perfil; q.gemas = 99999; q.cartas = {}; q.viajes = Math.max(q.viajes, 8); });
+  await abre('mejoras', {});
+  if (!(await toca('.p-todo'))) mal.push('no sale «Comprar todo» con todo al alcance');
+  else { await espera(200); if (await p.locator('.p-todo').count() || await p.locator('.p-carta.p-comprable').count()) mal.push('«Comprar todo» deja cosas al alcance'); if (await donde() === 'juego') mal.push('«Comprar todo» arranca un viaje'); }
+  // antes del primer viaje, EXCAVAR
+  const v = await p.evaluate(() => { const q = window.__tt.estado.perfil, n = q.viajes; q.viajes = 0; return n; });
+  await abre('mejoras', {}); if (!(await p.locator('.p-otra').textContent()).includes('EXCAVAR')) mal.push('antes del primer viaje no dice EXCAVAR');
+  await p.evaluate((n) => { window.__tt.estado.perfil.viajes = n; }, v);
   return mal;
 }
 

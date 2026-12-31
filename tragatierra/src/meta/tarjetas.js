@@ -4,10 +4,11 @@
 import DATOS from '../datos/index.js';
 import METAS from '../datos/metas.js';
 import { abrirTodos } from './botin.js';
-import { prepara, AVANCE, MONEDA } from '../motor/viaje.js';
+import { prepara, segundosDe, MONEDA } from '../motor/viaje.js';
 import { configViaje } from './progreso.js';
+import { fmt } from './numeros.js';
 import { SIN_FIN } from '../datos/planetas.js';
-import TARJETAS, { CANON, PRECIO, G, MUNDO_NOMBRE, PEPITA } from '../datos/tarjetas.js';
+import TARJETAS, { CANON, PRECIO, G, G2, CODO, MUNDO_NOMBRE, PEPITA } from '../datos/tarjetas.js';
 import { statsBase } from '../motor/viaje.js';
 import { mundoAbierto, statsDe } from './progreso.js';
 
@@ -21,7 +22,8 @@ const MUNDOS_T = ['huerto', 'cristal', 'panal'];
 // Los niveles que abre un mundo más lejano cuestan lo que cuesta ese mundo (una sola moneda, el precio va con él).
 export function precioDe(t, n) {
   const k = t.topes.findIndex((x) => n < x), tramo = k < 0 ? t.topes.length - 1 : k, w = MUNDOS_T[MUNDOS_T.indexOf(t.mundo) + tramo];
-  const v = t.base * PRECIO[w] * G[w] ** (n - (tramo ? t.topes[tramo - 1] : 0));
+  const k2 = n - (tramo ? t.topes[tramo - 1] : 0);
+  const v = t.base * PRECIO[w] * G[w] ** Math.min(k2, CODO[w]) * G2[w] ** Math.max(0, k2 - CODO[w]);
   const paso = 10 ** Math.max(0, Math.floor(Math.log10(v)) - 1) * 5;          // precios redondos
   return Math.max(5, Math.round(v / paso) * paso);
 }
@@ -43,22 +45,80 @@ const cierreDe = (p, datos, t) => {
   return van >= t.desde ? null : 'viaje ' + (p.viajes + t.desde - van);
 };
 
-// Los segundos con los que arranca la barra en el mundo elegido, con personaje, piezas y todo: la tarjeta dice eso.
-function segundos(p, datos) {
-  const cfg = configViaje(p, datos, { semilla: 1 }), { st } = prepara(cfg);
-  return Math.ceil(st.energia / ((cfg.mundo.estratos[0].gasto || 1) * st.gastoMult * AVANCE)) + ' s';
+// Con qué cifras arrancaría el viaje: la tarjeta promete lo que de verdad cambia (personaje, piezas y árbol viejo incluidos).
+function medidor(p, datos) {
+  const cfg = configViaje(p, datos, { semilla: 1 });
+  return (t, n) => {
+    const mejoras = cfg.mejoras.slice(), i = mejoras.findIndex((m) => m.def.id === t.id);
+    const h = mejoras.findIndex((m) => m.def.id === 'herencia');            // el orden importa: el árbol viejo va al final
+    mejoras.splice(i >= 0 ? i : h >= 0 ? h : mejoras.length, i >= 0 ? 1 : 0, ...(n ? [{ def: t, nivel: n }] : []));
+    const { st } = prepara({ ...cfg, mejoras });
+    return { st, seg: segundosDe(st) };
+  };
 }
-/** Las tarjetas que se ven: las de los mundos pisados. Las llenas, al final. */
-export function tarjetas(p, datos = DATOS) {
-  const l = [];
-  for (const t of TARJETAS) {
-    if (!visitado(p, datos, t.mundo) && !nivelDe(p, t)) continue;
-    const nivel = nivelDe(p, t), lleno = nivel >= t.max, cierre = lleno ? null : cierreDe(p, datos, t), precio = lleno ? 0 : precioDe(t, nivel);
-    const ver = (n) => (t.id === 'energia' ? segundos({ ...p, cartas: { ...p.cartas, energia: n } }, datos) : t.ver(n));
-    l.push({ id: t.id, nombre: t.nombre, cartel: t.cartel, antes: ver(nivel), despues: lleno ? null : ver(nivel + 1), precio, faltan: Math.max(0, precio - p.gemas), nivel, max: t.max,
-      estado: lleno ? 'llena' : cierre ? 'cerrada' : p.gemas >= precio ? 'comprable' : 'cara', cierre, mundo: t.mundo, dibujo: t.dibujo });
+const decimal = (x) => (Math.round(x * 10) / 10).toString().replace('.', ',') + ' s';
+// ¿Qué se lee antes y después? Si la compra no cambia nada a la vista ni en el viaje, la tarjeta está al tope (null).
+function cambio(t, n, mide) {
+  if (!t.mods) return { antes: t.ver(n), despues: t.ver(n + 1) };       // aliados, gestos y cañón: el propio nivel
+  const a = mide(t, n), b = mide(t, n + 1);
+  if (t.id === 'energia') {                                              // segundos de verdad, con decimal si hace falta
+    const entero = Math.ceil(a.seg) !== Math.ceil(b.seg), f = entero ? (x) => Math.ceil(x) + ' s' : decimal;
+    return f(a.seg) === f(b.seg) ? null : { antes: f(a.seg), despues: f(b.seg) };
   }
-  return [...l.filter((x) => x.estado !== 'llena'), ...l.filter((x) => x.estado === 'llena')];
+  return JSON.stringify(a.st) === JSON.stringify(b.st) ? null : { antes: t.ver(n), despues: t.ver(n + 1) };
+}
+
+// ---------- siempre nueve tarjetas ----------
+export const CUANTAS = 9;
+// 'fuera': al tope o cerrada hasta otro mundo (cede su sitio); 'espera': se abre en unos viajes; 'abierta'.
+function sitio(p, datos, t, mide) {
+  const n = nivelDe(p, t);
+  if (n >= t.max || !cambio(t, n, mide)) return 'fuera';
+  const c = cierreDe(p, datos, t);
+  return !c ? 'abierta' : c.startsWith('viaje ') ? 'espera' : 'fuera';
+}
+// Los nueve sitios se guardan en el perfil: lo que sigue valiendo no se mueve y lo nuevo entra donde algo se acabó.
+function acomoda(p, datos, mide) {
+  const vista = (t) => t.mundo === 'huerto' || !!p.mundos[t.mundo]?.viajes || nivelDe(p, t) > 0;   // lo de otro mundo, al pisarlo
+  const h = [...new Set(p.huecos || [])].filter(porId).slice(0, CUANTAS);
+  const libres = () => TARJETAS.filter((t) => !h.includes(t.id) && vista(t) && sitio(p, datos, t, mide) !== 'fuera');
+  for (let i = 0; i < h.length; i++) {
+    if (sitio(p, datos, porId(h[i]), mide) !== 'fuera') continue;
+    const peso = (t) => (sitio(p, datos, t, mide) === 'abierta' ? 0 : 2) + (nivelDe(p, t) ? 1 : 0);   // antes lo nunca comprado
+    const nueva = libres().sort((a, b) => peso(a) - peso(b))[0];
+    if (nueva) h[i] = nueva.id;
+  }
+  while (h.length < CUANTAS) {
+    const t = libres()[0] || TARJETAS.find((x) => !h.includes(x.id) && vista(x));
+    if (!t) break;
+    h.push(t.id);
+  }
+  return (p.huecos = h);
+}
+
+/** Las nueve tarjetas de la pantalla, en orden fijo. `.pagables`: cuántas se pueden comprar ahora. */
+export function tarjetas(p, datos = DATOS) {
+  const mide = medidor(p, datos);
+  const l = acomoda(p, datos, mide).map((id) => {
+    const t = porId(id), nivel = nivelDe(p, t), ver = nivel < t.max ? cambio(t, nivel, mide) : null, lleno = !ver;
+    const cierre = lleno ? null : cierreDe(p, datos, t), precio = lleno ? 0 : precioDe(t, nivel);
+    return { id, nombre: t.nombre, que: t.que(Math.min(t.max, nivel + (lleno ? 0 : 1))), cartel: t.cartel,
+      antes: lleno ? 'Máximo' : ver.antes, despues: lleno ? null : ver.despues, precio, faltan: Math.max(0, precio - p.gemas), nivel, max: t.max,
+      estado: lleno ? 'llena' : cierre ? 'cerrada' : p.gemas >= precio ? 'comprable' : 'cara', cierre, mundo: t.mundo, dibujo: t.dibujo };
+  });
+  l.pagables = l.filter((x) => x.estado === 'comprable').length;
+  return l;
+}
+
+/** De la más barata a la más cara mientras alcance, rellenando huecos. */
+export function comprarTodo(p, datos = DATOS) {
+  let n = 0, gastado = 0;
+  for (;;) {
+    const x = tarjetas(p, datos).filter((c) => c.estado === 'comprable').sort((a, b) => a.precio - b.precio)[0];
+    if (!x || !comprar(p, x.id, datos).ok) break;
+    n++; gastado += x.precio;
+  }
+  return { n, gastado };
 }
 
 export function comprar(p, id, datos = DATOS) {
@@ -153,7 +213,7 @@ export function meta(p, datos = DATOS) {
   const x = metaActual(p, datos);
   if (!x) return null;
   const hay = x.s.total ? p.misiones[x.m.id]?.total?.[x.s.cuenta] || 0 : p.meta?.ref === x.m.id + x.i ? p.meta.hay || 0 : 0;
-  return { texto: x.s.texto, hay: Math.min(hay, x.s.meta), de: x.s.meta, premio: premioMeta(x), mundo: x.m.mundo, ref: x.m.id + x.i };
+  return { texto: x.s.texto, hay: Math.floor(Math.min(hay, x.s.meta)), de: x.s.meta, premio: premioMeta(x), mundo: x.m.mundo, ref: x.m.id + x.i };
 }
 // ¿El viaje que acaba ya bastaba? Solo para las de un viaje cuya condición se puede comprobar con sus cuentas.
 export function yaCumplida(x, cuenta, prof) {
@@ -171,7 +231,7 @@ export function sigueMeta(p, datos, x, cuenta, lograda, mundo = x?.m.mundo) {
   if (x.libre) m.de = x.s.meta;
   if (mundo !== x.m.mundo) return;                       // los viajes de otro mundo ni suman ni cansan
   m.viajes++;
-  if (!x.s.total) m.hay = Math.max(m.hay, cuenta[x.s.cuenta] || 0);
+  if (!x.s.total) m.hay = Math.floor(Math.max(m.hay, cuenta[x.s.cuenta] || 0));
   if (m.viajes >= METAS_PACIENCIA) { m.saltadas = [...m.saltadas, ref].slice(-60); m.ref = null; }
 }
 
@@ -237,8 +297,7 @@ export function migrar(p, datos = DATOS) {
   p.v4 = 2; p.cartas ||= {}; p.meta ||= { ref: null, hay: 0, viajes: 0, saltadas: [] };
   empequenece(p);
   if (yaEnV4) rescataHuevos(p, datos);
-  const menores = 'Las gemas se cuentan de diez en diez: compran lo mismo que antes.';
-  if (yaEnV4) return tenia0 ? { gemas: 0, aviso: menores } : null;
+  if (yaEnV4) return tenia0 ? { gemas: 0, aviso: `Ahora solo hay gemas. Tienes ${fmt(p.gemas)}: compran lo mismo que antes.` } : null;
   if (!p.viajes && !Object.keys(p.arbol).length) { p.huevos = []; return null; }
   // el árbol → nivel de tarjeta que iguala (o supera) su cifra principal
   const antes = statsBase();
@@ -265,7 +324,7 @@ export function migrar(p, datos = DATOS) {
   const tres = tarjetas(p, datos).filter((x) => x.estado === 'cara' || x.estado === 'comprable').map((x) => x.precio).sort((a, b) => a - b).slice(0, 3);
   const gemas = Math.min(valen, tres.reduce((a, b) => a + b, 0));
   p.gemas = tenia + gemas; p.ganado = ganadas + gemas;
-  return { gemas, aviso: menores };
+  return { gemas, aviso: `Ahora solo hay gemas. Tienes ${fmt(p.gemas)}. Tus mejoras siguen contigo.` };
 }
 
 export const huecosDeAliado = (p) => Math.min(3, Object.keys(p.aliados).length);

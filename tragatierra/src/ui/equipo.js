@@ -72,10 +72,11 @@ export function monta(raiz, app) {
   // conjuntos: los completos, como insignias; y solo los dos que están más cerca de completarse
   const conj = B.conjuntos(p).filter((c) => c.tengo > 0).sort((a, b) => b.tengo - a.tengo);
   const verConjunto = (c) => hoja(raiz, [el('h2', {}, c.nombre), el('div', { class: 'fila' }, c.piezas.map((id) => { const q = todas.find((x) => x.id === id); return icoPieza(q, 56, { bloqueada: !q.hallada }); })),
-    el('p', {}, `Con los 4, para siempre: ${premio(c)}.`), el('p', {}, c.completo ? '¡Completo!' : `Llevas ${c.tengo} de 4`)]);
+    el('p', { class: c.completo ? 'bueno' : 'e-falta' }, `Con 4 piezas: ${premio(c)}.`), el('p', {}, c.completo ? '¡Completo!' : `Llevas ${c.tengo} de 4`)]);
   const icoConj = (c) => icoPieza(todas.find((x) => x.id === c.piezas.find((id) => todas.find((y) => y.id === id).hallada)), 40);
-  const hechos = conj.filter((c) => c.completo).map((c) => { const b = boton([icoConj(c), el('b', {}, '★')], () => verConjunto(c), 'e-hecho'); b.setAttribute('aria-label', c.nombre); return b; });
-  const cerca = conj.filter((c) => !c.completo).slice(0, 2).map((c) => boton([icoConj(c), el('span', {}, el('strong', {}, `${c.nombre} ${c.tengo}/4`), ` · ${premio(c)}`)], () => verConjunto(c), 'e-insignia'));
+  const hechos = conj.filter((c) => c.completo);
+  const verHechos = () => hoja(raiz, [el('h2', {}, 'Conjuntos'), ...hechos.map((c) => boton([icoConj(c), el('span', {}, el('strong', {}, c.nombre), ` · Con 4 piezas: ${premio(c)}`)], () => verConjunto(c), 'e-insignia'))]);
+  const cerca = conj.filter((c) => !c.completo).slice(0, 2).map((c) => boton([icoConj(c), el('span', {}, el('strong', {}, `${c.nombre} ${c.tengo}/4`), el('span', { class: 'e-falta' }, ` · Con 4 piezas: ${premio(c)}`))], () => verConjunto(c), 'e-insignia'));
 
   const lado = baja ? 108 : Math.min(230, innerWidth - 200);
   marco(raiz, app, { titulo: 'Equipo', cuerpo: [
@@ -84,7 +85,7 @@ export function monta(raiz, app) {
       el('div', { class: 'e-col' }, HUECOS.slice(2).map(ranura))),
     el('div', { class: 'e-gente' }, gente),
     colores.length ? el('div', { class: 'e-fila' }, colores.map((a) => { const b = boton(el('i', { style: 'background:' + a.color }), () => viste(a), 'e-color' + (Object.values(p.aspectos.puestos).includes(a.id) ? ' puesto' : '')); b.setAttribute('aria-label', a.nombre); return b; })) : null,
-    hechos.length ? el('div', { class: 'e-fila' }, hechos) : null,
+    hechos.length ? el('div', { class: 'e-fila' }, boton(`Conjuntos ${hechos.length}`, verHechos, 'e-conjuntos')) : null,
     cerca.length ? el('div', { class: 'e-sets' }, cerca) : hechos.length ? null : el('p', { class: 'pronto' }, 'Junta 4 piezas iguales.'),
   ] });
 }

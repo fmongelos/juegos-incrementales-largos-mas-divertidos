@@ -68,5 +68,5 @@ test('un mundo generado puede combinar dos reglas', () => {
 });
 test('números muy grandes se leen', async () => {
   const { fmt } = await import('../src/meta/numeros.js');
-  assert.equal(fmt(1234), '1234'); assert.equal(fmt(12345), '12,3 k'); assert.equal(fmt(4.5e6), '4,5 M'); assert.equal(fmt(3e15), '3 aa'); assert.ok(fmt(1e290).length < 10);
+  assert.equal(fmt(999), '999'); assert.equal(fmt(9500), '9,5 k'); assert.equal(fmt(1234), '1,2 k'); assert.equal(fmt(12345), '12,3 k'); assert.equal(fmt(4.5e6), '4,5 M'); assert.equal(fmt(3e15), '3 aa'); assert.ok(fmt(1e290).length < 10);
 });

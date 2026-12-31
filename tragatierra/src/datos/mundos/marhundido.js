@@ -129,7 +129,7 @@ const pulpo = {
   },
   hiere(ctx, e) {
     e.vida--; e.inv = 3; e.varado = 0;
-    ctx.energia(4 * (ctx.V.mundo.estratos[ctx.J.estrato].gasto || 1)); ctx.sacude(12); ctx.chispas(e.x, e.y, '#c070ff', 34, 14); ctx.sonido('guardian'); ctx.emite('guardian_golpe', e.vida);
+    ctx.energia(4); ctx.sacude(12); ctx.chispas(e.x, e.y, '#c070ff', 34, 14); ctx.sonido('guardian'); ctx.emite('guardian_golpe', e.vida);
     ctx.texto(e.x, e.y - 3, e.vida ? '¡zas! ' + (e.vidaMax - e.vida) + '/' + e.vidaMax : '¡a pique!', '#fff27a', 34);
     if (e.vida <= 0) { e.vivo = false; ctx.V.guardian = null; ctx.tiraGuardian(); return; }
     pulpo.rellena(ctx, e);
@@ -155,10 +155,10 @@ export default {
     { id: 'mar-atajo2', nombre: 'Campana de buzo', r: 240, record: 310, coste: { gemas: 6000000, perla: 70 } },
   ],
   estratos: [
-    { d: 0, n: 'La Playa Enterrada', tierra: ['#b98e52', '#a87e44', '#9c723c'], dura: '#8f6638', hondo: '#4a2a14', gema: '#7dffd8', g2: '#ff9ad2', val: 22, hp: 16, gasto: 24, rocas: 0.8, vetas: 2.6, geoda: 0.5, mineral: 0.9, charcos: 1.6, erizos: 0.4 },
-    { d: 120, n: 'El Arrecife', tierra: ['#327f74', '#2a7068', '#24645e'], dura: '#205a58', hondo: '#062c34', gema: '#7dffd8', g2: '#ff9ad2', val: 26, hp: 22, gasto: 32, rocas: 1.4, vetas: 2.8, geoda: 0.5, mineral: 1.1, charcos: 2, erizos: 0.9 },
-    { d: 260, n: 'El Pecio', tierra: ['#2a6286', '#245674', '#1f4c68'], dura: '#1b4266', hondo: '#051d38', gema: '#ff9ad2', g2: '#7dffd8', val: 31, hp: 29, gasto: 42, rocas: 2, vetas: 2.8, geoda: 0.6, mineral: 1.3, charcos: 2.2, erizos: 1.3 },
-    { d: 410, n: 'La Fosa', tierra: ['#3a4a80', '#32406e', '#2c3862'], dura: '#26305c', hondo: '#0a0e28', gema: '#7dffd8', g2: '#fff06a', val: 37, hp: 36, gasto: 54, rocas: 2, vetas: 3, geoda: 0.6, mineral: 1.6, charcos: 2.6, erizos: 1.6 },
+    { d: 0, n: 'La Playa Enterrada', tierra: ['#b98e52', '#a87e44', '#9c723c'], dura: '#8f6638', hondo: '#4a2a14', gema: '#7dffd8', g2: '#ff9ad2', val: 22, hp: 16, rocas: 0.8, vetas: 2.6, geoda: 0.5, mineral: 0.9, charcos: 1.6, erizos: 0.4 },
+    { d: 120, n: 'El Arrecife', tierra: ['#327f74', '#2a7068', '#24645e'], dura: '#205a58', hondo: '#062c34', gema: '#7dffd8', g2: '#ff9ad2', val: 26, hp: 22, rocas: 1.4, vetas: 2.8, geoda: 0.5, mineral: 1.1, charcos: 2, erizos: 0.9 },
+    { d: 260, n: 'El Pecio', tierra: ['#2a6286', '#245674', '#1f4c68'], dura: '#1b4266', hondo: '#051d38', gema: '#ff9ad2', g2: '#7dffd8', val: 31, hp: 29, rocas: 2, vetas: 2.8, geoda: 0.6, mineral: 1.3, charcos: 2.2, erizos: 1.3 },
+    { d: 410, n: 'La Fosa', tierra: ['#3a4a80', '#32406e', '#2c3862'], dura: '#26305c', hondo: '#0a0e28', gema: '#7dffd8', g2: '#fff06a', val: 37, hp: 36, rocas: 2, vetas: 3, geoda: 0.6, mineral: 1.6, charcos: 2.6, erizos: 1.6 },
   ],
   celdas: { agua, corriente: corriente(1), corriente_i: corriente(-1), burbuja, almeja },
   enemigos: [erizo, medusa],
@@ -182,8 +182,7 @@ export default {
         const marca = r * 99 + c; if (V.ultCorriente !== marca) { V.ultCorriente = marca; ctx.cuenta('corrientes'); }
       }
       if (V.aliento <= 0) {
-        J.e -= dt * 0.8 * (V.mundo.estratos[J.estrato].gasto || 1) * ctx.st.gastoMult;
-        if ((V.cdAhogo = (V.cdAhogo ?? 0) - dt) <= 0) { V.cdAhogo = 1.5; ctx.cuenta('ahogos'); ctx.texto(J.x, J.y - 1.4, '¡sal a respirar!', '#ff9ab8', 19); }
+        if ((V.cdAhogo = (V.cdAhogo ?? 0) - dt) <= 0) { V.cdAhogo = 1.5; J.e -= 1; ctx.cuenta('ahogos'); ctx.texto(J.x, J.y - 1.4, '¡sal a respirar! −1 s', '#ff9ab8', 19); }
       }
       // almejas: se abren cuando les llega el agua
       if ((V.cdAlmeja = (V.cdAlmeja ?? 0) - dt) <= 0) {

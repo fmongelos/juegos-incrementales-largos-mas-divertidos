@@ -148,6 +148,7 @@ function viajar(semilla, antes) {
   V = creaViaje(cfg);
   cinta = graba(V);
   aplicaCalidad(false);
+  V.estreno = app.estreno; app.estreno = null;   // lo recién comprado brilla al salir
   if (antes) repite(V, antes);   // relevo: se rehace el viaje antes de conectar dibujo y sonido
   pantalla = 'juego'; pausado = false; dedo.activo = false;
   bloquea(); capa.replaceChildren(); cv.style.visibility = ''; bSon.hidden = false; bCasa.hidden = perfil.viajes === 0;   // la primera vez, directo a morder
@@ -181,12 +182,12 @@ cv.addEventListener('pointerdown', (e) => {
   if (pantalla !== 'juego' || !V) return;
   if (pausado) return;
   perfil.ajustes.arrastrado = true;
-  dedo.activo = true; dedo.id = e.pointerId; llegada = null;
+  dedo.activo = true; dedo.id = e.pointerId; llegada = null; sube = null; marca.x = dedo.x; marca.y = dedo.y; marca.t = performance.now();
   ancla.x = dedo.x; ancla.y = dedo.y; ancla.jx = V.J.x; ancla.jy = V.J.y - render.camara.y;
   V.mueveDedo();
   try { cv.setPointerCapture(e.pointerId); } catch { /* evento sintético */ }
 });
-cv.addEventListener('pointermove', (e) => { if (dedo.activo && e.pointerId === dedo.id) { toque(e); V?.mueveDedo(); } });
+cv.addEventListener('pointermove', (e) => { if (dedo.activo && e.pointerId === dedo.id) { toque(e); if (V) gesto(); V?.mueveDedo(); } });
 const suelta = (e) => { if (e.pointerId === dedo.id) { dedo.activo = false; subida = performance.now(); subX = dedo.x; subY = dedo.y; V?.suelta(); } };
 cv.addEventListener('pointerup', suelta); cv.addEventListener('pointercancel', suelta);
 cv.addEventListener('contextmenu', (e) => e.preventDefault());
@@ -195,6 +196,18 @@ cv.addEventListener('contextmenu', (e) => e.preventDefault());
 // el destino es donde está el dedo, como en el prototipo. Al alcanzar un dedo quieto no da vueltas a su
 // alrededor: sigue recto (tirando hacia abajo) hasta que el dedo se mueva
 let llegada = null;
+// Subir sin poner el dedo por encima: si sube deprisa estando por debajo de la criatura, manda la dirección del gesto
+// hasta que baje o se ponga por encima. Bajar y los lados siguen como siempre.
+let sube = null; const marca = { x: 0, y: 0, t: 0 };
+function gesto() {
+  const t = performance.now(), dx = dedo.x - marca.x, dy = dedo.y - marca.y, d = Math.hypot(dx, dy), dt = t - marca.t;
+  if (d < 36 && dt < 160) return;
+  if (d >= 36 && d / dt > 0.25 && !perfil.ajustes.relativo) {
+    if (sube) sube = dy > Math.abs(dx) * 0.5 ? null : { x: dx / d, y: dy / d };
+    else if (dy < -Math.abs(dx) * 0.6 && dedo.y > (V.J.y - render.camara.y) * render.vista.C) sube = { x: dx / d, y: dy / d };
+  }
+  marca.x = dedo.x; marca.y = dedo.y; marca.t = t;
+}
 function apunta() {
   if (!dedo.activo) return;
   const { C, ox } = render.vista, cam = render.camara.y;
@@ -206,7 +219,9 @@ function apunta() {
     x = (dedo.x - ox) / C; y = dedo.y / C + cam;
     if (llegada && Math.hypot(dedo.x - llegada.x, dedo.y - llegada.y) > 12) llegada = null;
     if (!llegada && Math.hypot(x - V.J.x, y - V.J.y) < 0.7 && V.fase === 'juego') llegada = { x: dedo.x, y: dedo.y, a: V.J.ang };
-    if (llegada) {
+    if (sube && y < V.J.y - 1) sube = null;
+    if (sube) { llegada = null; x = V.J.x + sube.x * 4; y = V.J.y + sube.y * 4; }
+    else if (llegada) {
       const d = Math.PI / 2 - llegada.a; llegada.a += Math.atan2(Math.sin(d), Math.cos(d)) * 0.03;
       x = V.J.x + Math.cos(llegada.a) * 4; y = V.J.y + Math.sin(llegada.a) * 4;
     }
@@ -247,7 +262,7 @@ const motor = /Chrom|Edg/.test(navigator.userAgent) ? 'Chromium' : /AppleWebKit/
 const lectura = el('div', { style: 'position:fixed;left:4px;right:48px;top:calc(156px + var(--sr));z-index:20;font:700 11px/1.4 monospace;color:#fff;background:#000c;padding:2px 6px;border-radius:6px;pointer-events:none;text-align:center' });
 let vistos = 0, peor = 0, desde = 0, obra = 0;
 function mideFps(ms, intervalo, coste) {
-  if (!perfil.ajustes.fps) { lectura.remove(); return; }
+  if (!perfil.ajustes.fps || !location.hash.includes('debug')) { lectura.remove(); return; }
   if (!lectura.isConnected) document.body.append(lectura);
   vistos++; peor = Math.max(peor, intervalo); obra += coste;
   if (ms - desde < 500) return;

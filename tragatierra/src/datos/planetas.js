@@ -25,7 +25,7 @@ export function generaPlaneta(id) {
     apodo: ARTE[id].nombre, recomienda: 0, requiere: { corazon: 'panal' }, atajos: [],
     profundo: 360 + 12 * Math.min(10, n), premioCorazon: Math.round(40000 * paga),
     estratos: B.estratos.map((e, i) => ({ ...S.estratos[i], ...e, d: Math.round(e.d * 0.7),
-      hp: panal.estratos[i].hp * dureza, gasto: panal.estratos[i].gasto * dureza, val: panal.estratos[i].val * paga })),
+      hp: panal.estratos[i].hp * dureza, val: panal.estratos[i].val * paga })),
     celdas: { ...S.celdas, ...B.celdas }, enemigos: [...B.enemigos, ...S.enemigos],
     regla: [B.regla, S.regla],
     genera(gen) { B.genera?.(gen); S.genera?.(gen); },

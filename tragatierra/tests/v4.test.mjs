@@ -16,7 +16,8 @@ test('tarjetas: el contrato, nueve en el Huerto y nada de otros mundos hasta lle
   const p = P.nuevoPerfil(), l = T.tarjetas(p);
   assert.equal(l.filter((x) => x.mundo === 'huerto').length, 9);
   assert.equal(l.length, 9);
-  assert.ok(T.tarjetas({ ...p, mundos: { cristal: { record: 0, viajes: 1 } } }).some((x) => x.mundo === 'cristal'), 'al llegar a las Grutas se ven');
+  const q = { ...p, huecos: [], cartas: { boca: 8 }, viajes: 20, mundos: { cristal: { record: 0, viajes: 1 } } };
+  assert.ok(T.tarjetas(q).some((x) => x.mundo === 'cristal'), 'al llegar a las Grutas, lo nuevo entra en los huecos que se llenaron');
   for (const x of l) for (const k of ['id', 'nombre', 'antes', 'despues', 'precio', 'nivel', 'max', 'estado', 'mundo', 'dibujo']) assert.ok(x[k] !== undefined, x.id + ' ' + k);
   assert.equal(new Set(T.TARJETAS.map((t) => t.dibujo)).size, T.TARJETAS.length);
   for (const t of T.TARJETAS) for (let n = 0; n < t.max; n++) {
@@ -162,13 +163,44 @@ test('v4.1: cifras, resultado y puertas', () => {
   }
 });
 
-test('v4.1: la barra de energía arranca con lo que dice la tarjeta', async () => {
-  const { creaViaje, AVANCE } = await import('../src/motor/viaje.js');
+test('v4.3: la barra de energía arranca con lo que dice la tarjeta, y en el Huerto son los segundos de siempre', async () => {
+  const { creaViaje, prepara } = await import('../src/motor/viaje.js');
   for (const v of ['05', '06']) for (const n of [0, 20, 40]) {
-    const p = carga(v, n); T.migrar(p);
-    const cfg = P.configViaje(p, datos, { semilla: 1 }), V = creaViaje(cfg);
-    const dice = T.tarjetas(p).find((c) => c.id === 'energia').antes;
-    assert.equal(Math.ceil(V.J.e / ((cfg.mundo.estratos[0].gasto || 1) * V.st.gastoMult * AVANCE)) + ' s', dice, `${v}-${n}`);
+    const p = carga(v, n); T.migrar(p); p.mundo = 'huerto';
+    const cfg = P.configViaje(p, datos, { semilla: 1 }), V = creaViaje(cfg), st = prepara(cfg).st;
+    assert.ok(Math.abs(V.J.e - st.energia / (1.16 * st.gastoMult * 1.25)) < 1e-9, `${v}-${n}: con el divisor de antes`);
+    const c = T.tarjetas(p).find((x) => x.id === 'energia');
+    if (c) assert.equal(Math.ceil(V.J.e), Math.ceil(parseFloat(c.antes.replace(',', '.'))), `${v}-${n}`);
+  }
+});
+
+test('v4.3: la energía son segundos en todos los mundos y estratos', async () => {
+  const { creaViaje, PASO } = await import('../src/motor/viaje.js');
+  for (const m of datos.MUNDOS) for (const e of m.estratos) {
+    const V = creaViaje({ mundo: m, semilla: 4, personaje: datos.PERSONAJES[0], recordPrevio: 0 });
+    V.apunta(7.5, 8); V.paso(PASO);
+    V.J.y = V.J.max = e.d + 20; V.J.estrato = V.g.estratoDe(V.J.y); V.g.asegurar(Math.ceil(V.J.y) + 48);
+    V.J.e = V.J.emax = 30;
+    // cada paso gasta exactamente su tiempo; aparte puede haber premios de segundos (raíces, estrato nuevo), que solo suman
+    let gastado = 0, pasos = 0;
+    for (let i = 0; i < 60; i++) {
+      V.J.inv = 9; V.J.furia = 0; V.J.carga = 0; V.J.luces = 99; V.ents.length = 0; V.apunta(V.J.x, V.J.y);
+      const antes = V.J.e; V.paso(PASO);
+      if (V.J.e < antes) { gastado += antes - V.J.e; pasos++; }
+    }
+    assert.ok(pasos >= 55 && Math.abs(gastado / (pasos * PASO) - 1) <= 0.05, `${m.id} ${e.n}: ${gastado} s en ${pasos * PASO} s`);
+  }
+});
+
+test('v4.3: el cañón no cuesta energía', async () => {
+  const { creaViaje, PASO } = await import('../src/motor/viaje.js');
+  for (const id of ['huerto', 'cristal', 'panal']) {
+    const p = P.nuevoPerfil(); p.viajes = 20; p.cartas.canon = 6; p.mundo = id;
+    for (const k of ['huerto', 'cristal', 'panal']) p.mundos[k] = { record: 500, corazon: true, viajes: 20 };
+    const V = creaViaje(P.configViaje(p, datos, { semilla: 6 })), lleno = V.J.emax;
+    V.apunta(7.5, 8); V.paso(PASO);
+    for (let i = 0; i < 600 && V.fase === 'canon'; i++) V.paso(PASO);
+    assert.ok(V.J.y > 100 && lleno - V.J.e <= 0.05, `${id}: ${V.J.y} m, ${V.J.e}/${lleno}`);
   }
 });
 
@@ -233,4 +265,74 @@ test('v4.1: una partida v4.0 conserva todo y su dinero compra al menos lo mismo'
   assert.ok(aviso.aviso);
   assert.deepEqual([p.cartas, p.piezas, p.aliados], [viejo.cartas, viejo.piezas, viejo.aliados]);
   assert.equal(T.migrar(p), null, 'una sola vez'); assert.equal(p.gemas, 5678);
+});
+
+test('v4.2: siempre nueve como mucho, lo que sigue no se mueve y lo nuevo ocupa lo que se llenó', () => {
+  const p = P.nuevoPerfil(); p.viajes = 20;
+  const antes = T.tarjetas(p).map((c) => c.id);
+  assert.equal(antes.length, 9);
+  p.mundos = { cristal: { record: 0, viajes: 30 }, panal: { record: 0, viajes: 30 } };
+  assert.deepEqual(T.tarjetas(p).map((c) => c.id), antes, 'abrir mundos no descoloca lo que aún se puede subir');
+  p.cartas.boca = 8;
+  const despues = T.tarjetas(p).map((c) => c.id);
+  assert.equal(despues.length, 9);
+  assert.ok(!despues.includes('boca'));
+  antes.forEach((id, i) => { if (id !== 'boca') assert.equal(despues[i], id); });
+  for (const t of T.TARJETAS) p.cartas[t.id] = t.max;          // todo al tope: siguen siendo nueve y dicen «Máximo»
+  const fin = T.tarjetas(p);
+  assert.ok(fin.length === 9 && fin.every((c) => c.estado === 'llena' && c.antes === 'Máximo' && !c.despues));
+  assert.equal(repara(JSON.parse(JSON.stringify(p)), { 1: (q) => ({ ...q, v: 2 }) }).huecos.join(), p.huecos.join());
+});
+
+test('v4.2: comprar todo gasta lo que dice y no deja nada a tiro', () => {
+  const p = P.nuevoPerfil(); p.viajes = 20; p.gemas = 5000;
+  assert.ok(T.tarjetas(p).pagables >= 5);
+  const r = T.comprarTodo(p);
+  assert.ok(r.n >= 5 && r.gastado === 5000 - p.gemas);
+  assert.equal(T.tarjetas(p).pagables, 0);
+});
+
+test('v4.2: cada compra cambia una cifra a la vista, también con árbol heredado y en las Grutas', () => {
+  const casos = [P.nuevoPerfil()];
+  for (const v of ['05', '06']) for (const n of [20, 40]) { const p = carga(v, n); T.migrar(p); casos.push(p); }
+  for (const p of casos) for (const mundo of ['huerto', 'cristal']) {
+    p.mundo = mundo; p.gemas = 1e9; p.viajes = Math.max(p.viajes, 20);
+    for (let k = 0; k < 200; k++) {
+      const c = T.tarjetas(p).find((x) => x.estado === 'comprable');
+      if (!c) break;
+      assert.notEqual(c.antes, c.despues, c.id + ' nivel ' + c.nivel);
+      assert.ok(c.que && !/undefined|NaN/.test(c.que + c.antes + c.despues), c.id);
+      T.comprar(p, c.id);
+    }
+  }
+});
+
+test('v4.2: la meta se cuenta en enteros y ninguna pide subir', async () => {
+  const METAS = (await import('../src/datos/metas.js')).default;
+  assert.ok(Object.values(METAS).flat().every((f) => f[4] !== 'subidas'));
+  const p = P.nuevoPerfil(); p.semilla = 5;
+  for (let i = 1; i <= 25; i++) {
+    P.aplicaViaje(p, datos, juega(P.configViaje(p, datos, { semilla: 300 + i }), 'normal'));
+    const m = T.meta(p);
+    if (m) assert.ok(Number.isInteger(m.hay) && Number.isInteger(m.de), `${m.texto} ${m.hay}/${m.de}`);
+  }
+});
+
+test('v4.2: el aviso de conversión dice la cifra que hay', () => {
+  const p = P.nuevoPerfil(); Object.assign(p, { v4: 1, viajes: 20, gemas: 1070000 });
+  assert.equal(T.migrar(p).aviso, 'Ahora solo hay gemas. Tienes 107 k: compran lo mismo que antes.');
+});
+
+test('v4.2: la pieza repetida o que no mejora no pide nada, y la nueva avisa de su pega', () => {
+  const p = P.nuevoPerfil(); p.viajes = 5; p.semilla = 2;
+  const r = { mundo: 'huerto', prof: 40, gemas: 1, cofres: ['madera'], hallazgos: [], estrellas: [], cuenta: {} };
+  let nuevas = 0, solas = 0;
+  for (let i = 0; i < 60; i++) {
+    const c = P.aplicaViaje(p, datos, r).cofre;
+    if (!c) continue;
+    assert.equal(c.sola, !c.mejor);
+    assert.ok(c.da && c.pero);
+    if (c.nueva) nuevas++; else { solas++; assert.ok(c.sola && c.vendida > 0); }
+  }
+  assert.ok(nuevas && solas, `${nuevas} ${solas}`);
 });

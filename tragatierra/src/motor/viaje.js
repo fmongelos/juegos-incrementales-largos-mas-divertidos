@@ -13,10 +13,14 @@ export const TECHO_ALIADOS = 0.2;  // parte máxima de lo comido que aportan los
 const PAGA_SALTADO = 0.25, PAGA_QUIETO = 0.15;
 export const TIEMPO_REGLA = 22;
 export const VIAJE_VALE = 30;
-export const PAGA_METRO = 5;       // gemas por metro jugado (x valor del estrato): que llegar hondo pague aunque comas regular
+export const PAGA_METRO = 20;       // gemas por metro jugado (x valor del estrato): que llegar hondo pague aunque comas regular
 
 // Ritmo del viaje: avanza y gasta a la vez un 25 % más deprisa, así cada metro cuesta la misma energía.
 export const AVANCE = 1.25;
+// La energía son segundos: baja 1 por segundo real en todos los estratos y mundos. `st.energia` sigue en sus puntos de siempre
+// (tarjetas, piezas y árbol viejo suman ahí) y aquí se pasa a segundos; con el divisor de antes en la salida del Huerto, nadie pierde.
+export const UNIDAD = 1.45;
+export const segundosDe = (st) => st.energia / (UNIDAD * st.gastoMult);
 export const MONEDA = 0.1;        // gemas que se cobran por cada punto excavado: cifras que se leen de un vistazo
 export const statsBase = () => ({
   energia: 38, tope: 6, vel: 3.1, giro: 13, rad: 0.8, iman: 0, fuerza: 1, dura: 1, roca: 1, rocaGana: 2, golpeRoca: 1.5, golpe: 1,
@@ -67,7 +71,7 @@ export function creaViaje(cfg) {
   });
   const inicio = cfg.inicio || 0;
   const J = V.J = {
-    x: COLS / 2, y: 1.4, ang: Math.PI / 2, rad: 0.8, e: st.energia, emax: st.energia, max: 1.4, combo: 0, tc: 0, furia: 0, carga: 0, meta: st.meta,
+    x: COLS / 2, y: 1.4, ang: Math.PI / 2, rad: 0.8, e: segundosDe(st), emax: segundosDe(st), max: 1.4, combo: 0, tc: 0, furia: 0, carga: 0, meta: st.meta,
     aturd: 0, inv: 0, muerde: false, mult: 1, estrato: 0, luces: 0, feliz: 0, escudo: st.escudo,
   };
   const dedo = V.dedo = { activo: false, x: 0, y: 0 };
@@ -129,12 +133,12 @@ export function creaViaje(cfg) {
   function dano(seg, fuenteD) {
     if (J.furia > 0 || J.inv > 0 || V.fase !== 'juego') return false;
     if (J.escudo > 0) { J.escudo--; J.inv = 0.8; chispas(J.x, J.y, '#8df2ff', 14, 10); texto(J.x, J.y - 1.2, '¡bloqueado!', '#8df2ff', 19); return false; }
-    // en lo hondo un golpe también duele más (la raíz del gasto, para que no pese igual que el tiempo)
-    seg *= st.golpe * (fuenteD === 'guardian' ? 1 + 2.5 * verde : 1) * Math.sqrt(mundo.estratos[J.estrato].gasto || 1);
+    seg *= st.golpe * (fuenteD === 'guardian' ? 1 + 2.5 * verde : 1) * 0.7;
     for (let i = 0; i < G.alGolpe.length; i++) { const r = G.alGolpe[i][0](ctx, G.alGolpe[i][1], seg, fuenteD); if (r !== undefined) seg = r; }
     if (seg <= 0) return false;
+    seg = Math.max(1, Math.round(seg));          // un golpe quita segundos enteros, los mismos que se leen
     J.e -= seg; J.inv = 0.8; V.cuenta.golpes++; sacude(10); bus.emite('golpe', fuenteD, seg); bus.emite('vibra', 90);
-    texto(J.x, J.y - 1.2, '¡pum! −' + Math.max(1, Math.round(seg / (mundo.estratos[J.estrato].gasto || 1))) + ' s', '#ffb26a', 19);
+    texto(J.x, J.y - 1.2, '¡pum! −' + seg + ' s', '#ffb26a', 19);
     return true;
   }
 
@@ -162,7 +166,7 @@ export function creaViaje(cfg) {
       if (gorda) sacude(3);
       corre('alGema', c, r, d.base);
     } else if (t === ID.luz) {
-      const extra = st.luz * Math.max(0, 1 - J.luces * 0.14); J.luces++; J.feliz = 0.7;
+      const extra = st.luz / UNIDAD * Math.max(0, 1 - J.luces * 0.14); J.luces++; J.feliz = 0.7;
       J.e = Math.min(J.emax + st.tope, J.e + extra);
       if (extra >= 0.5) texto(x, y - 0.5, '+' + Math.round(extra) + ' s', '#8dffb0', 26); else gana(4, c, r, '#fff27a');
       chispas(x, y, '#fff27a', 18, 10); bus.emite('sonido', 'luz'); bus.emite('vibra', 25);
@@ -251,7 +255,7 @@ export function creaViaje(cfg) {
     energia(seg) { J.e = Math.min(J.emax + st.tope, J.e + seg); },
     tiempo(seg) {                               // segundos de viaje que devuelve una regla, gaste lo que gaste el estrato
       seg = Math.min(seg, TIEMPO_REGLA - (V.regalado || 0));      // con tope: ningún viaje se hace eterno
-      if (seg > 0) { V.regalado = (V.regalado || 0) + seg; ctx.energia(seg * (mundo.estratos[J.estrato].gasto || 1)); }
+      if (seg > 0) { V.regalado = (V.regalado || 0) + seg; ctx.energia(seg); }
     },
     cuenta(k, n = 1) { V.cuenta[k] = (V.cuenta[k] || 0) + n; },
     maximo(k, v) { if (v > (V.cuenta[k] || 0)) V.cuenta[k] = v; },
@@ -421,7 +425,7 @@ export function creaViaje(cfg) {
     // cada metro paga según su estrato, y solo en la parte del viaje en la que hubo dedo en juego
     let metros = 0;
     for (let y = 0; y < prof; y += 5) metros += Math.min(5, prof - y) * (mundo.estratos[g.estratoDe(y)].val || 1) * (y < saltado ? PAGA_SALTADO : 1);
-    const bonoProf = prof > 3 ? Math.round(MONEDA * (metros * PAGA_METRO * st.valor * st.bono * activo + 10) * (V.gano || (V.fase === 'fin' && !V.abandonado) ? 1 : 0.25)) : 0;   // salir a medias paga menos hondura
+    const bonoProf = prof > 3 ? Math.round(MONEDA * (metros * PAGA_METRO * st.valor * st.bono * activo + 10) * (V.gano || (V.fase === 'fin' && !V.abandonado) ? 1 : 0.1)) : 0;   // salir a medias paga menos hondura
     // Jugar paga, abandonar no: a medias (al salir o si se corta) se cobra lo comido;
     // y el viaje solo «vale» (cofres, Oficio, puestos...) si acabó jugando o llevaba 30 s de excavación activa.
     const entero = V.gano || (V.fase === 'fin' && !V.abandonado), vale = entero || V.tActivo >= VIAJE_VALE;
@@ -453,7 +457,7 @@ export function creaViaje(cfg) {
     V.sinMover += dt; if (!dedo.activo) V.sinDedo += dt; else V.sinDedo = 0;
     const est = mundo.estratos[J.estrato];
     J.inv -= dt; J.tc -= dt; if (J.tc <= 0) J.combo = 0;
-    if (J.furia > 0) { J.furia -= dt; per?.frenesi?.porPaso?.(ctx, yoPer, dt); if (J.furia <= 0) bus.emite('frenesi_fin'); } else J.e -= dt * (est.gasto || 1) * st.gastoMult * AVANCE;
+    if (J.furia > 0) { J.furia -= dt; per?.frenesi?.porPaso?.(ctx, yoPer, dt); if (J.furia <= 0) bus.emite('frenesi_fin'); } else J.e -= dt;
     J.muerde = false;
     let vel = 1, extraRad = 0, extraF = 1, fijo = null;
     for (const b of V.impulsos) if (b.t > 0) { b.t -= dt; vel = Math.max(vel, b.vel); extraRad = Math.max(extraRad, b.rad); extraF = Math.max(extraF, b.fuerza); if (b.fijo !== null) fijo = b.fijo; }
@@ -503,7 +507,7 @@ export function creaViaje(cfg) {
     const gd = mundo.guardian;
     if (gd && !V.guardianCaido && !V.guardian && J.y > g.fondo - gd.filas - 2) {
       V.guardian = ctx.crea('guardian', COLS / 2, g.fondo - gd.filas / 2 - 4);
-      ctx.energia((gd.energia || 8) * (1 - 0.3 * verde) * (mundo.estratos[g.estratoDe(J.y)].gasto || 1));     // en segundos
+      ctx.energia((gd.energia || 8) * (1 - 0.3 * verde));     // en segundos
       V.visto = true;
       if (cfg.heridas) texto(COLS / 2, J.y + 6, 'Sigue herido de la última vez', '#8dffb0', 19);
       bus.emite('guardian_llega', pide, llevas); texto(COLS / 2, J.y + 3, gd.nombre, '#ff9ab8', 34);

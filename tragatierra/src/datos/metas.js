@@ -9,7 +9,6 @@ export default {
     ['h-topos', 0, 'Atrapa un topo', 50, 'topos', 1],
     ['h-racha', 0, 'Come 35 gemas sin parar', 0, 'combo', 35],
     ['h-raices', 0, 'Rebota en 3 raíces', 80, 'impulsos', 3],
-    ['h-yoyo', 0, 'Vuelve a subir 25 m', 60, 'subidas', 25],
     ['h-concha', 0, 'Rompe 10 rocas', 100, 'rocas', 10],
     ['h-abajo', 1, 'Baja 200 m', 0, 'prof', 200],
     ['h-curioso', 0, 'Encuentra un objeto enterrado', 80, 'raros', 1],

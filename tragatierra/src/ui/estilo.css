@@ -691,3 +691,56 @@ html.grande .p-arriba,html.grande .principal-p.baja .p-arriba,html.grande .princ
 html.grande .p-hallazgo{max-height:none}
 html.grande .p-carta strong,html.grande .p-cambio,html.grande .p-precio{white-space:normal;text-align:center;line-height:1.05;max-width:100%}
 html.grande .p-precio{flex-wrap:wrap}
+
+/* v4.2: nueve huecos sin desplazar, cartel sobre los metros, comprar todo, rayitas de nivel */
+.principal-p .p-medio{overflow:hidden}
+html.grande .principal-p .p-medio{overflow-y:auto}
+.p-arriba{position:relative}
+.principal-p.baja .p-arriba{height:74px}
+.principal-p.baja .p-cab{margin:0}
+.principal-p.baja .p-cab h1{font-size:.85rem;margin:0}
+.principal-p.baja .p-metros{font-size:1.8rem;line-height:1}
+.principal-p.baja.con-cofre .p-arriba{height:112px}
+.p-hueco{border:3px dashed #ffffff26;border-radius:14px}
+.p-anuncio{left:8px;right:8px;top:0;bottom:0;display:flex;align-items:center;justify-content:center;padding:4px 10px;font-size:1.05rem;line-height:1.2}
+.principal-p.baja .p-anuncio{font-size:.95rem}
+.p-linea{position:absolute;left:8px;right:8px;bottom:0;z-index:5;pointer-events:none;text-align:center;padding:4px 8px;border-radius:12px;border:2px solid var(--tinta);background:#43226af2;font:700 .875rem/1.2 Rubik,system-ui;color:#ffe9a8;animation:p-cae .3s}
+.p-hallazgo{max-height:98px}
+.p-hallazgo .p-pega{color:#ff9ab8}
+.principal-p .p-fila{height:50px}
+button.p-todo{flex:none;width:auto;max-width:96px;min-height:48px;padding:2px 8px;border:3px solid var(--tinta);border-image:none;border-radius:14px;background:linear-gradient(#ffe45a,#ffc21f);color:#3a1a04;text-shadow:none;font:400 .875rem/1.1 var(--tit);box-shadow:0 3px 0 var(--tinta)}
+button.p-carta>.p-niv{position:absolute;top:5px;left:7px;right:7px;display:flex;gap:2px;height:7px}
+.p-niv i{flex:1;border-radius:3px;background:#1d0926;border:1px solid #1d0926}
+.p-niv i.si{background:#ffe14d}
+button.e-conjuntos{width:auto;min-height:48px;padding:0 16px;border:3px solid var(--tinta);border-image:none;border-radius:14px;background:linear-gradient(#d99a26,#a86e10);font:400 1rem var(--tit);color:#fff}
+.velo button.e-insignia{width:100%;flex:none}
+.e-falta{color:#a99bbd}
+.cartel-guardian{flex-direction:column;align-items:center;gap:4px}
+.cartel-guardian p{margin:0 12px;padding:8px 14px;border-radius:14px;border:3px solid var(--tinta);background:#43226af2;font:400 1.05rem/1.2 var(--tit);color:#ffe14d;text-align:center}
+.tutorial span small{display:block;font-size:.65em;text-align:center}
+/* móvil bajo (320x568): las nueve caben enteras */
+.p-anuncio{animation:none}
+.principal-p.baja .p-arriba{height:60px}
+.principal-p.baja .p-arriba canvas{max-height:46px}
+.principal-p.baja .p-mas{margin:0}
+.principal-p.baja .p-cab h1,.principal-p.baja .p-mas i{display:none}
+.principal-p.baja .p-cifra{flex-direction:row;align-items:baseline;justify-content:center;gap:10px}
+.principal-p.baja .p-cartas{gap:5px}
+.principal-p.baja .p-fila{height:48px}
+.principal-p.baja .p-medio{gap:3px}
+.principal-p.baja .p-carta strong,.principal-p.baja .p-cambio{line-height:1}
+.principal-p.baja button.p-carta{padding:2px 2px 3px;border-width:2px}
+.principal-p.baja .p-precio{padding:1px}
+.principal-p.baja button.p-otra{min-height:50px}
+.principal-p.baja.con-cofre .p-mapa{display:none}
+.principal-p.baja.con-cofre .p-arriba{height:107px}
+.principal-p.baja .p-hallazgo{margin:0 6.5vw 0 8px;padding:2px 6px}
+.principal-p.baja .p-hallazgo>canvas{display:none}
+.principal-p.baja .p-hallazgo .p-pega{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html.grande .principal-p.baja .p-arriba{height:auto}
+.principal-p.baja .p-cab{height:46px}
+.principal-p.baja .p-cifra{height:46px;align-items:center}
+.principal-p.baja .p-fila .p-meta{font-size:.875rem;line-height:1.05;min-width:0;padding-top:2px;padding-bottom:2px}
+.principal-p.baja .p-anuncio{font-size:.875rem;line-height:1.1;padding:2px 8px;border-width:3px}
+.principal-p.baja.con-cofre .p-arriba{height:109px}
+html.grande .principal-p.baja .p-cab,html.grande .principal-p.baja .p-cifra{height:auto}

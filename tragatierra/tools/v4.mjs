@@ -8,9 +8,9 @@ import { juega } from './bot.mjs';
 
 const pon = (o, s) => s && s.split(',').forEach((v, i) => { o[['huerto', 'cristal', 'panal'][i]] = +v; });
 pon(PRECIO, process.env.PRECIO); pon(G, process.env.G);
-const BASE = datos.MUNDOS.map((m) => m.estratos.map((e) => [e.hp ?? 1, e.gasto]));
+const BASE = datos.MUNDOS.map((m) => m.estratos.map((e) => [e.hp ?? 1]));
 /** Endurece cada mundo en rampa hacia lo hondo (para probar durezas; las buenas se escriben en datos/mundos). */
-export const dureza = (d) => datos.MUNDOS.slice(0, 3).forEach((m, i) => m.estratos.forEach((e, k) => { const f = d[i] ** ((k + 1) / m.estratos.length); e.hp = +(BASE[i][k][0] * f).toFixed(2); e.gasto = +(BASE[i][k][1] * f).toFixed(2); }));
+export const dureza = (d) => datos.MUNDOS.slice(0, 3).forEach((m, i) => m.estratos.forEach((e, k) => { const f = d[i] ** ((k + 1) / m.estratos.length); e.hp = +(BASE[i][k][0] * f).toFixed(2); }));
 if (process.env.DURO) dureza(process.env.DURO.split(',').map(Number));
 const MENU = 12;
 
@@ -47,8 +47,11 @@ export function simula(tipo, semilla, horas = 8) {
     for (const n of inf.nuevos) if (n.tipo !== 'cofre') ve(n.tipo + ' ' + n.id);
     for (const m of cfg.mutaciones) ve('mutación ' + m.id);
     for (const c of compras) ve('compra ' + c);
+    const w = datos.MUNDOS.find((m) => m.id === r.mundo);
+    w.estratos.forEach((e, k) => { if (r.prof >= e.d) ve('zona ' + r.mundo + k); });
+    if (x) ve('meta de ' + x.s.cuenta);
     for (const e of Object.keys(p.mundos)) if (p.mundos[e].guardian) ve('guardián ' + e);
-    viajes.push({ i, h: seg / 3600, mundo: r.mundo, prof: r.prof, gemas: inf.gemas, saldo: p.gemas, compras, nuevo, meta: !!inf.meta });
+    viajes.push({ i, h: seg / 3600, mundo: r.mundo, prof: r.prof, gemas: inf.gemas, saldo: p.gemas, compras, nuevo, meta: !!inf.meta, ayuda: inf.ayuda?.gemas || 0 });
     if (r.gano && !corazon[r.mundo]) corazon[r.mundo] = { viaje: i, h: +(seg / 3600).toFixed(2) };
     if (corazon.panal) break;
   }

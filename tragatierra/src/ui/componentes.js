@@ -100,7 +100,7 @@ export function botonGrande(o) {
 // ---------- marco de pantalla ----------
 /** Lo vacío o cerrado contesta al tocarlo: qué es, cómo se consigue y un solo botón. */
 export function porque(raiz, app, { dibujo, titulo, texto, accion }) {
-  hoja(raiz, [dibujo || ic('est_candado', 96), el('h2', {}, titulo), el('p', {}, texto)], botonGrande(accion || { texto: 'EXCAVAR', onclick: () => app.viajar() }));
+  hoja(raiz, [dibujo || ic('est_candado', 96), el('h2', {}, titulo), el('p', {}, texto)], botonGrande(accion || { texto: app.perfil.viajes ? 'OTRA VEZ' : 'EXCAVAR', onclick: () => app.viajar() }));
 }
 /** La vuelta a Mejoras, arriba a la izquierda. */
 export const atras = (app, fn) => { const b = boton(['‹', el('span', {}, 'Mejoras')], fn || (() => app.abrir('mejoras')), 'p-redondo volver'); b.setAttribute('aria-label', 'Volver a Mejoras'); return b; };
@@ -113,7 +113,7 @@ export function marco(raiz, app, o) {
   pon(raiz, el('section', { class: 'pantalla principal-p p-sub ' + (o.clase || '') + (innerHeight < 640 ? ' baja' : '') },
     el('div', { class: 'p-barra' }, atras(app), el('h1', { class: 'p-titulo' }, o.titulo), el('span', { class: 'p-hueco' })),
     cuerpo,
-    el('div', { class: 'p-pie' }, boton(el('span', {}, 'EXCAVAR'), () => app.viajar(), 'p-otra principal'))));
+    el('div', { class: 'p-pie' }, boton(el('span', {}, app.perfil.viajes ? 'OTRA VEZ' : 'EXCAVAR'), () => app.viajar(), 'p-otra principal'))));
   cuerpo.scrollTop = y;
   return cuerpo;
 }

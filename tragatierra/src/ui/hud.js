@@ -1,7 +1,6 @@
 // Marcador del viaje: energía, gemas, profundidad con el corazón y sus metros, y la pausa. Con guardián, su barra. Nada más.
 import { el, pic, ic, gemas, estaQuieto } from './componentes.js';
 import { barraGuardian } from '../arte/marcador.js';
-import { AVANCE } from '../motor/viaje.js';
 import { fmt } from '../meta/numeros.js';
 import { guardian } from '../arte/criaturas-mundo.js';
 import { corazonRosa } from './dibujos.js';
@@ -39,7 +38,7 @@ export function creaHud(raiz, app) {
     record.hidden = !r || r >= fondo; record.style.top = (r / fondo) * 100 + '%';
     // la mano y «ARRASTRA», solo hasta que arrastra por primera vez en su vida
     const l = V.fase === 'listo' && !app.perfil.ajustes.arrastrado;
-    tutorial.replaceChildren(...(l ? [pic(120, 110, (g, w, h, t) => mano(g, w, h, t), { vivo: true, clase: 'mano' }), el('span', {}, 'ARRASTRA')] : []));
+    tutorial.replaceChildren(...(l ? [pic(120, 110, (g, w, h, t) => mano(g, w, h, t), { vivo: true, clase: 'mano' }), el('span', {}, 'ARRASTRA', el('small', {}, 'y llega al corazón'))] : []));
     tutorial.hidden = !l;
   }
   function mano(g, w, h, t) {
@@ -54,7 +53,7 @@ export function creaHud(raiz, app) {
     // el guardián irrumpe pintado, sin caja: poco más de un segundo y sin tapar el dedo
     llega(V) {
       const w = Math.round(Math.min(340, innerWidth - 24, innerHeight * 0.46)), h = Math.round(w * 0.9), t0 = performance.now();
-      const id = `guardian_${mundoId}`, nombreG = V.mundo.guardian.nombre;
+      const id = `guardian_${mundoId}`, orden = V.mundo.guardian.orden;   // su nombre ya va en la barra de vida
       cartel.replaceChildren(pic(w, h, (g) => {
         const t = (performance.now() - t0) / 1000, k = Math.min(1, t / 0.35), e = 1 + 2.2 * (k - 1) ** 3 + 1.2 * (k - 1) ** 2, img = imagen(id);
         g.save(); g.translate(w / 2, h * 0.44); g.scale(e, e);
@@ -62,10 +61,10 @@ export function creaHud(raiz, app) {
         if (img) { const s = Math.min((w * 0.92) / img.width, (h * 0.84) / img.height); g.drawImage(img, -img.width * s / 2, -img.height * s / 2, img.width * s, img.height * s); }
         else guardian(g, 0, 0, w * 0.6, t, { mundo: mundoId });
         g.restore();
-        g.font = `400 ${Math.round(w * 0.12)}px 'Dela Gothic One',system-ui,sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineWidth = 9; g.strokeStyle = '#1d0926';
-        g.strokeText(nombreG, w / 2, h * 0.9, w - 16); g.fillStyle = '#ffe14d'; g.fillText(nombreG, w / 2, h * 0.9, w - 16);
       }, { vivo: true }));
-      cartel.hidden = false; clearTimeout(tCartel); tCartel = setTimeout(() => { cartel.hidden = true; cartel.replaceChildren(); }, 1300);
+      if (orden) cartel.append(el('p', {}, orden));
+      // el dibujo se va al poco; la orden de cómo herirlo se queda dos segundos largos
+      cartel.hidden = false; clearTimeout(tCartel); tCartel = setTimeout(() => { cartel.firstChild.remove(); tCartel = setTimeout(() => { cartel.hidden = true; cartel.replaceChildren(); }, 1000); }, 1200);
     },
     muestra(si, V) { raizHud.hidden = !si; if (si && V) { monta(V); this.actualiza(V); mideFranja(); } },
     actualiza(V) {
@@ -73,7 +72,7 @@ export function creaHud(raiz, app) {
       if (ahora - ultimo < 50 && V.fase === 'juego') return;   // el DOM a 20 Hz basta
       ultimo = ahora;
       const J = V.J, fondo = V.g.fondo;
-      const seg = J.e / ((V.mundo.estratos[J.estrato].gasto || 1) * (V.st.gastoMult || 1) * AVANCE);   // la energía se gasta más deprisa en lo hondo: se enseñan segundos reales
+      const seg = J.e;   // la energía ya son segundos: la barra es lo que queda de lo que tenías al salir
       const poca = seg < 6 && V.fase === 'juego';
       if (poca && !prev.poca) app.suena('poca');
       prev.poca = poca;   // se ve en la propia barra (roja y latiendo), sin otro letrero

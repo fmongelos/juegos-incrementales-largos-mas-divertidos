@@ -58,3 +58,13 @@ Nuevas (v4.test): cifras, resultado que suma y puertas; barra de energía igual 
 - **Primer cofre:** llega en el viaje 4 (antes en el 2) y exige que no haya ninguno en los tres primeros.
 - **Amuleto de la Corona, ritmo de piezas:** el perfil parte pasado el viaje 3. «Ritmo» conserva sus límites (8 a 14 piezas, 6 viajes de sequía); para cumplirlos la sequía asegurada baja de 5 a 4 viajes.
 - **Nueva:** una partida v4.0 conserva todo, sus gemas quedan en ÷10 y ningún precio supera el antiguo ÷10.
+
+## v4.2 y v4.3 (nueve tarjetas, energía en segundos)
+
+Cambiadas, y por qué:
+- «tarjetas: el contrato»: lo de otro mundo ya no entra por llegar, sino al ocupar el hueco de una tarjeta llena.
+- «la barra de energía arranca con lo que dice la tarjeta»: ahora exige además los mismos segundos que antes en la salida del Huerto.
+- «las piezas enseñan sus cifras»: la pega se dice «Energía: 1 % peor», sin signo menos.
+- «fmt»: desde 1000 se abrevia («9,5 k»).
+
+Nuevas: nueve huecos estables; comprar todo; cada compra cambia una cifra; metas en enteros y sin subir; aviso con la cifra real; pieza repetida sin confirmación; 1 s = 1 s en todos los estratos; el cañón no cuesta energía.

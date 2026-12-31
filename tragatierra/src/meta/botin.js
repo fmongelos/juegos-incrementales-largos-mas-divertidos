@@ -194,7 +194,8 @@ export function cifras(q, nivel = 1) {
   for (const [k, [nombre, u, masEsMejor = true]] of Object.entries(CIFRAS)) {
     const d = u === '%' ? 100 * (st[k] / antes[k] - 1) : st[k] - antes[k];
     if (Math.abs(d) < 0.05) continue;
-    (d > 0 === masEsMejor ? da : quita).push(`${nombre} ${d > 0 ? '+' : '−'}${String(Math.round(Math.abs(d) * 10) / 10).replace('.', ',')}${u === '%' ? ' %' : u}`);
+    const n = String(Math.round(Math.abs(d) * 10) / 10).replace('.', ',') + (u === '%' ? ' %' : u);
+    if (d > 0 === masEsMejor) da.push(`${nombre} ${d > 0 ? '+' : '−'}${n}`); else quita.push(`${nombre}: ${n} peor`);   // lo malo, con palabras
   }
   return { da, quita };
 }

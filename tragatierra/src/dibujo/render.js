@@ -17,6 +17,8 @@ import { mascota } from '../arte/mascotas.js';
 import { icono } from '../arte/iconos.js';
 
 const FH = 390;
+// media anchura de la cabeza respecto a su talla (medida sobre el dibujo)
+const ANCHURA = { brasa: 1.38, nox: 1.29 };
 // el cuerpo sigue el camino de verdad: puntos cada tanto (en casillas) por detrás de la cabeza
 const TRAMO = 0.6, ANILLOS = 5;
 const SUELO = new Set(['vacio', 'tierra', 'dura']);
@@ -30,7 +32,7 @@ export function creaRender(cv) {
   let V = null, t = 0, fondo = null, cielo = null, gemas = null, raices = new Map(), golpe = 0, mascotaId = null;
   const cola = Array.from({ length: ANILLOS }, () => ({ x: 0, y: 0 })), huellas = [], pet = { x: 7, y: 0 };
   const opc = {}, opcAliado = { perezoso: true }, opcCelda = {};
-  const trozos = FX.creaTrozos(), atados = new Float64Array(24); let iman = 0;
+  const trozos = FX.creaTrozos(), atados = new Float64Array(24); let iman = 0, ultTrozo = 0;
   const arteDe = () => (W.MUNDOS[V.mundo.id] ? V.mundo.id : W.MUNDOS[V.mundo.base] ? V.mundo.base : 'huerto');
 
   function medir(prepara = true) {
@@ -220,7 +222,13 @@ export function creaRender(cv) {
     if (!telon && caliente && V.fase !== 'juego') tareas.shift()?.();
     // el terreno ya trae el fondo; solo se rellena lo que los trozos no cubren (al sacudir, los filos)
     g.fillStyle = colorFondo;
-    if (camY < 0) g.fillRect(0, 0, cv.width, cv.height);
+    if (camY < 0) {
+      // sobre la fila 0: en el Huerto sigue el color alto del cielo; en las cuevas, la pintura del fondo, casada con la del suelo
+      if (cielo) g.fillStyle = V.mundo.paleta.cielo[0];
+      g.fillRect(0, 0, cv.width, cv.height);
+      const h = Math.min(cv.height, Math.round(sy * dpr) - Math.round(camY * CP)), P = Math.round(FH * dpr), x = Math.round(ox * dpr), an = COLS * CP;
+      if (!cielo && h > 0) g.drawImage(fondo, x, ((-h % P) + P) % P, an, h, x + Math.round(sx * dpr), 0, an, h);
+    }
     else {
       const izq = Math.ceil((ox + sx) * dpr), der = Math.floor((ox + sx + COLS * C) * dpr), arriba = Math.ceil(sy * dpr);
       if (izq > 0) g.fillRect(0, 0, izq, cv.height);
@@ -287,12 +295,21 @@ export function creaRender(cv) {
     fx.tope = 12 - trozos.vivos();
     fx.dibuja(g, C, yc, COLS, 'debajo');
     trozos.dibuja(g, X, Y, C);
-    const tam = talla((J.furia > 0 ? 1.25 : 1) * (V.impulsos[1].t > 0 && V.impulsos[1].rad > 0.8 ? 1.3 : 1));
+    let tam = talla((J.furia > 0 ? 1.25 : 1) * (V.impulsos[1].t > 0 && V.impulsos[1].rad > 0.8 ? 1.3 : 1));
     const quien = V.cfg.personaje.id, frenesi = juego && J.furia > 0, jx = X(J.x), jy = Y(J.y);
+    // la cabeza entera a la vista: junto a los lados encoge un poco y se corre hacia dentro (se cava donde siempre)
+    const medio = ANCHURA[quien] || 1.16, barra = C * 1.4 * Math.max(0, Math.min(1, (tam / C - 1.9) / 1.2)), libre = Math.min(jx, COLS * C - barra - jx);
+    tam = Math.max(Math.min(tam, C * 1.8), Math.min(tam, (libre + C * 1.2) / medio));
+    const hx = Math.max(tam * medio, Math.min(jx, COLS * C - barra - tam * medio));
+    // lo recién comprado se enseña los tres primeros segundos: cada mejora con lo suyo, sin letras
+    const estreno = juego && V.dur < 3 ? V.estreno : null;
+    fx.grande = !!estreno?.has('valor');
+    if (estreno?.has('boca')) { g.strokeStyle = '#fff27a'; g.lineWidth = 3 + 3 * Math.abs(Math.sin(t * 6)); g.beginPath(); g.arc(jx, jy, (J.rad + 0.35) * C, 0, TAU); g.stroke(); }
+    if (estreno?.has('taladro') && Math.floor(t * 5) !== ultTrozo) { ultTrozo = Math.floor(t * 5); trozos.salta(J.x + Math.cos(J.ang), J.y + Math.sin(J.ang), 5, '#948ca8'); }
     if (juego) {
-      FX.anilloIman(g, jx, jy, st.iman * C, iman);
-      if (frenesi) FX.frenesiDetras(g, quien, huellas, X, Y, jx, jy, tam, C, t, J.ang);
-      else FX.estelaRapidez(g, huellas, X, Y, jx, jy, tam, C, Math.round((st.vel / 3.1 - 1) / 0.11));
+      FX.anilloIman(g, jx, jy, st.iman * C, estreno?.has('iman') ? 1 - (t * 1.4) % 1 * 0.7 : iman);
+      if (frenesi) FX.frenesiDetras(g, quien, huellas, X, Y, hx, jy, tam, C, t, J.ang);
+      else FX.estelaRapidez(g, huellas, X, Y, hx, jy, tam, C, Math.round((st.vel / 3.1 - 1) / 0.11) + (estreno?.has('rapidez') ? 4 : 0));
     }
     { // siempre visible: el golpe se cuenta con un destello y un retroceso, no desapareciendo
       opc.x = J.x * C; opc.y = J.y * C; // recorrido real, para animar al paso
@@ -302,11 +319,11 @@ export function creaRender(cv) {
       // topa con algo duro (roca, tierra dura o muro justo delante): el dibujo rebota, entorna los ojos y echa chispas
       const delante = V.reg.tipos[V.g.ver(Math.floor(J.x + Math.cos(J.ang) * 0.7), Math.floor(J.y + Math.sin(J.ang) * 0.7))];
       opc.choque = V.fase === 'juego' && J.furia <= 0 && ((J.muerde && (delante.roca || delante.dura)) || !!delante.solida);
-      personaje(g, jx, jy, tam, t, opc);
+      personaje(g, hx, jy, tam, t, opc);
     }
-    if (frenesi) FX.frenesiDelante(g, quien, jx, jy, J.ang, tam, t);
-    if (V.azucar > 0) { g.fillStyle = '#ffb02a40'; g.strokeStyle = '#ffd23a'; g.lineWidth = 2 + (V.dulce || 1); g.beginPath(); g.arc(jx, jy, RC * 1.35, 0, TAU); g.fill(); g.stroke(); }     // rebozada en miel
-    if (J.escudo > 0) { g.strokeStyle = '#8df2ffcc'; g.lineWidth = 3; g.beginPath(); g.arc(jx, jy, tam * 0.68, 0, TAU); g.stroke(); }
+    if (frenesi) FX.frenesiDelante(g, quien, hx, jy, J.ang, tam, t);
+    if (V.azucar > 0) { g.fillStyle = '#ffb02a40'; g.strokeStyle = '#ffd23a'; g.lineWidth = 2 + (V.dulce || 1); g.beginPath(); g.arc(hx, jy, RC * 1.35, 0, TAU); g.fill(); g.stroke(); }     // rebozada en miel
+    if (J.escudo > 0) { g.strokeStyle = '#8df2ffcc'; g.lineWidth = 3; g.beginPath(); g.arc(hx, jy, tam * 0.68, 0, TAU); g.stroke(); }
     if (vuelo) fx.rotulo(g, '¡ATAJO!', (COLS * C) / 2, H * 0.62, 34, '#fff');
     else fx.dibuja(g, C, yc, COLS, 'encima', J);
     g.restore();
