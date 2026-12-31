@@ -62,7 +62,7 @@ function reglas(base) {
   return {
     viajes: [cuenta, cero], estelar: [num, cero], ganado: [num, cero], gemas: [num, cero], fichas: [num, cero], chatarra: [num, cero], planeta: [num, cero],
     semilla: [(v) => (Number.isInteger(v) && v >= 0 && v < 2 ** 32 ? v : undefined), cero], tiradas: [cuenta, cero],
-    minerales: [mapa(num), dic], cofres: [mapa(cuenta), dic], constelacion: [mapa(num), dic], arbol: [mapa(num), dic], fragua: [mapa(num), dic], totales: [mapa(num), dic], cola: [textos, lista],
+    cartas: [mapa(entero(0, 40)), dic], meta: [objeto, () => base.meta], minerales: [mapa(num), dic], cofres: [mapa(cuenta), dic], constelacion: [mapa(num), dic], arbol: [mapa(num), dic], fragua: [mapa(num), dic], totales: [mapa(num), dic], cola: [textos, lista],
     atajos: [mapa(bool), dic], presion: [mapa(entero(0, 5)), dic], puesto: [mapa(texto), dic], piezas: [mapa(pieza), dic], mascotas: [mapa(mascota), dic],
     personajes: [mapa(personaje), de('personajes')], aliados: [mapa(aliado), dic], misiones: [mapa(mision), dic], mundos: [mapa(mundo), dic],
     equipo: [textos, lista], fijadas: [textos, lista], album: [textos, lista], logros: [textos, lista], sellos: [textos, lista], museo: [textos, lista],
@@ -86,6 +86,7 @@ export function repara(p, migraciones, avisos = []) {
   if (!Number.isInteger(p.v) || p.v < 1) { p.v = 1; avisos.push('v'); }
   while (p.v < VERSION) p = migraciones[p.v](p);
   const base = nuevoPerfil();
+  if (p.v4 === undefined) delete base.v4;                        // sin marca: la migra tarjetas.migrar()
   for (const k of Object.keys(base)) if (p[k] === undefined) p[k] = base[k];   // campos nuevos: se completan sin aviso
   for (const k of ['botin', 'ruleta', 'aspectos', 'bazar']) if (esObj(p[k])) p[k] = { ...base[k], ...p[k] };
   for (const [k, [regla, def]] of Object.entries(reglas(nuevoPerfil()))) campo(p, k, regla, def, '', avisos);

@@ -1,0 +1,203 @@
+// v4.0: una sola pantalla («Mejoras») y una sola moneda (gemas). Sin DOM.
+// Contrato: tarjetas(perfil) → lista; comprar(perfil, id) → {ok}; meta(perfil) → {texto, hay, de, premio}; ponerse(perfil, pieza);
+// migrar(perfil) → {gemas, aviso} | null. `datos` es opcional (por defecto, los del juego).
+import DATOS from '../datos/index.js';
+import TARJETAS, { CANON, PRECIO, G, MUNDO_NOMBRE, PEPITA } from '../datos/tarjetas.js';
+import { statsBase } from '../motor/viaje.js';
+import { mundoAbierto, statsDe } from './progreso.js';
+
+export { TARJETAS };
+const porId = (id) => TARJETAS.find((t) => t.id === id);
+const MENOS = ['golpe', 'golpeRoca', 'mutaMeta', 'gastoMult'];   // en estas, menos es mejor
+
+// ---------- niveles ----------
+export const nivelDe = (p, t) => Math.max(p.cartas?.[t.id] || 0, t.aliado ? p.aliados[t.aliado]?.nivel || 0 : 0);
+const MUNDOS_T = ['huerto', 'cristal', 'panal'];
+// Los niveles que abre un mundo más lejano cuestan lo que cuesta ese mundo (una sola moneda, el precio va con él).
+export function precioDe(t, n) {
+  const k = t.topes.findIndex((x) => n < x), tramo = k < 0 ? t.topes.length - 1 : k, w = MUNDOS_T[MUNDOS_T.indexOf(t.mundo) + tramo];
+  const v = t.base * PRECIO[w] * G[w] ** (n - (tramo ? t.topes[tramo - 1] : 0));
+  const paso = 10 ** Math.max(0, Math.floor(Math.log10(v)) - 1) * 5;          // precios redondos
+  return Math.max(5, Math.round(v / paso) * paso);
+}
+// hasta qué nivel se puede subir hoy: cada mundo nuevo alarga las tarjetas de los anteriores
+export function topeDe(p, datos, t) {
+  const i = MUNDOS_T.indexOf(t.mundo);
+  let k = 0;
+  while (k + 1 < t.topes.length && visitado(p, datos, MUNDOS_T[i + k + 1])) k++;
+  return t.topes[k];
+}
+const visitado = (p, datos, m) => m === 'huerto' || !!p.mundos[m]?.viajes || mundoAbierto(p, datos, m);
+const cierreDe = (p, datos, t) => {
+  const n = nivelDe(p, t);
+  if (n >= topeDe(p, datos, t)) return MUNDO_NOMBRE[MUNDOS_T[MUNDOS_T.indexOf(t.mundo) + t.topes.indexOf(topeDe(p, datos, t)) + 1]];
+  if (n) return null;                                              // lo que ya se tiene no se cierra nunca
+  if (t.mundo === 'huerto') return p.viajes >= t.desde ? null : 'viaje ' + t.desde;
+  if (!visitado(p, datos, t.mundo)) return MUNDO_NOMBRE[t.mundo];
+  const van = p.mundos[t.mundo]?.viajes || 0;
+  return van >= t.desde ? null : 'viaje ' + (p.viajes + t.desde - van);
+};
+
+/** Las tarjetas que se ven: las de los mundos pisados y un adelanto (con candado) del siguiente. Las llenas, al final. */
+export function tarjetas(p, datos = DATOS) {
+  const siguiente = datos.MUNDOS.find((m) => !visitado(p, datos, m.id))?.id;
+  const l = [];
+  let adelanto = 0;
+  for (const t of TARJETAS) {
+    if (!visitado(p, datos, t.mundo) && !nivelDe(p, t) && !(t.mundo === siguiente && adelanto++ < 3)) continue;
+    const nivel = nivelDe(p, t), lleno = nivel >= t.max, cierre = lleno ? null : cierreDe(p, datos, t), precio = lleno ? 0 : precioDe(t, nivel);
+    l.push({ id: t.id, nombre: t.nombre, antes: t.ver(nivel), despues: lleno ? null : t.ver(nivel + 1), precio, nivel, max: t.max,
+      estado: lleno ? 'llena' : cierre ? 'cerrada' : p.gemas >= precio ? 'comprable' : 'cara', cierre, mundo: t.mundo, dibujo: t.dibujo });
+  }
+  return [...l.filter((x) => x.estado !== 'llena'), ...l.filter((x) => x.estado === 'llena')];
+}
+
+export function comprar(p, id, datos = DATOS) {
+  const x = tarjetas(p, datos).find((t) => t.id === id);
+  if (!x || x.estado !== 'comprable') return { ok: false };
+  const t = porId(id);
+  p.gemas -= x.precio; p.cartas[id] = x.nivel + 1;
+  if (t.aliado) { alista(p, datos, t.aliado, x.nivel + 1); }
+  return { ok: true, id, nivel: x.nivel + 1 };
+}
+
+// Los aliados son tarjetas: nivel = el de la tarjeta; el equipo se arma solo (hasta tres) y las formas se eligen solas.
+function alista(p, datos, id, nivel) {
+  const r = (p.aliados[id] ||= { nivel: 1, formas: {} });
+  r.nivel = Math.max(r.nivel, nivel);
+  for (const n of [5, 10]) if (r.nivel >= n && !r.formas[n]) { const f = datos.ALIADOS.find((a) => a.id === id)?.formas?.find((x) => x.nivel === n); if (f) r.formas[n] = f.id; }
+  p.equipo = equipoDe(p);
+}
+export const equipoDe = (p) => Object.keys(p.aliados).sort((a, b) => p.aliados[b].nivel - p.aliados[a].nivel).slice(0, 3);
+
+// ---------- lo que las tarjetas hacen en el viaje ----------
+// Las partidas de antes conservan todo su árbol: en cada cifra vale lo mejor de los dos (nunca menos poder).
+function herencia(p, datos) {
+  const viejo = datos.ARBOL.filter((n) => p.arbol[n.id]);
+  if (!viejo.length) return null;
+  return { id: 'herencia', mods(st) {
+    const o = statsBase();
+    for (const n of viejo) n.mods(o, p.arbol[n.id]);
+    for (const k in o) {
+      if (typeof o[k] === 'boolean') st[k] = st[k] || o[k];
+      else if (typeof o[k] === 'number') st[k] = MENOS.includes(k) ? Math.min(st[k], o[k]) : Math.max(st[k], o[k]);
+    }
+  } };
+}
+export function mejorasDe(p, datos = DATOS) {
+  const l = [];
+  for (const t of TARJETAS) { const n = p.cartas?.[t.id]; if (n && !t.aliado) l.push({ def: t, nivel: n }); }
+  const h = herencia(p, datos);
+  if (h) l.push({ def: h, nivel: 1 });
+  return l;
+}
+// El Cañón: sales disparada hacia abajo, hasta cerca de tu récord en ese mundo.
+export const inicioDe = (p, record) => { const n = p.cartas?.canon || 0; return n ? Math.max(0, Math.min(CANON[n], record - 25)) : 0; };
+
+// ---------- una sola meta a la vez ----------
+const FUERA = /ámbar|prisma|jalea|chatarra|ficha|aliado|Presión|huevo|sello|reto/i;
+const METAS_PACIENCIA = 8;          // viajes sin lograrla: pasa a la cola y sale otra
+const sirve = (s) => !FUERA.test(s.texto) && !s.como?.presion && s.como?.aliados === undefined;
+function candidatas(p, datos) {
+  const l = [];
+  for (const [w, mundo] of datos.MUNDOS.entries()) {
+    if (!visitado(p, datos, mundo.id)) continue;
+    for (const m of datos.MISIONES) if (m.mundo === mundo.id) m.estrellas.forEach((s, i) => { if (!p.misiones[m.id]?.estrellas[i] && sirve(s)) l.push({ m, s, i, orden: i * 10 + w * 8 }); });
+  }
+  return l.sort((a, b) => a.orden - b.orden);
+}
+export function metaActual(p, datos = DATOS) {
+  const l = candidatas(p, datos);
+  if (!l.length) return null;
+  const saltadas = p.meta?.saltadas || [];
+  const veces = (x) => saltadas.filter((r) => r === x.m.id + x.i).length;
+  return l.find((x) => x.m.id + x.i === p.meta?.ref) || l.sort((a, b) => veces(a) - veces(b) || a.orden - b.orden)[0];
+}
+export function premioMeta(x) {
+  const w = x.m.mundo, suelo = { huerto: 150, cristal: 5000, panal: 30000 }[w] || 30000;
+  return suelo * (x.i + 1) + (x.s.premio?.gemas || 0);
+}
+export function meta(p, datos = DATOS) {
+  const x = metaActual(p, datos);
+  if (!x) return null;
+  const hay = x.s.total ? p.misiones[x.m.id]?.total?.[x.s.cuenta] || 0 : p.meta?.ref === x.m.id + x.i ? p.meta.hay || 0 : 0;
+  return { texto: x.s.texto, hay: Math.min(hay, x.s.meta), de: x.s.meta, premio: premioMeta(x), mundo: x.m.mundo, ref: x.m.id + x.i };
+}
+// ¿El viaje que acaba ya bastaba? Solo para las de un viaje cuya condición se puede comprobar con sus cuentas.
+export function yaCumplida(x, cuenta, prof) {
+  const s = x.s;
+  if (s.total || s.como) return false;
+  if ((s.cuenta === 'prof' ? prof : cuenta[s.cuenta] || 0) < s.meta) return false;
+  try { return !s.si || !!s.si(cuenta, { cfg: { aliados: [] }, mutaciones: [], presion: 0 }); } catch { return false; }
+}
+// La anota el viaje que acaba: avance, y relevo si se resiste demasiado.
+export function sigueMeta(p, datos, x, cuenta, lograda) {
+  if (!x) return;
+  const ref = x.m.id + x.i, m = (p.meta ||= { ref: null, hay: 0, viajes: 0, saltadas: [] });
+  if (lograda) { p.meta = { ref: null, hay: 0, viajes: 0, saltadas: m.saltadas }; return; }
+  if (m.ref !== ref) { m.ref = ref; m.hay = 0; m.viajes = 0; }
+  if (x.mundo === undefined && (p.mundo === x.m.mundo)) m.viajes++;
+  if (!x.s.total) m.hay = Math.max(m.hay, cuenta[x.s.cuenta] || 0);
+  if (m.viajes >= METAS_PACIENCIA) { m.saltadas = [...m.saltadas, ref].slice(-60); m.ref = null; }
+}
+
+// ---------- una sola moneda ----------
+const CAMBIO = { ficha: { huerto: 500, cristal: 4000, panal: 25000 }, chatarra: { huerto: 8, cristal: 60, panal: 300 } };
+const masLejos = (p) => (p.mundos.panal?.viajes ? 'panal' : p.mundos.cristal?.viajes ? 'cristal' : 'huerto');
+const mundoDelMineral = (datos, id) => datos.MUNDOS.find((m) => m.mineral.id === id)?.id || 'panal';
+/** Todo lo que no sean gemas se vende solo. Devuelve las gemas obtenidas. */
+export function unaMoneda(p, datos = DATOS, tasas = null) {
+  const w = masLejos(p);
+  let g = 0;
+  for (const k in p.minerales) { g += p.minerales[k] * (tasas?.mineral[mundoDelMineral(datos, k)] ?? PEPITA[mundoDelMineral(datos, k)]); }
+  g += p.fichas * (tasas?.ficha ?? CAMBIO.ficha[w]) + p.chatarra * (tasas?.chatarra ?? CAMBIO.chatarra[w]) + p.ruleta.mineral * (tasas?.mineral[w] ?? PEPITA[w]);
+  g = Math.round(g);
+  p.minerales = {}; p.fichas = 0; p.chatarra = 0; p.ruleta.mineral = 0;
+  p.gemas += g; p.ganado += g;
+  return g;
+}
+
+// ---------- equipo ----------
+/** ¿La pieza es mejor que la puesta en su hueco (o el hueco está vacío)? */
+export function mejorQuePuesta(p, datos, id) {
+  const q = datos.PIEZAS.find((x) => x.id === id);
+  if (!q) return false;
+  const otra = datos.PIEZAS.find((x) => x.id === p.puesto[q.hueco]);
+  const orden = ['comun', 'rara', 'epica', 'legendaria', 'mitica'];
+  return !otra || (otra.id !== id && orden.indexOf(q.rareza) > orden.indexOf(otra.rareza));
+}
+export function ponerse(p, id, datos = DATOS) {
+  const q = datos.PIEZAS.find((x) => x.id === id);
+  if (!q || !p.piezas[id]) return { ok: false };
+  p.puesto[q.hueco] = id;
+  return { ok: true };
+}
+
+// ---------- partidas de antes de la v4 ----------
+const CIFRA = { boca: 'rad', iman: 'iman', rapidez: 'vel', energia: 'energia', valor: 'valor', furia: 'frenesi', taladro: 'roca' };
+const TASAS = { mineral: { huerto: 1000, cristal: 6000, panal: 25000 }, ficha: 4000, chatarra: 40 };   // generosas
+export function migrar(p, datos = DATOS) {
+  if (p.v4) return null;
+  p.v4 = 1; p.cartas ||= {}; p.meta ||= { ref: null, hay: 0, viajes: 0, saltadas: [] };
+  if (!p.viajes && !Object.keys(p.arbol).length) { p.huevos = []; return null; }
+  // el árbol → nivel de tarjeta que iguala (o supera) su cifra principal
+  const antes = statsBase();
+  for (const n of datos.ARBOL) if (p.arbol[n.id]) n.mods(antes, p.arbol[n.id]);
+  for (const [id, k] of Object.entries(CIFRA)) {
+    const t = porId(id);
+    let l = 0;
+    while (l < t.max) { const st = statsBase(); if (l) t.mods(st, l); if (st[k] >= antes[k] - 1e-9) break; l++; }
+    if (l) p.cartas[id] = l;
+  }
+  const salto = Math.max(0, ...datos.MUNDOS.flatMap((m) => (m.atajos || []).filter((a) => p.atajos[a.id]).map((a) => a.r)));
+  if (salto) { const c = porId('canon'); let l = 1; while (l < c.max && CANON[l] < salto) l++; p.cartas.canon = l; }
+  for (const t of TARJETAS) if (t.aliado && p.aliados[t.aliado]) p.cartas[t.id] = Math.min(t.max, p.aliados[t.aliado].nivel);
+  p.equipo = equipoDe(p); p.huevos = [];
+  const gemas = unaMoneda(p, datos, TASAS) + (p.ruleta.compradas || 0) * TASAS.ficha;
+  p.gemas += (p.ruleta.compradas || 0) * TASAS.ficha; p.ruleta.compradas = 0; p.ruleta.mutacion = null;
+  p.mascota = null; p.sellos = []; p.presion = {}; p.cola = []; p.cofres = p.cofres || {};
+  return { gemas, aviso: gemas ? `Ahora todo se paga con gemas. Tus otras monedas valen ${gemas.toLocaleString('es')} gemas; tus mejoras siguen contigo.` : 'Ahora todo está en una pantalla. Tus mejoras siguen contigo.' };
+}
+
+export const huecosDeAliado = (p) => Math.min(3, Object.keys(p.aliados).length);
+export { statsDe };

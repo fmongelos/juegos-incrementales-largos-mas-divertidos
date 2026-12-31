@@ -1,40 +1,30 @@
-// Planetas: el elegido en grande, los demás abiertos en filas y una línea con el que viene.
-import { el, boton, pic, ic, hoja, barra, conPrecio, porque, pronto } from './componentes.js';
-import { escaparate } from './escaparate.js';
+// Mapa: los planetas. Tocas uno y viajas.
+import { el, boton, marco, pic, porque } from './componentes.js';
 import { planeta, ORDEN_MUNDOS } from './dibujos.js';
 import { MUNDOS as ARTE } from '../arte/mundos.js';
-import { GUARDIANES } from '../arte/criaturas-mundo.js';
 import * as P from '../meta/progreso.js';
 
-const REGLAS = { huerto: 'Raíces que te lanzan', cristal: 'Cristales que resuenan', panal: 'La miel frena y alimenta', mar: 'El agua sigue tus túneles', fragua: 'El calor te acelera', reloj: 'Llaves y engranajes', luna: 'Poca gravedad', bostezo: 'Tu luz es tu energía' };
-
 export function monta(raiz, app) {
-  const p = app.perfil, datos = app.datos, rehaz = () => monta(raiz, app);
+  const p = app.perfil, datos = app.datos, baja = innerHeight < 640, lado = baja ? 84 : 112;
   const abiertos = ORDEN_MUNDOS.filter((id) => datos.MUNDOS.some((m) => m.id === id) && P.mundoAbierto(p, datos, id));
   const siguiente = ORDEN_MUNDOS.find((id) => !abiertos.includes(id));
   const requiere = () => {
-    const m = datos.MUNDOS.find((x) => x.id === siguiente), r = m?.requiere;
+    const r = datos.MUNDOS.find((x) => x.id === siguiente)?.requiere;
     if (!r) return 'Llega pronto';
-    return [r.corazon && !p.mundos[r.corazon]?.corazon ? `Despierta ${ARTE[r.corazon].nombre}` : null, r.estrellas && P.estrellasTotales(p) < r.estrellas ? `Estrellas ${P.estrellasTotales(p)}/${r.estrellas}` : null].filter(Boolean).join(' y ') || 'Llega pronto';
+    return r.corazon && !p.mundos[r.corazon]?.corazon ? `Despierta ${ARTE[r.corazon].nombre}` : r.estrellas ? `Cumple ${r.estrellas} metas` : 'Llega pronto';
   };
-  const atajos = (id) => P.catalogo(p, datos).filter((a) => a.tipo === 'atajo' && a.id.startsWith(id + '-'));
-  const items = abiertos.map((id) => {
-    const m = datos.MUNDOS.find((x) => x.id === id), rm = p.mundos[id], at = atajos(id).find((a) => !a.nivel && a.estado !== 'bloqueado');
-    return {
-      id, nombre: ARTE[id].nombre, sub: rm?.corazon ? 'Corazón despierto' : `Récord ${rm?.record || 0} de ${m.profundo} m`,
-      dibuja: (lado, vivo) => pic(lado, lado, (g, w, h, t) => planeta(g, w / 2, h / 2, w * 0.29, t, id, { despierto: rm?.corazon }), { vivo }),
-      nota: el('div', { class: 'ancha' }, rm?.corazon ? null : barra((rm?.record || 0) / m.profundo), el('small', {}, `${REGLAS[id]}. Guardián: ${GUARDIANES[id]}.`),
-        at ? boton([ic('mision_tiempo', 24), el('span', {}, at.nombre)], () => hoja(raiz, [ic('mision_tiempo', 96), el('h2', {}, at.nombre), el('p', {}, at.desc)],
-          boton(el('span', { class: 'rotulo' }, conPrecio(app, 'CONSTRUIR', at.coste)), () => { if (app.compra('atajo', at.id)) rehaz(); }, 'principal' + (at.estado === 'comprable' ? '' : ' apagado'))), 'quieta corta') : null),
-      accion: { texto: 'VIAJAR AQUÍ', onclick: () => { app.cambia((q) => { q.mundo = id; }); app.viajar(); } },
-    };
-  }).sort((a, b) => (b.id === p.mundo) - (a.id === p.mundo));
-  // tras el tercer corazón: los planetas sin fin
-  if (P.universoAbierto(p)) items[p.mundo.startsWith('inf') ? 'unshift' : 'push']({
-    id: 'sinfin', nombre: 'Planetas sin fin', sub: p.planeta ? `Tu marca: planeta ${p.planeta}` : 'Reglas mezcladas y la Constelación',
-    dibuja: (lado, vivo) => pic(lado, lado, (g, w, h, t) => planeta(g, w / 2, h / 2, w * 0.36, t, ORDEN_MUNDOS[p.planeta % 3], { despierto: true }), { vivo }),
-    accion: { texto: 'EXPLORAR', onclick: () => app.abrir('universo') },
+  // de arriba abajo, en el orden en que se visitan
+  let orden = 0;
+  const ficha = (id, sub, clase, fn, nombre = ARTE[id].nombre, o = {}) => boton([
+    el('b', { class: 'm-num' }, String(++orden)),
+    pic(lado, lado, (g, w, h, t) => planeta(g, w / 2, h / 2, w * 0.4, t, id, o), { vivo: !o.bloqueado }),
+    el('span', { class: 'm-datos' }, el('strong', {}, nombre), el('small', {}, sub))], fn, 'm-planeta ' + clase);
+  const ir = (id) => { app.cambia((q) => { q.mundo = id; }); app.viajar(); };
+  const l = abiertos.map((id) => {
+    const m = datos.MUNDOS.find((x) => x.id === id), rm = p.mundos[id];
+    return ficha(id, rm?.corazon ? '¡Despierto!' : `${rm?.record || 0} / ${m.profundo} m`, p.mundo === id ? 'aqui' : '', () => ir(id), ARTE[id].nombre, { despierto: rm?.corazon });
   });
-  escaparate(raiz, app, { titulo: 'Planetas', volver: 'madriguera', monedas: [], clase: 'calma-mapa', rehaz, items,
-    extra: siguiente ? [pronto(`Pronto: ${ARTE[siguiente].nombre}${requiere() === 'Llega pronto' ? '' : '. ' + requiere()}`, () => porque(raiz, app, { titulo: ARTE[siguiente].nombre, texto: requiere() === 'Llega pronto' ? 'Este planeta todavía se está preparando.' : `Se abre así: ${requiere()}.` }))] : null });
+  if (P.universoAbierto(p)) { const n = P.siguientePlaneta(p); l.push(ficha(ORDEN_MUNDOS[n % 3], `Planeta ${n}`, p.mundo.startsWith('inf') ? 'aqui' : '', () => ir('inf' + n), 'Sin fin', { despierto: true })); }
+  if (siguiente) l.push(ficha(siguiente, requiere(), 'no', () => porque(raiz, app, { titulo: ARTE[siguiente].nombre, texto: requiere() === 'Llega pronto' ? 'Se está preparando.' : requiere() + '.' }), ARTE[siguiente].nombre, { bloqueado: true }));
+  marco(raiz, app, { titulo: 'Mapa', clase: 'm-cueva', cuerpo: el('div', { class: 'm-lista' }, l) });
 }

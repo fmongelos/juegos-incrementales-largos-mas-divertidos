@@ -96,7 +96,7 @@ const reina = {
 };
 
 export default {
-  id: 'panal', nombre: 'El Panal', recomienda: 60, elite: 'abeja', profundo: 640, bifurca: true, premioCorazon: 30000, requiere: { corazon: 'cristal' },
+  id: 'panal', nombre: 'El Panal', recomienda: 20, elite: 'abeja', profundo: 640, bifurca: true, premioCorazon: 30000, requiere: { corazon: 'cristal' },
   lema: 'La miel frena, alimenta y atrapa', musica: 'panal',
   mineral: { id: 'jalea', nombre: 'Jalea', color: '#ff7ad0' },
   escenas: PANAL,

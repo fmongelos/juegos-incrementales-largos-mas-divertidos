@@ -7,28 +7,20 @@ import { creaRender } from './dibujo/render.js';
 import { creaSonido } from './sonido/sonido.js';
 import { creaHud } from './ui/hud.js';
 import { el, boton, ic, pic, hoja, reduce, vistePiel, bloquea } from './ui/componentes.js';
-import * as madriguera from './ui/madriguera.js';
-import * as titulo from './ui/titulo.js';
-import * as historia from './ui/historia.js';
 import { graba, repite } from './ui/relevo.js';
 import * as mapa from './ui/mapa.js';
-import * as previo from './ui/previo.js';
 import * as mejoras from './ui/mejoras.js';
 import * as equipo from './ui/equipo.js';
-import * as misiones from './ui/misiones.js';
-import * as resultado from './ui/resultado.js';
 import * as mutacion from './ui/mutacion.js';
-import { PUESTO } from './ui/resultado.js';
 import * as ajustes from './ui/ajustes.js';
-import * as diario from './ui/diario.js';
-import * as universo from './ui/universo.js';
 import { confirmaSalida, NO_CUENTA } from './ui/salir.js';
-import { PANTALLAS_SISTEMAS, datosDeViaje, visteAspectos } from './ui/sistemas.js';
+import { datosDeViaje, visteAspectos } from './ui/aspecto.js';
+import { migrar } from './meta/tarjetas.js';
 import { configura } from './arte/materiales.js';
-import { abiertos } from './ui/metas.js';
 import { icono } from './arte/iconos.js';
 
-const PANTALLAS = { madriguera, mapa, previo, mejoras, equipo, misiones, resultado, ajustes, diario, universo, ...PANTALLAS_SISTEMAS };
+// v4.0: jugar → Mejoras → jugar. Aparte solo están Equipo, Mapa y los ajustes.
+const PANTALLAS = { mejoras, equipo, mapa, ajustes };
 const cv = document.getElementById('lienzo'), ui = document.getElementById('ui');
 const capa = el('div'), dialogos = el('div');
 
@@ -48,7 +40,7 @@ function pregunta(titulo, texto, opciones) {
 const guardado = creaGuardado({
   almacen, nube: parejaNube(window.claude), avisa,
   conflicto: (local, suyo, cuando) => pregunta('Hay dos partidas distintas', `Aquí: ${local.viajes} viajes, ${local.gemas} gemas. En la nube (${new Date(cuando).toLocaleString('es')}): ${suyo.viajes} viajes, ${suyo.gemas} gemas.`, [['Usar la de aquí', 'local'], ['Usar la de la nube', 'nube']]),
-  pasiva: () => (pausado = true, dedo.activo = false, pregunta('Abierto en otra pestaña', 'Para no perder nada, solo una puede guardar.', [['Jugar aquí', true]]).then(() => { V = null; perfil = guardado.tomar(); abrir('madriguera'); })),
+  pasiva: () => (pausado = true, dedo.activo = false, pregunta('Abierto en otra pestaña', 'Para no perder nada, solo una puede guardar.', [['Jugar aquí', true]]).then(() => { V = null; perfil = guardado.tomar(); abrir('mejoras'); })),
 });
 let perfil = guardado.carga();
 window.addEventListener('storage', () => { if (guardado.estado().activa) guardado.guarda(perfil); });
@@ -65,18 +57,21 @@ function aplicaAjustes() {
   document.documentElement.classList.toggle('grande', a.grande); document.documentElement.classList.toggle('quieto', a.quieto);
   render.particulas.reducido = a.quieto || calmado; reduce(a.quieto || calmado);
 }
-let calidad = NITIDEZ, V = null, pantalla = '', pausado = false, forzada = null, cinta = null, trasHistoria = null;
+let calidad = NITIDEZ, V = null, pantalla = '', pausado = false, forzada = null, cinta = null;
 const dedo = { activo: false, x: 0, y: 0, ax: 0, ay: 0, id: -1 }, ancla = { x: 0, y: 0, jx: 0, jy: 0 };
 let subida = 0, subX = 0, subY = 0;
 
+// una partida de antes de la v4 pasa a una sola moneda, con un único aviso
+let avisoV4 = null;
+function migra() { const m = migrar(perfil, datos); if (m) { guardado.guarda(perfil); avisoV4 = m.aviso; } }
 function persiste(forzar = false) {
   guardado.guarda(perfil);
   guardado.sincroniza(perfil, forzar).then(adopta);
 }
 function adopta(otro) {
   if (!otro) return;
-  perfil = otro; aplicaAjustes(); guardado.guarda(perfil);
-  if (pantalla !== 'juego' && pantalla !== 'titulo') abrir('madriguera');
+  perfil = otro; migra(); aplicaAjustes(); guardado.guarda(perfil);
+  if (pantalla !== 'juego') abrir('mejoras');
 }
 
 const app = {
@@ -86,7 +81,7 @@ const app = {
   abrir, viajar, avisa, persiste, icono, pregunta,
   get sinGuardar() { return guardado.estado().fallo; },
   // partida pegada desde Ajustes
-  importa(otra) { perfil = { ...otra, enCurso: null }; aplicaAjustes(); persiste(true); avisa('Partida cargada.'); abrir('madriguera'); },
+  importa(otra) { perfil = { ...otra, enCurso: null }; migra(); aplicaAjustes(); persiste(true); avisa('Partida cargada.'); abrir('mejoras'); },
   mundo: () => P.mundoDe(datos, perfil.mundo) || datos.MUNDOS[0],
   cambia(fn) { const r = fn(perfil); aplicaAjustes(); persiste(); return r; },
   suena(n) { sonido.audio(); sonido.toca(n); },
@@ -102,9 +97,9 @@ const app = {
   habilidad() { sonido.audio(); V?.usaHabilidad(); },
 };
 
-const bCasa = el('button', { type: 'button', class: 'esquina', style: 'left:8px;top:calc(64px + var(--sr))', 'aria-label': 'La Madriguera' }, ic('mision_escoltar', 32));
+const bCasa = el('button', { type: 'button', class: 'esquina', style: 'left:8px;top:calc(64px + var(--sr))', 'aria-label': 'Mejoras' }, ic('mision_escoltar', 32));
 const bSon = el('button', { type: 'button', class: 'esquina', style: 'left:8px', 'aria-label': 'Pausa' }, pic(30, 30, (g) => { g.fillStyle = '#fff4e0'; g.fillRect(7, 5, 6, 20); g.fillRect(18, 5, 6, 20); }));
-bCasa.onclick = () => abrir('madriguera');
+bCasa.onclick = () => abrir('mejoras');
 bSon.onclick = () => pausa();
 ui.append(capa);
 const hud = creaHud(ui, app);
@@ -119,7 +114,7 @@ function pausa() {
     V.mutaciones.length ? el('div', { class: 'llevas' }, V.mutaciones.map((m) => el('div', { class: 'logro' + (V.cfg.evoluciones?.includes(m.def) ? ' evo' : '') }, ic(mutacion.iconoMutacion(m.def), 36), el('div', { class: 'datos' }, el('strong', {}, m.def.nombre), el('small', {}, m.def.desc))))) : '',
     boton('SEGUIR', () => { pausado = false; capa.replaceChildren(); }, 'principal'),
     boton(el('span', {}, sonido.mudo ? 'Activar sonido' : 'Silenciar'), () => { app.cambia((p) => { p.ajustes.mudo = !p.ajustes.mudo; }); pausado = false; pausa(); }),
-    boton('Salir a la Madriguera', () => {
+    boton('Salir del viaje', () => {
       const este = V;
       confirmaSalida(app, este, () => { pausado = false; capa.replaceChildren(); este.abandona(); })
         .then(() => { if (V === este && V.fase === 'juego' && pausado) { pausado = false; capa.replaceChildren(); } });   // «Seguir excavando»
@@ -128,23 +123,18 @@ function pausa() {
   addEventListener('keydown', (e) => { if (e.key === 'Escape' && pausado && !dialogos.firstChild) { pausado = false; capa.replaceChildren(); } }, { once: true });
 }
 
-// tras el primer viaje, dos láminas al volver a casa (nunca entre el resultado y Mejoras ni al pulsar VIAJAR)
-function cuentaHistoria(sigue) {
-  if (trasHistoria || perfil.viajes < 3 || perfil.ajustes.historia) return false;   // nunca entre el primer resultado y Mejoras
-  trasHistoria = sigue; pantalla = 'historia';
-  historia.monta(capa, app, () => { app.cambia((p) => { p.ajustes.historia = true; }); const s = trasHistoria; trasHistoria = null; s(); });
-  return true;
-}
 function abrir(nombre, extra) {
   if (nombre === 'juego') return viajar();
-  if (nombre === 'madriguera' && cuentaHistoria(() => abrir(nombre, extra))) return;
-  trasHistoria = null;
+  if (nombre === 'resultado') { extra = { informe: extra }; nombre = 'mejoras'; }
+  else if (nombre === 'mejoras' && extra === undefined) extra = {};
+  if (!PANTALLAS[nombre]) nombre = 'mejoras';
   if (V && V.fase !== 'fin' && V.fase !== 'listo') V.abandona();
   V = null; pantalla = nombre; pausado = false; dedo.activo = false;
   bloquea(); hud.muestra(false); bSon.hidden = bCasa.hidden = true; cv.style.visibility = 'hidden';
   configura({ escala: Math.min(2, devicePixelRatio || 1) });
   sonido.musica('casa');
-  (PANTALLAS[nombre] || madriguera).monta(capa, app, extra);
+  PANTALLAS[nombre].monta(capa, app, extra);
+  if (avisoV4 && nombre === 'mejoras') { const texto = avisoV4; avisoV4 = null; const cierra = hoja(capa, [el('h2', {}, 'Ahora, solo gemas'), el('p', {}, texto)], boton('VALE', () => cierra(), 'principal'), { sinX: true }); }
 }
 
 function viajar(semilla, antes) {
@@ -166,10 +156,8 @@ function viajar(semilla, antes) {
   V.bus.on('guardian_llega', () => hud.llega(V));
   render.particulas.ignora = V.mundo.guardian?.nombre;   // su nombre ya va en el cartel
   V.bus.on('fin', (r) => {
-    const antes = abiertos(app);
     const informe = P.aplicaViaje(perfil, datos, r);
     if (informe) informe.hondo = Math.round((r.bonoProf || 0) * (1 + (V.cfg.sellos || []).reduce((s, x) => s + (x.premio || 0), 0)) * (1 + 0.2 * (r.presion || 0)));
-    if (informe) informe.abiertos = abiertos(app).filter((x) => !antes.includes(x));
     persiste(true); sonido.toca('fin');
     const este = V; hud.muestra(false); bSon.hidden = bCasa.hidden = true;   // nada que tocar hasta el resultado
     setTimeout(() => { if (V === este) abrir('resultado', informe); }, 650);
@@ -306,23 +294,19 @@ render.medir(); medida = cv.clientWidth + 'x' + cv.clientHeight;
 document.fonts?.load(`30px 'Dela Gothic One'`).then(() => render.particulas.olvidaFuentes(), () => {});
 vistePiel(); aplicaAjustes();
 
-const horas = (Date.now() - (perfil.ajustes.visto || Date.now())) / 36e5;
-const entra = () => abrir(horas > 20 ? 'diario' : 'madriguera');
-function portada() { pantalla = 'titulo'; cv.style.visibility = 'hidden'; bSon.hidden = bCasa.hidden = true; hud.muestra(false); titulo.monta(capa, app, entra); }
+const entra = () => { migra(); abrir('mejoras'); };
 
 // Relevo entre versiones de la página publicada: la vieja entrega partida y viaje, la nueva los retoma.
 const hot = window.claude?.hot;
 hot?.snapshot?.(() => ({ perfil: JSON.stringify({ ...perfil, enCurso: null }), viaje: V && V.fase !== 'fin' && V.fase !== 'listo' ? cinta : null }));
 // El sistema cerró la app a medio viaje: se dice qué se ha cobrado.
 function viajeCortado(r) {
-  const mineral = datos.MUNDOS.find((m) => m.id === perfil.mundo)?.mineral;
   const cierra = hoja(capa, [
     el('h2', {}, 'Tu viaje se cortó'), el('p', {}, 'Lo que comiste ya es tuyo:'),
     r.noCuenta ? el('p', {}, NO_CUENTA) : null,
     el('div', { class: 'totales' }, el('div', {}, ic('gema', 40), el('b', {}, '+' + r.gemas), el('small', {}, 'gemas')),
-      r.mineral ? el('div', {}, ic(({ huerto: 'ambar', cristal: 'cuarzo', panal: 'cera' })[perfil.mundo] || 'ambar', 40), el('b', {}, '+' + r.mineral), el('small', {}, mineral?.nombre.toLowerCase() || 'mineral')) : null,
       el('div', {}, ic('mision_bajar', 40), el('b', {}, r.prof + ' m'), el('small', {}, 'hondo'))),
-  ], [PUESTO[r.sistema] ? boton('Ver ' + PUESTO[r.sistema][0], () => app.abrir(...PUESTO[r.sistema][1])) : null, boton('SEGUIR', () => cierra(), 'principal')].filter(Boolean), { sinX: true });
+  ], [boton('SEGUIR', () => cierra(), 'principal')], { sinX: true });
 }
 async function arranca() {
   let relevo = null, cortado = null;
@@ -332,15 +316,16 @@ async function arranca() {
   }
   const heredado = relevo && deserializa(relevo.perfil);
   if (heredado) perfil = heredado;
-  else {
+  migra();
+  if (!heredado) {
     const r = P.recuperaViaje(perfil, datos);   // un viaje interrumpido paga lo comido
     cortado = r;
   }
   guardado.guarda(perfil); aplicaAjustes();
   if (heredado && relevo.viaje) {
     try { viajar(relevo.viaje.semilla, relevo.viaje); if (V.fase === 'juego') pausa(); }
-    catch (e) { console.warn('relevo', e); perfil.enCurso = V?.resumen() || null; V = null; P.recuperaViaje(perfil, datos); portada(); }
-  } else if (perfil.viajes === 0) viajar(); else portada();
+    catch (e) { console.warn('relevo', e); perfil.enCurso = V?.resumen() || null; V = null; P.recuperaViaje(perfil, datos); entra(); }
+  } else if (perfil.viajes === 0) viajar(); else entra();
   if (cortado) viajeCortado(cortado);
   perfil.ajustes.visto = Date.now();
   raf = requestAnimationFrame(cuadro);

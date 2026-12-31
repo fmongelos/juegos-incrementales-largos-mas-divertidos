@@ -296,6 +296,7 @@ export function creaRender(cv) {
     const tam = talla((J.furia > 0 ? 1.25 : 1) * (V.impulsos[1].t > 0 && V.impulsos[1].rad > 0.8 ? 1.3 : 1));
     if (st.energia > 38) M.halo(g, X(J.x), Y(J.y), RC * (2.2 + Math.min(0.6, (st.energia - 38) / 80)), '#fff27a', 0.5);
     { // siempre visible: el golpe se cuenta con un destello y un retroceso, no desapareciendo
+      opc.x = J.x * C; opc.y = J.y * C; // recorrido real, para animar al paso
       opc.id = V.cfg.personaje.id; opc.ang = V.fase === 'listo' ? Math.PI / 2 : J.ang; opc.cola = cola; opc.mira = mira;
       opc.estado = J.furia > 0 ? 'furia' : dolor ? 'dolor' : impulso ? 'habilidad' : mordiendo ? 'muerde' : feliz ? 'feliz' : 'reposo';
       opc.vel = impulso ? 1 : undefined; opc.equipo = enViaje;

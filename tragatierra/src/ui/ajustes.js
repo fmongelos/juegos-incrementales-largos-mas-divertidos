@@ -41,7 +41,7 @@ export function monta(raiz, app) {
     hoja(raiz, [el('h2', {}, titulo), ...partes.map(([tipo, ...x]) => (tipo === 'v' ? volumen(...x) : sino(...x)))]);
   };
   marco(raiz, app, {
-    titulo: 'Ajustes', monedas: [], volver: 'madriguera', clase: 'calma-cueva',
+    titulo: 'Ajustes',
     cuerpo: [
       fila('ritmo', 'Sonido', 'Música, efectos y silencio', grupo('Sonido', [['s', 'mudo', 'Silencio', 'est_cerrar'], ['v', 'musica', 'Música', 'ritmo'], ['v', 'efectos', 'Efectos', 'eco']])),
       fila('brujula', 'Mando y lectura', 'Letra grande, movimiento', grupo('Mando y lectura', [['s', 'relativo', 'Timón relativo', 'brujula'], ['s', 'grande', 'Letra grande', 'mision_cazar'], ['s', 'quieto', 'Menos movimiento', 'mision_tiempo'], ['s', 'sinVibrar', 'Sin vibración', 'rayo']])),

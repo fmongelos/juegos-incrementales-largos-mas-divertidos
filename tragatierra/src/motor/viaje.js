@@ -38,7 +38,7 @@ export function creaViaje(cfg) {
   // ---------- estadísticas: base -> mejoras permanentes -> (tope) -> mutaciones ----------
   const fuente = (def, extra) => ({ def, yo: { def, ...extra } });
   const permanentes = [];
-  for (const m of cfg.mejoras || []) permanentes.push({ ...fuente(m.def), nivel: m.nivel });
+  for (const m of cfg.mejoras || []) permanentes.push({ ...fuente(m.def, { nivel: m.nivel }), nivel: m.nivel });
   const per = cfg.personaje;
   if (per) permanentes.push({ ...fuente(per, { nivel: cfg.nivel || 1 }), nivel: cfg.nivel || 1 });
   for (const t of cfg.talentos || []) permanentes.push({ ...fuente(t), nivel: 1 });
@@ -136,8 +136,10 @@ export function creaViaje(cfg) {
   function mineral(n, x, y, fuente = 'suelto') {
     n = Math.min(n, (TOPE_MINERAL[fuente] ?? Infinity) - (sacado[fuente] || 0));
     if (n <= 0) return;
-    sacado[fuente] = (sacado[fuente] || 0) + n; V.mineral += n; V.cuenta.ambar += n;
-    texto(x, y - 0.4, '+' + n + ' ' + mundo.mineral.nombre.toLowerCase(), mundo.mineral.color, 19); bus.emite('sonido', 'mineral');
+    sacado[fuente] = (sacado[fuente] || 0) + n; V.cuenta.ambar += n;
+    if (cfg.pepita) { suma(n * cfg.pepita); texto(x, y - 0.4, '+' + n * cfg.pepita, mundo.mineral.color, 19); }   // una sola moneda: la pepita son gemas
+    else { V.mineral += n; texto(x, y - 0.4, '+' + n + ' ' + mundo.mineral.nombre.toLowerCase(), mundo.mineral.color, 19); }
+    bus.emite('sonido', 'mineral');
   }
 
   function dano(seg, fuenteD) {
@@ -361,6 +363,7 @@ export function creaViaje(cfg) {
     if (metaAntes !== st.meta) J.meta = Math.max(8, Math.round((J.meta * st.meta) / metaAntes));
   }
   function ofrece() {
+    if (mutas.filter((m) => !(cfg.evoluciones || []).includes(m.def)).length >= (cfg.maxMutaciones ?? Infinity)) return;
     // nunca cartas que no hacen nada aquí (miel fuera del Panal, mando sin aliados)
     const libres = (cfg.mutaciones || []).filter((m) => !mutas.some((x) => x.def === m) && (!m.si || m.si(V)));
     V.barra = 0; V.barraMeta += 40;
@@ -502,7 +505,7 @@ export function creaViaje(cfg) {
     let metros = 0;
     for (let y = 0; y < prof; y += 5) metros += Math.min(5, prof - y) * (mundo.estratos[g.estratoDe(y)].val || 1) * (y < saltado ? PAGA_SALTADO : 1);
     const bonoProf = prof > 3 ? Math.round(metros * PAGA_METRO * st.valor * st.bono * activo) + 10 : 0;
-    const jornal = prof > 15 ? Math.round(activo * Math.min(1, V.dur / 30) * (JORNAL.base + JORNAL.hondo * prof / g.fondo) * (1 + 0.1 * (cfg.animo || 0))) : 0;
+    const jornal = prof > 15 && !cfg.pepita ? Math.round(activo * Math.min(1, V.dur / 30) * (JORNAL.base + JORNAL.hondo * prof / g.fondo) * (1 + 0.1 * (cfg.animo || 0))) : 0;
     // Jugar paga, abandonar no: a medias (al salir o si se corta) se cobra lo comido, medio mineral y nada de jornal;
     // y el viaje solo «vale» (cofres, Oficio, puestos...) si acabó jugando o llevaba 30 s de excavación activa.
     const entero = V.gano || (V.fase === 'fin' && !V.abandonado), vale = entero || V.tActivo >= VIAJE_VALE;

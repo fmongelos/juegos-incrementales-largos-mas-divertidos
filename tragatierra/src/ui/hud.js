@@ -1,7 +1,6 @@
 // Marcador del viaje en DOM (solo se toca lo que cambia) y botón de habilidad al alcance del pulgar.
-import { el, pic, ic, chip, estaQuieto } from './componentes.js';
+import { el, pic, ic, gemas, estaQuieto } from './componentes.js';
 import { barraGuardian, botonHabilidad } from '../arte/marcador.js';
-import { abierta } from './guia.js';
 import { AVANCE } from '../motor/viaje.js';
 import { fmt } from '../meta/numeros.js';
 import { iconoMutacion } from './mutacion.js';
@@ -38,7 +37,7 @@ export function creaHud(raiz, app) {
   hab.onpointerdown = (e) => { e.preventDefault(); if (carga < 1) { const a = app.perfil.ajustes; if (!a.habilidadTocada) { a.habilidadTocada = true; explica(`Come más para cargar. ${efecto()}.`); } return; } globo.hidden = true; app.habilidad(); };
   const raizHud = el('div', { class: 'hud', hidden: true }, el('div', { class: 'arriba' }, energia, bolsa, filaT), fijadas, build, cinta, jefe, aviso, tutorial, globo, build, cartel, hab);
   raiz.append(raizHud);
-  let prev = {}, nGemas, nMineral, ultimo = 0;
+  let prev = {}, nGemas, ultimo = 0;
   const pon = (k, v, fn) => { if (prev[k] !== v) { prev[k] = v; fn(v); } };
 
   // los avisos del lienzo van justo debajo del marcador (o de los corazones del guardián)
@@ -47,8 +46,8 @@ export function creaHud(raiz, app) {
 
   function monta(V) {
     prev = {}; build.replaceChildren(); raizHud.classList.remove('con-jefe'); jefe.hidden = true; cartel.hidden = true; clearTimeout(tCartel); mundoId = V.mundo.id;
-    nGemas = chip(app.datos, 'gemas', 0); nMineral = chip(app.datos, V.mundo.mineral.id, 0);
-    bolsa.replaceChildren(nGemas, nMineral);
+    nGemas = gemas(0);
+    bolsa.replaceChildren(nGemas);
     const fondo = V.g.fondo, est = V.mundo.estratos;
     tramos.replaceChildren(...est.map((e, i) => el('i', { style: `flex:${(est[i + 1]?.d ?? fondo) - e.d};background:${e.tierra[0]};border-bottom:2px solid var(--tinta)` })));
     fin.replaceChildren(pic(60, 60, (g, w, h, t) => corazon(g, w / 2, h / 2, 28, t, { mundo: V.mundo.id, despierto: true })));
@@ -58,7 +57,7 @@ export function creaHud(raiz, app) {
     idHab = p.id; barraG = null; jefe.replaceChildren();
     nombre.textContent = p.habilidad?.nombre || '';
     habilidad = p.habilidad; carga = 0; globo.hidden = true; explicada = !!app.perfil.ajustes.habilidadVista;
-    const vistas = !abierta(app.perfil, 'misiones') ? [] : app.perfil.fijadas.map((id) => V.misiones.find((m) => m.def.id === id)).filter(Boolean).slice(0, 1);   // una sola: lo demás distrae
+    const vistas = app.perfil.fijadas.map((id) => V.misiones.find((m) => m.def.id === id)).filter(Boolean).slice(0, 1);   // una sola: lo demás distrae
     fijadas.replaceChildren(...vistas.map((m) => { const b = el('span'); const n = el('div', { class: 'fija', title: m.def.nombre }, ic(iconoMision(m.def), 26, m.def.nombre), b); n.m = m; n.b = b; return n; }));
     const l = V.fase === 'listo';
     tutorial.hidden = !l;
@@ -103,7 +102,6 @@ export function creaHud(raiz, app) {
       pon('s', Math.max(0, Math.ceil(seg)), (v) => { textoE.textContent = v + ' s'; });
       pon('clase', 'energia' + (J.furia > 0 ? ' furia' : poca ? ' poca' : ''), (v) => { energia.className = v; });
       pon('g', Math.floor(V.gan), (v) => { nGemas.lastChild.textContent = fmt(v); });
-      pon('m', V.mineral, (v) => { nMineral.lastChild.textContent = v; nMineral.hidden = !v; });
       pon('t', Math.round(Math.min(1, V.barra / V.barraMeta) * 100), (v) => { tragar.style.width = v + '%'; });
       pon('y', Math.round(Math.max(0, Math.min(1, J.y / fondo)) * 200), (v) => { yo.style.top = v / 2 + '%'; });
       pon('d', J.max > 2 ? Math.round(J.max) : 0, (v) => { marcaYo.textContent = v + ' m'; });

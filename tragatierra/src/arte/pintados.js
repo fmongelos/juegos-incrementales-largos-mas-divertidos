@@ -3,6 +3,7 @@
 import { RECORTES } from './recortes-datos.js';
 import { imagen } from './imagenes.js';
 import { ESQUELETOS, hojaEsqueleto, pintaEsqueleto, golpe, terrones, rebote, chispazo } from './esqueleto.js';
+import { VISTA_ARRIBA, pintaArriba } from './arriba.js';
 import { TAU, TINTA, mezcla, disco, linea, halo, pElipse } from './materiales.js';
 
 const sen = Math.sin, cos = Math.cos, abs = Math.abs, max = Math.max, min = Math.min;
@@ -270,6 +271,20 @@ function estela(g, p, d, v) {
   g.globalAlpha = a0;
 }
 
+// ---------- el movimiento de Mordi: lo comparten Mordi y los bichos vistos desde arriba (arriba.js) ----------
+export const CABECEO = [-0.22, 0.12, 0.24, 0], BOCADO = [0.5, 1.2, 0.12, 0.35]; // por tramo del compás
+/** El compás de un fotograma: golpe de la cabeza, ondas que lo pasan atrás anillo a anillo y culebreo del rastro. */
+export function compas(p, muerde) {
+  const { t, e } = p, va = p.vel > 0.15, cava = muerde && !p.retrato, paso = e === 'furia' ? 0.4 : 0.5, b = golpe(t, paso), atras = (i) => golpe(t - i / 24, paso);
+  const onda = (i) => (p.retrato ? 0 : cava ? (atras(i).s - 1) * 1.2 : (va ? 0.12 : 0.05) * sen(t * (va ? 1.7 : 0.5) * TAU - i * 1.5));
+  return { cava, b, atras, onda, meneo: 3 + p.vel * 5 + (cava ? 6 : 0) };
+}
+/** El cabezazo: la cabeza se echa atrás, se estira y se aplasta a lo largo del rumbo (hacia arriba, más marcado). */
+export function cabezazo(g, b, dx, dy) {
+  const sube = 1 + max(0, -dy) * 0.6, est = 1 + (b.s - 1) * sube, rumbo = Math.atan2(dy, dx);
+  g.translate(dx * b.d * sube, dy * b.d * sube); g.rotate(rumbo); g.scale(est, 1 / Math.sqrt(est)); g.rotate(-rumbo);
+}
+
 /**
  * Personaje en juego. g ya está en unidades del títere con el origen en la cabeza. H: {ruta, punto}.
  * p: pose de personajes.js; k: píxeles por unidad. Como mucho 14 drawImage y ningún lienzo nuevo tras la primera vez.
@@ -278,6 +293,7 @@ export function pintaJuego(g, img, H, p, k) {
   const { id, t, e } = p, d = RECORTES[id], col = p.color || '';
   const va = p.vel > 0.15, m = direccion(p, d.mira || 1), parp = (t % 3.4) > 3.24 && e !== 'furia';
   const muerde = e === 'muerde' || e === 'furia' || e === 'habilidad', ab = entre(p.ab, 0, 1.2);
+  if (VISTA_ARRIBA[id] && !p.retrato && p.o.cola) { pintaArriba(g, img, d, p, k, H); return; }
   if (ESQUELETOS[id] && !p.retrato) { estela(g, p, d, va); pintaEsqueleto(g, hoja(img, d, id, col, k * d.escala), d, id, p, m); return; }
   if (id !== 'mordi') {
     const h = hoja(img, d, id, col, k * d.escala, p.retrato), s = d.mira ? aplana(m.s) : 1, volteo = d.mira ? s / d.mira : 1;
@@ -326,9 +342,7 @@ export function pintaJuego(g, img, H, p, k) {
   const casa = !p.retrato && !p.o.cola && p.o.vel === undefined && e === 'reposo', vez = (t / 3.6 + 0.6) % 1, G = casa && vez < 0.34 ? sen((vez / 0.34) * Math.PI) : 0; // bosteza
   const roca = p.o.choque && muerde ? rebote(t) : null;
   // cavando: estira el cuello, clava el bocado y traga; el cuerpo lo empuja en ondas, anillo a anillo
-  const cava = (muerde && !p.retrato), paso = e === 'furia' ? 0.4 : 0.5, b = golpe(t, paso), atras = (i) => golpe(t - i / 24, paso);
-  const onda = (i) => (p.retrato ? 0 : cava ? (atras(i).s - 1) * 1.2 : (va ? 0.12 : 0.05) * sen(t * (va ? 1.7 : 0.5) * TAU - i * 1.5));
-  const meneo = 3 + p.vel * 5 + (cava ? 6 : 0), D = [33, 55, 74, 91], pies = abs(m.dy) < 0.75;
+  const { cava, b, atras, onda, meneo } = compas(p, muerde), D = [33, 55, 74, 91], pies = abs(m.dy) < 0.75;
   { const [x, y] = H.punto(108, meneo * 1.6, t); g.drawImage(h.bola.c, x - 28, y - 28, h.bola.w, h.bola.h); }
   for (let i = 3; i >= 0; i--) {
     const [x0, y0] = H.punto(D[i], meneo, t), empuje = cava ? atras(i + 1).d * (0.85 - i * 0.13) : 0, x = x0 + m.dx * empuje, y = y0 + m.dy * empuje, f = (((t * (p.vel > 0.5 ? 9 : 5)) | 0) + i) % 2;
@@ -343,14 +357,14 @@ export function pintaJuego(g, img, H, p, k) {
   if (casa) { g.save(); g.translate(0, sen(t * 2.4) * 2.5 - G * 9); g.rotate(sen(t * 0.55) * 0.16); }
   const rumbo = Math.atan2(m.dy, m.dx), vuelta = t - m.vuelta < 0.07 && t >= m.vuelta, edad = t - m.dolor;
   g.save();
-  if (cava) { const sube = 1 + max(0, -m.dy) * 0.6, est = 1 + (b.s - 1) * sube; g.translate(m.dx * b.d * sube, m.dy * b.d * sube); g.rotate(rumbo); g.scale(est, 1 / Math.sqrt(est)); g.rotate(-rumbo); } // hacia arriba, más marcado
+  if (cava) cabezazo(g, b, m.dx, m.dy);
   if (e === 'dolor') { const r = max(0, 1 - edad / 0.3); g.translate(-m.dx * 16 * r, -m.dy * 16 * r); }
   if (vuelta) g.scale(0.92, 1.12);
-  g.translate(m.dx * lanza, m.dy * lanza); g.rotate(inclina + (cava ? [-0.22, 0.12, 0.24, 0][b.k] * (b.k === 3 ? 0 : 1) * s : 0)); g.scale(volteo * d.escala, d.escala); // la cabeza cabecea con el compás
+  g.translate(m.dx * lanza, m.dy * lanza); g.rotate(inclina + (cava ? CABECEO[b.k] * s : 0)); g.scale(volteo * d.escala, d.escala); // la cabeza cabecea con el compás
   pon(g, h.base[(((t * 4) | 0) % 2)]);
   const [bx, by] = d.boca, hx = (volteo < 0 ? -m.dx : m.dx) * 9, hy = m.dy * (m.dy > 0 ? 14 : 12); // la cara entera mira por donde va
   if (e === 'dolor') linea(g, [bx - 42, by + 42, bx - 10, by + 30, bx + 22, by + 44, bx + 52, by + 26], d.linea, 7);
-  else { g.save(); g.translate(bx + hx, by + 6 + hy); g.scale(1, 0.28 + (e === 'habilidad' ? 1.2 : casa ? 0.1 + G * 1.3 : cava ? [0.5, 1.2, 0.12, 0.35][b.k] : ab) * 0.72); g.translate(-bx, -by - 6); pon(g, h.boca); g.restore(); }
+  else { g.save(); g.translate(bx + hx, by + 6 + hy); g.scale(1, 0.28 + (e === 'habilidad' ? 1.2 : casa ? 0.1 + G * 1.3 : cava ? BOCADO[b.k] : ab) * 0.72); g.translate(-bx, -by - 6); pon(g, h.boca); g.restore(); }
   pon(g, h.gesto(ojos), hx * 0.7, hy * 0.8);
   g.restore();
   if (casa) g.restore();
