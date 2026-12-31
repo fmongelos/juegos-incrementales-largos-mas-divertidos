@@ -1,5 +1,5 @@
 // Fin del viaje: cuánto, qué se ha cumplido y qué toca ahora. Viajar otra vez es el botón grande.
-import { el, boton, marco, pic, ic, hoja, pon, barra, manoEncima, estaQuieto } from './componentes.js';
+import { el, boton, marco, pic, ic, hoja, pon, barra, manoEncima, estaQuieto, conPrecio, ponMonedas, llano } from './componentes.js';
 import { fmt } from '../meta/numeros.js';
 import { leccion } from './leccion.js';
 import { icoPieza, rareza } from './armeria.js';
@@ -17,6 +17,7 @@ import { mascota } from '../arte/mascotas.js';
 import { MASCOTAS } from '../datos/mascotas.js';
 import * as P from '../meta/progreso.js';
 import { cofresPendientes, piezas, abrirCofre, equipar } from '../meta/botin.js';
+import { elige } from './escaparate.js';
 
 export function monta(raiz, app, i) {
   if (!i) return app.abrir('madriguera');
@@ -32,7 +33,7 @@ export function monta(raiz, app, i) {
   const gesta = i.record && i.antes > 0 && (i.prof >= i.antes * 1.1 || capa(i.prof) > capa(i.antes));
   const titulo = i.noCuenta ? 'Saliste pronto' : i.gano ? '¡Corazón despierto!' : gesta ? '¡Nuevo récord!' : '¡Buen viaje!';
   let contenta = () => false;
-  const escena = pic(Math.min(360, innerWidth - 24), innerHeight < 640 ? 80 : 170, (g, w, h, t) => {
+  const escena = pic(Math.min(360, innerWidth - 24), innerHeight < 640 ? 80 : 150, (g, w, h, t) => {
     if (i.gano) planeta(g, w * 0.76, h * 0.5, h * 0.3, t, mundo.id, { despierto: true });
     pintaCriatura(g, i.gano ? w * 0.34 : w / 2, h / 2, i.gano ? w * 0.6 : w * 0.9, h, t, { id: p.personaje, equipo: equipoPuesto(app), estado: i.gano || i.record || i.estrellas.length || contenta() ? 'feliz' : 'reposo' });
     if (i.gano || gesta) for (let k = 0; k < 24; k++) { const u = (t * 0.4 + k * 0.137) % 1; icono(g, 'gema', (k * 47 % 100) / 100 * w + Math.sin(t * 2 + k) * 8, u * h, 8 + (k % 3) * 3); }
@@ -51,35 +52,53 @@ export function monta(raiz, app, i) {
   // cada moneda se presenta la primera vez que se gana, en una frase
   const vistas = p.ajustes.monedas || {};
   const nueva = i.mineral > 0 && !vistas.mineral ? ['mineral', mineralIc, `El ${mundo.mineral.nombre.toLowerCase()} paga las mejoras grandes.`]
-    : p.fichas > 0 && !vistas.fichas ? ['fichas', 'ficha', 'Las fichas hacen girar la Ruleta.'] : p.chatarra > 0 && !vistas.chatarra ? ['chatarra', 'chatarra', 'La chatarra sirve para fabricar piezas.'] : null;
+    : p.fichas > 0 && !vistas.fichas && abierta(p, 'plaza') ? ['fichas', 'ficha', 'Las fichas hacen girar la Ruleta.'] : p.chatarra > 0 && !vistas.chatarra ? ['chatarra', 'chatarra', 'La chatarra sirve para fabricar piezas.'] : null;
   if (nueva) { notas.push(linea(nueva[1], nueva[2])); app.cambia((q) => { q.ajustes.monedas = { ...q.ajustes.monedas, [nueva[0]]: 1 }; }); }
   if (i.nuevos.some((n) => n.tipo === 'huevo')) notas.push(linea('huevo', 'Hay un huevo enterrado: recógelo en tu próximo viaje.'));
 
   const cofres = abierta(p, 'equipo') ? cofresPendientes(p).total : 0;
+  // un aliado recién llegado se anuncia aquí y ahora, y ya no se vuelve a anunciar
+  if (i.nuevos.some((n) => n.tipo === 'aliado')) visita(p, 'aliados');
   const enseña = cofres ? null : leccion(app);
+  const porMejorar = enseña?.texto === 'IR A MEJORAS';
   const otraVezQuieto = boton([ic('mision_bajar', 28), el('span', {}, 'Otra vez')], () => app.viajar(), 'quieta corta otra');
+  const meta = el('div', { class: 'siguiente' });
   const cuerpo = [
     el('div', { class: 'totales' }, el('div', {}, ic('gema', 40, 'gemas'), gem, el('small', {}, 'gemas')), el('div', {}, ic(mineralIc, 40, mundo.mineral.nombre), min, el('small', {}, mundo.mineral.nombre.toLowerCase())), el('div', {}, ic('mision_bajar', 40, 'profundidad'), el('b', {}, i.prof + ' m'), el('small', {}, 'hondo'))),
-    paso, ...notas.slice(0, 2),
+    paso, meta, ...notas.slice(0, 2),
   ];
-  if (enseña || cofres) cuerpo.push(otraVezQuieto);
+  cuerpo.push(otraVezQuieto);
+  if (!enseña && !cofres) otraVezQuieto.hidden = true;
   marco(raiz, app, { titulo, escena, cuerpo, clase: 'calma-cueva', seccion: null, volver: false, monedas: [], principal: enseña || { texto: 'OTRA VEZ', onclick: () => app.viajar() } });
   cuenta();
   const principal = () => raiz.querySelector('footer .principal');
-  const manda = (texto, fn, mano) => { const b = principal(); b.querySelector('.rotulo').textContent = texto; b.onclick = fn; b.querySelector('.manita')?.remove(); if (mano) b.append(manoEncima()); };
-  const otraVez = () => { otraVezQuieto.remove(); manda('OTRA VEZ', () => app.viajar()); };
-
-  // cuánto falta para la siguiente mejora: que cada viaje se note
-  const rec = recomendada(app);
-  if (!cofres && rec) {
+  const rotulo = (...x) => el('span', { class: 'rotulo' }, ...x);
+  const manda = (texto, fn, mano) => { const b = principal(); b.className = 'principal'; pon(b, rotulo(texto), mano ? manoEncima() : null); b.onclick = fn; };
+  // la tarjeta de la mejora ES el botón de comprar: si alcanza, manda ella; nunca compiten dos llamadas
+  const base = enseña && !porMejorar ? enseña : null;
+  const ofrece = () => {
+    const rec = recomendada(app);
+    otraVezQuieto.hidden = false;
+    if (!rec) { pon(meta); if (!base) { manda('OTRA VEZ', () => app.viajar()); otraVezQuieto.hidden = true; } return; }
+    const puede = rec.estado === 'comprable';
     const tengo = (k) => (k === 'gemas' || k === 'fichas' || k === 'chatarra' ? p[k] : p.minerales[k] || 0);
     const v = Math.min(...Object.entries(rec.coste).map(([k, n]) => Math.min(1, tengo(k) / n)));
     const falta = Object.entries(rec.falta || {}).filter(([, n]) => n);
-    const tarjeta = [ic(iconoNodo(rec.id, rec.rama), 64), el('div', { class: 'datos' }, el('strong', {}, rec.nombre),
-      barra(v, Math.round(v * 100) + ' %'),
-      el('small', {}, falta.length ? 'Te faltan ' + falta.map(([k, n]) => `${fmt(n)} ${k === 'gemas' ? 'gemas' : mundo.mineral.nombre.toLowerCase()}`).join(' y ') : '¡Ya puedes comprarla!'))];
-    pon(paso, el('div', { class: 'meta-r' }, tarjeta));
-  }
+    const compra = () => { if (app.compra('arbol', rec.id)) { visita(p, 'mejoras'); ofrece(); } };
+    const dentro = () => [ic(iconoNodo(rec.id, rec.rama), 52), el('div', { class: 'datos' }, el('strong', {}, rec.nombre),
+      puede ? el('small', {}, `${rec.ahora} → ${rec.despues}`) : barra(v, Math.round(v * 100) + ' %'),
+      puede ? null : el('small', {}, 'Te faltan ' + falta.map(([k, n]) => `${fmt(n)} ${k === 'gemas' ? 'gemas' : mundo.mineral.nombre.toLowerCase()}`).join(' y ')))];
+    if (puede) ponMonedas(raiz, app, Object.keys(rec.coste));
+    if (puede && !base) {
+      pon(meta); const b = principal(); b.className = 'principal compra';
+      pon(b, ...dentro(), rotulo(conPrecio(app, 'COMPRAR', rec.coste)), porMejorar || !Object.keys(p.arbol).length ? manoEncima() : null); b.onclick = compra;
+      return;
+    }
+    if (!base) { manda('OTRA VEZ', () => app.viajar()); otraVezQuieto.hidden = true; }
+    pon(meta, boton([...dentro(), puede ? el('span', { class: 'precio-b' }, conPrecio(app, 'COMPRAR', rec.coste)) : null], puede ? compra : () => app.abrir('mejoras'), 'quieta meta-r' + (puede ? ' lista' : '')));
+  };
+  if (!cofres) ofrece();
+  const otraVez = () => ofrece();
 
   // el cofre se abre aquí mismo y la pieza se puede poner sin salir
   const abre = () => {
@@ -89,12 +108,12 @@ export function monta(raiz, app, i) {
     visita(p, 'equipo'); visita(p, 'objetos');
     const o = r.piezas[0], q = o && piezas(p).find((x) => x.id === o.id);
     if (!q) { pon(paso, linea('chatarra', `Chatarra: +${r.chatarra}`)); return otraVez(); }
-    pon(paso, el('div', { class: 'destacado aparece pieza-r' }, el('div', { class: 'fila' }, icoPieza(q, 80), el('div', { class: 'datos' }, el('strong', {}, q.nombre), rareza(q.rareza))), el('p', { class: 'bueno' }, 'Sirve para: ' + q.desc), el('p', { class: 'malo' }, '▼ ' + q.contra)));
+    pon(paso, el('div', { class: 'destacado aparece pieza-r' }, el('div', { class: 'fila' }, icoPieza(q, 80), el('div', { class: 'datos' }, el('strong', {}, q.nombre), rareza(q.rareza))), el('p', { class: 'bueno' }, 'Sirve para: ' + llano(app, q.desc)), el('p', { class: 'malo' }, '▼ ' + llano(app, q.contra))));
     if (q.puesta) return otraVez();
     manda('PONÉRMELO', () => { if (app.haz(equipar(p, q.id), 'premio')) { paso.querySelector('.destacado').append(el('strong', { class: 'bueno' }, '¡Puesto!')); otraVez(); } }, !Object.keys(p.puesto).length);
   };
   if (cofres) {
-    pon(paso, boton([pic(innerHeight < 640 ? 100 : 190, innerHeight < 640 ? 70 : 150, (g, w, h, t) => cofre(g, w / 2, h * 0.62, w * 0.7, t, { tipo: cofresPendientes(p)[0]?.tipo || 'madera', estado: 'tiembla' }), { vivo: true }), el('strong', {}, '¡Un cofre!')], abre, 'llano cofre-r'));
+    pon(paso, boton([pic(innerHeight < 640 ? 100 : 150, innerHeight < 640 ? 70 : 108, (g, w, h, t) => cofre(g, w / 2, h * 0.62, w * 0.7, t, { tipo: cofresPendientes(p)[0]?.tipo || 'madera', estado: 'tiembla' }), { vivo: true }), el('strong', {}, '¡Un cofre!')], abre, 'llano cofre-r'));
     manda('ABRIR COFRE', abre, !visitado(p, 'objetos'));
   }
   estrenos(raiz, app, i, !!(enseña || cofres));
@@ -121,14 +140,15 @@ function estrenos(raiz, app, i, ocupado) {
   const nuevas = i.nuevos.filter((n) => ['aliado', 'personaje', 'mascota'].includes(n.tipo)).map((n) => [n.tipo, n.id]);
   for (const a of i.abiertos || []) { const [t, id] = a.split(':'); if (t === 'mundo') nuevas.push(['mundo', id]); }
   const cola = [...(app.perfil.ajustes.presentar || []), ...nuevas];
-  const x = ocupado ? null : cola.shift();
+  const k = cola.findIndex((n) => n[0] === 'aliado');   // el aliado no espera
+  const x = k >= 0 ? cola.splice(k, 1)[0] : ocupado ? null : cola.shift();
   if (cola.length || app.perfil.ajustes.presentar?.length) app.cambia((q) => { q.ajustes.presentar = cola.slice(-6); });
   if (!x) return;
   const [tipo, id] = x;
-  const [antes, nombre, dibujo, destino] = tipo === 'aliado' ? ['Nuevo aliado', busca(datos.ALIADOS, id), nace(app, id), ['equipo', { pestana: 'aliados' }]]
-    : tipo === 'personaje' ? ['Nuevo personaje', busca(datos.PERSONAJES, id), criaturaViva(260, 200, { id, estado: 'feliz' }), ['equipo', { pestana: 'personajes' }]]
+  const [antes, nombre, dibujo, destino] = tipo === 'aliado' ? ['Nuevo aliado', busca(datos.ALIADOS, id), nace(app, id), ['equipo', { pestana: 'aliados', id }]]
+    : tipo === 'personaje' ? ['Nuevo personaje', busca(datos.PERSONAJES, id), criaturaViva(260, 200, { id, estado: 'feliz' }), ['equipo', { pestana: 'personajes', id }]]
       : tipo === 'mascota' ? ['Nueva mascota', busca(MASCOTAS, id), pic(200, 200, (g, w, h, t) => mascota(g, 100, 108, 170, t, { id, estado: 'feliz' }), { vivo: true }), ['mascotas']]
         : ['Planeta abierto', busca(datos.MUNDOS, id), pic(200, 200, (g, w, h, t) => planeta(g, 100, 100, 72, t, id), { vivo: true }), ['mapa']];
   const cierra = hoja(raiz, [el('div', { class: 'destacado' }, el('p', {}, '¡' + antes + '!'), dibujo, el('h2', {}, nombre || ''))],
-    [boton('LUEGO', () => cierra(), 'quieta corta'), boton('VER', () => app.abrir(...destino), 'principal')], { sinX: true });
+    [boton('LUEGO', () => cierra(), 'quieta corta'), boton('VER', () => { if (tipo === 'mascota') elige('Mascotas', id); if (tipo === 'mundo') elige('Planetas', id); app.abrir(...destino); }, 'principal')], { sinX: true });
 }

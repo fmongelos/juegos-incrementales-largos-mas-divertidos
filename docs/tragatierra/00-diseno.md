@@ -203,3 +203,36 @@ Juega en un **iPhone, dentro de la app de Claude**. Dijo: el movimiento es raro,
 - **Los personajes tienen que moverse de verdad:** «es una imagen estática que se mueve, no tiene sentido». Piezas articuladas y un ciclo de excavar propio de cada uno, legible a 60 px y 30 fps. Inclinar un dibujo no es animarlo.
 - **Zona tapada:** la app de Claude enseña una pestaña arriba a la derecha (x > 94 %, y 10-21 %). Nada importante ahí; la pausa va arriba a la izquierda.
 - Tamaño real de prueba: 440x868 px CSS.
+
+## v4.0: volver a lo simple (palabras del usuario, 31 de diciembre; manda sobre TODO lo anterior)
+«Esa primera interfaz era mucho más simple, mucho más digerible… te estás complicando demasiado… podríamos quitar tal vez la ruleta… el gusano estaba muy bien… el escarabajo tiene un movimiento extremadamente raro.»
+
+### Regla madre
+Jugar → una pantalla → jugar. Si algo no cabe en esa pantalla o no se entiende sin leer, se quita o se vuelve automático. Referencia: `prototipos/juegos/excavar.js` y captura `real/proto.png`.
+
+### La única pantalla: «Mejoras» (se ve al acabar cada viaje y al abrir el juego)
+De arriba abajo, como el prototipo: metros en grande y gemas ganadas · mapa de zonas hasta el corazón · rejilla de tarjetas 3 por fila · botón rosa OTRA VEZ / EXCAVAR.
+- Tarjeta: dibujo de color que enseña el efecto, nombre de una palabra, «antes ▸ después», precio amarillo. Se compra tocándola, ahí mismo. Verde azulada si alcanza, apagada si no, gris con candado y «viaje 5» o «Grutas» si está cerrada.
+- Primera página: 9 tarjetas. Al llegar a otro mundo la rejilla crece hacia abajo con las de ese mundo. Nada de árbol, ramas ni «Ver todas».
+- Los aliados son tarjetas de la rejilla (Miga: 0 ▸ 1, luego nivel). Las que ya están al máximo se encogen al final.
+- Arriba, dos botones redondos pequeños y nada más: **Equipo** y **Mapa** (más ajustes). Aparecen cuando hay algo dentro.
+
+### Una sola moneda: gemas
+Desaparecen ámbar, chatarra y fichas. Para que unas pocas compras no den todo lo demás, las tarjetas de cada mundo se abren al llegar a ese mundo y su precio va con él, no con otra moneda.
+
+### Lo que se queda, simplificado
+- **Cofres en la tierra:** al acabar, el cofre se abre solo encima del resultado, enseña la pieza y un botón PONÉRMELO. Si es peor o repetida, se vende sola por gemas y se dice en una línea.
+- **Equipo** (una pantalla): tu criatura, sus 4 piezas, y debajo la fila de personajes. Los conjuntos completos dan su mejora permanente solos; se ven como una fila de insignias.
+- **Mapa** (una pantalla): los planetas; tocas uno y viajas.
+- **Misiones:** una sola meta a la vez, en una línea sobre las tarjetas («Rompe 10 rocas · 6/10»). Se cobra sola.
+- **Mutaciones** durante el viaje: máximo 2 por viaje, desde el viaje 4.
+- Guardianes, mundos, secretos en el terreno.
+
+### Lo que se quita
+Plaza, ruleta, bazar, sastrería, fragua, museo, mascotas, retos y «Preparar», diario «¡Has vuelto!», presión, encargos, barra de pestañas, Madriguera como paso obligatorio. Los aspectos ganados se eligen en Equipo. El código retirado queda en el historial de git (última versión con él: 0.6).
+
+### Nadie pierde
+Al abrir una partida anterior: ámbar, chatarra, fichas y lo gastado en cosas retiradas se convierten en gemas a un cambio generoso, con un único aviso. Las mejoras del árbol pasan a los niveles equivalentes de sus tarjetas (nunca menos poder). Los campos antiguos no se borran.
+
+### Movimiento
+El patrón es Mordi: una cabeza que manda y un cuerpo que recorre el mismo camino detrás. Se prueban varias versiones de cada criatura con patas y gana la que mejor se lea en movimiento, no en una lámina.

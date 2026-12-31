@@ -510,3 +510,51 @@ button.esquina[aria-label=Pausa]{left:8px!important;right:auto!important}
 .principal>.manita{right:-5px;top:64%;bottom:auto;transform:rotate(140deg)}
 @media (max-width:340px){.pantalla footer button.principal{white-space:nowrap;font-size:1.1rem;gap:6px;padding-left:4px;padding-right:4px}.pantalla .subpestanas button{font-size:.78rem;gap:3px;padding-left:2px;padding-right:2px}}
 .pantalla canvas.pic.criatura{pointer-events:auto;cursor:pointer}
+
+/* ---------- ronda 3: casa, monedas, lo que contesta, rejillas y compra ---------- */
+button.llano.casa-b{width:48px;min-height:48px;flex:none;display:grid;place-items:center;margin-left:-4px}
+.pantalla header .chip{min-height:48px;pointer-events:auto;cursor:pointer}
+.pantalla header h1{line-height:1.15;white-space:normal}
+@media (max-width:360px){.pantalla header h1{font-size:.95rem}.pantalla header .chip{font-size:.9rem}}
+button.llano.museo-b{position:relative;width:auto;min-width:48px;flex-direction:column;gap:0;font:400 .88rem var(--tit);padding:0 4px}
+button.llano.museo-b>*{margin:0}
+.museo-b .punto{position:absolute;top:2px;right:2px;width:12px;height:12px;border-radius:50%;background:#ffe14d;border:2px solid var(--tinta)}
+button.llano.pronto{width:100%;min-height:48px;text-shadow:none;font:inherit;font-size:.95rem;text-decoration:underline dotted;text-underline-offset:4px}
+.rejilla{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+button.quieta.ficha-l{flex-direction:column;justify-content:flex-start;text-align:center;gap:4px;min-width:0;padding:10px 6px}
+.ficha-l canvas{flex:none}
+.premio-l{display:flex;align-items:center;gap:10px;background:#14052ab8;border-radius:16px;padding:8px 10px}
+.premio-l>div{display:flex;flex-direction:column;gap:4px;min-width:0}
+.dos-partes,.parte{white-space:nowrap}
+button.principal.compra{display:flex;align-items:center;gap:8px;text-align:left;padding:2px 4px;min-height:72px}
+button.principal.compra>*{margin:0}
+button.principal.compra>canvas{flex:none}
+button.principal.compra>.manita{position:absolute}
+button.principal.compra .datos{flex:1;min-width:0;display:flex;flex-direction:column;font:700 .9rem/1.2 Rubik,system-ui}
+button.principal.compra .datos strong{font:400 1rem var(--tit)}
+button.principal.compra .rotulo{flex:none;flex-direction:column;font-size:.95rem}
+button.quieta.meta-r{padding:10px;min-height:72px;width:100%}
+.meta-r .precio-b{flex:none;background:#e6368c;border-radius:12px;padding:6px 8px;font:400 .9rem var(--tit);flex-direction:column}
+button.quieta.otra[hidden]{display:none}
+.nav button{font-size:.875rem}
+.nav button.cerrada{opacity:1;color:#b4a2c4}
+.nav button.cerrada canvas{opacity:.65}
+button.ranura.vacia{border:2px dashed #ffffff77;border-radius:16px;background:#14052a99;opacity:1}
+.ranura.vacia canvas{opacity:.85}
+.dibujo-mision{margin-bottom:10px}
+.dibujo-mision>b{right:50%;bottom:-12px;transform:translateX(50%);background:#14052a;border:2px solid var(--tinta);border-radius:99px;padding:0 8px;font-size:.9rem;text-shadow:none;white-space:nowrap}
+.pantalla footer{box-shadow:0 -14px 14px 2px #1d0926cc}
+.cuerpo{padding-bottom:22px}
+.habilidad canvas{left:14px;top:14px}
+.habilidad:not(.lista){filter:brightness(.8)}
+.cinta{right:28px}
+.portada button.pie{position:absolute!important;top:auto!important;bottom:calc(10px + var(--sa))!important}
+.portada button.pie:active{transform:none}
+/* habilidad y guardián: los dibuja Arte en su propio lienzo */
+.hud .habilidad,.hud .habilidad.lista{background:none;border:0;box-shadow:none;animation:none;filter:none}
+.habilidad canvas.marcador{left:0;top:0}
+.hud .jefe{background:none;border:0;box-shadow:none;padding:0;display:flex;justify-content:center}
+.jefe canvas{display:block}
+.hud.con-jefe .aviso-hud{top:calc(172px + var(--sr))}
+button.principal.compra>.manita{right:auto;left:42%;top:62%}
+@media (max-width:340px){.nav button{padding-left:0;padding-right:0;letter-spacing:-.2px}.nav button.centro,.nav button.centro.principal{flex:1.55;font-size:.875rem;margin:0 3px}}

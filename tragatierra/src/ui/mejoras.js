@@ -1,5 +1,5 @@
 // Taller: el árbol de cinco ramas. Pestañas abajo (pulgar); el nodo se toca y se compra en la hoja.
-import { el, boton, marco, ic, hoja, precio, candado, conPrecio, botonGrande } from './componentes.js';
+import { el, boton, marco, ic, hoja, precio, candado, conPrecio, botonGrande, carta, rejilla } from './componentes.js';
 import { RAMA_DE, ICONOS } from '../arte/iconos.js';
 import * as P from '../meta/progreso.js';
 
@@ -28,7 +28,7 @@ export function monta(raiz, app, extra) {
   const detalle = (id) => {
     const a = P.catalogo(p, datos).find((x) => x.tipo === 'arbol' && x.id === id);
     const accion = a.estado === 'comprable' ? { texto: conPrecio(app, 'MEJORAR', a.coste), onclick: () => { if (app.compra('arbol', id)) { monta(raiz, app); detalle(id); } } }
-      : a.estado === 'falta' ? { texto: conPrecio(app, 'VIAJAR · te faltan', a.falta), onclick: () => app.viajar() } : null;
+      : a.estado === 'falta' ? { texto: conPrecio(app, 'VIAJAR · te faltan', a.falta), onclick: () => app.viajar() } : a.estado === 'bloqueado' ? { texto: 'VIAJAR', onclick: () => app.viajar() } : null;
     hoja(raiz, [
       ic(iconoNodo(a.id, a.rama), 140), el('h2', {}, a.nombre), el('p', {}, a.desc),
       el('div', { class: 'fila cambio' }, el('b', {}, a.ahora), a.despues ? el('span', {}, '→') : null, a.despues ? el('b', { class: 'sube' }, a.despues) : null),
@@ -48,17 +48,17 @@ export function monta(raiz, app, extra) {
     const cuerpo = a ? [el('div', { class: 'destacado' }, ic(iconoNodo(a.id, a.rama), innerHeight < 640 ? 130 : 210), el('h2', {}, a.nombre), el('p', {}, a.desc),
       el('div', { class: 'fila cambio' }, el('b', {}, a.ahora), el('span', { 'aria-hidden': 'true' }, '→'), el('b', { class: 'sube' }, a.despues))),
     boton('Ver todas', () => otra('todas'), 'quieta corta')] : [el('div', { class: 'destacado' }, ic('est_hecho', 160), el('h2', {}, 'Todo mejorado'))];
-    marco(raiz, app, { titulo: 'Mejoras', monedas: ['gemas', 'mineral'], cuerpo, clase: 'calma-cueva', lanzar: !a,
+    marco(raiz, app, { titulo: 'Mejoras', monedas: a ? Object.keys(a.coste) : [], cuerpo, clase: 'calma-cueva', lanzar: !a,
       principal: !a ? null : puede ? { texto: conPrecio(app, 'MEJORAR', a.coste), mano: !Object.keys(p.arbol).length, onclick: () => { if (app.compra('arbol', a.id)) monta(raiz, app); } }
         : { texto: conPrecio(app, 'VIAJAR · te faltan', a.falta), onclick: () => app.viajar() } });
     return;
   }
   if (rama === 'todas') {
     marco(raiz, app, { titulo: 'Mejoras', monedas: ['gemas', 'mineral'], clase: 'calma-cueva', volver: () => otra(null),
-      cuerpo: datos.RAMAS.map((r) => {
+      cuerpo: rejilla(datos.RAMAS.map((r) => {
         const n = todos.filter((a) => a.rama === r && a.estado === 'comprable').length;
-        return boton([ic(RAMA_DE[r], 48), el('div', { class: 'datos' }, el('strong', {}, r), el('small', {}, n ? (n === 1 ? '1 lista para comprar' : n + ' listas para comprar') : 'Nada que comprar aún'))], () => otra(r), 'quieta alta' + (n ? ' lista' : ''));
-      }) });
+        return carta(ic(RAMA_DE[r], innerHeight < 640 ? 64 : 96), r, n ? (n === 1 ? '1 para comprar' : n + ' para comprar') : 'Aún nada', () => otra(r), n ? 'lista' : '');
+      })) });
     return;
   }
   const sig = planetas[(planetas.indexOf(planeta) + 1) % planetas.length];

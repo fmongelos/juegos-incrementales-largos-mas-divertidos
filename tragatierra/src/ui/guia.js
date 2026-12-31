@@ -10,7 +10,7 @@ export function modo(p) { if (!p.ajustes.nav) p.ajustes.nav = p.viajes > 0 ? 'to
 const REGLA = {
   mejoras: { viajes: 1, ya: () => false },
   equipo: { viajes: 2, ya: (p) => Object.keys(p.piezas).length > 0 || Object.keys(p.aliados).length > 0 || Object.keys(p.personajes).length > 1 },
-  aliados: { viajes: 3, ya: (p) => Object.keys(p.aliados).length > 0 },
+  aliados: { viajes: 3, ya: (p) => Object.keys(p.aliados).length > 0 || !!p.mascota },
   misiones: { viajes: 4, ya: (p) => Object.values(p.misiones || {}).some((m) => m.estrellas.some(Boolean)) },
   plaza: { viajes: 6, ya: (p) => p.ruleta.giros > 0 },
 };
@@ -59,7 +59,7 @@ export function punto(app, aqui) {
     if (!abierta(p, id)) continue;
     const ahora = hay[id]();
     vistos[id] = id === aqui ? ahora : (vistos[id] || []).filter((x) => ahora.includes(x));
-    if (!dot && ahora.some((x) => !vistos[id].includes(x))) dot = id;
+    if (!dot && id !== 'museo' && ahora.some((x) => !vistos[id].includes(x))) dot = id;
   }
   return dot;
 }

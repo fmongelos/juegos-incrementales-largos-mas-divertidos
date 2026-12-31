@@ -57,7 +57,7 @@ export function creaViaje(cfg) {
     Object.assign(st, statsBase());
     for (const p of permanentes) { p.def.mods?.(st, p.nivel, p.yo); p.def.desventaja?.mods?.(st, p.nivel, p.yo); }
     cfg.evento?.mods?.(st);
-    if (cfg.animo) { st.energia = Math.round(st.energia * (1 + 0.06 * cfg.animo)); st.bono *= 1 + 0.12 * cfg.animo; st.golpe *= 1 - 0.05 * cfg.animo; }
+    if (cfg.animo) { st.energia = Math.round(st.energia * (1 + 0.06 * cfg.animo)); st.bono *= 1 + 0.12 * cfg.animo; st.golpe *= 1 - 0.06 * cfg.animo; }
     aplicaBonos(st, cfg.bonos);                 // conjuntos, museo, constelación...
     st.golpe *= 1 + 0.15 * P; st.gastoMult *= 1 + 0.08 * P;
     st.valorPermanente = st.valor = Math.min(cfg.techoValor || TECHO_VALOR, st.valor);

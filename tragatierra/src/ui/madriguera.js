@@ -5,8 +5,8 @@ import { mascota } from '../arte/mascotas.js';
 import { pintaCriatura, mimos } from './criatura.js';
 import { sombraSuave } from '../arte/materiales.js';
 import { planeta } from './dibujos.js';
-import { equipoPuesto, avisos } from './sistemas.js';
-import { abierta } from './guia.js';
+import { equipoPuesto } from './sistemas.js';
+import { abierta, premiosMuseo } from './guia.js';
 import { leccion } from './leccion.js';
 import * as P from '../meta/progreso.js';
 
@@ -19,12 +19,12 @@ const chico = (dibujo, nombre, fn) => { const b = boton(dibujo, fn, 'llano chico
 
 export function monta(raiz, app) {
   const p = app.perfil, datos = app.datos, mundo = app.mundo(), rm = p.mundos[mundo.id] || {};
-  const hayMuseo = p.viajes >= 8 || avisos(app).museo > 0;
+  const premios = premiosMuseo(p).length, hayMuseo = p.viajes >= 8 || premios > 0;
   const enseña = leccion(app);   // mientras se enseña, el botón grande es la lección y VIAJAR se calma
   marco(raiz, app, {
-    titulo: 'Madriguera', clase: 'casa-p', principal: enseña, lanzar: !enseña, monedas: ['gemas', 'mineral'],
+    titulo: 'Madriguera', clase: 'casa-p', principal: enseña, lanzar: !enseña, monedas: [],
     arriba: el('div', { class: 'iconillos' },
-      hayMuseo ? chico(ic('hallazgo', 30), 'Museo', () => app.abrir('museo')) : null,
+      hayMuseo ? boton([ic('hallazgo', 28), el('span', {}, 'Museo'), premios ? el('i', { class: 'punto', 'aria-label': 'Hay premio' }) : null], () => app.abrir('museo'), 'llano chico museo-b') : null,
       chico(pic(28, 28, engranaje), 'Ajustes', () => app.abrir('ajustes'))),
     cuerpo: [],
   });

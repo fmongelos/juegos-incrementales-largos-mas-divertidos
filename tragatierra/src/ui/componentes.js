@@ -36,7 +36,7 @@ if (typeof addEventListener === 'function') {
     const b = e.target.closest?.('button, .chip');
     if (!b || !cuenta(b)) return;
     libre = Math.max(libre, performance.now() + 350);
-    if (firma() !== pulsado) libreP = performance.now() + 650;
+    if (grande(b) && firma() !== pulsado) libreP = performance.now() + 650;   // una pestaña no frena a VIAJAR
   });
   // sin tocar, las animaciones CSS se paran (ver html.reposo en estilo.css)
   setInterval(() => document.documentElement.classList.toggle('reposo', performance.now() - tocado > 4000), 1000);
@@ -181,6 +181,11 @@ function casita(g, w, h) {
   g.fillStyle = '#ffd86a'; g.beginPath(); g.moveTo(-13, -2); g.lineTo(0, -13); g.lineTo(13, -2); g.lineTo(13, 13); g.lineTo(-13, 13); g.closePath(); g.stroke(); g.fill();
   g.fillStyle = '#c2571a'; g.beginPath(); g.roundRect(-4, 2, 8, 11, 2); g.fill();
 }
+function tocables(raiz, app) {
+  for (const c of raiz.querySelectorAll('header .chip')) { c.setAttribute('role', 'button'); c.tabIndex = 0; c.onclick = () => explicaMoneda(raiz, app, c.dataset.moneda); }
+}
+/** Cambia las monedas de arriba sin repintar la pantalla. */
+export function ponMonedas(raiz, app, claves) { raiz.querySelector('header .monedas')?.replaceWith(monedas(app, claves)); tocables(raiz, app); }
 function casaBoton(app) {
   const b = boton(pic(32, 32, casita), () => app.abrir('madriguera'), 'llano casa-b');
   b.setAttribute('aria-label', 'Madriguera');
@@ -206,7 +211,7 @@ export function marco(raiz, app, o) {
     o.escena ? el('div', { class: 'escena' }, o.escena) : null,
     cuerpo, pie));
   cuerpo.scrollTop = y;
-  for (const c of raiz.querySelectorAll('header .chip')) { c.setAttribute('role', 'button'); c.tabIndex = 0; c.onclick = () => explicaMoneda(raiz, app, c.dataset.moneda); }
+  tocables(raiz, app);
   if (foco) [...raiz.querySelectorAll('button')].find((b) => b.textContent === foco)?.focus();
   return cuerpo;
 }
