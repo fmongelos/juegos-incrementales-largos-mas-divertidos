@@ -266,3 +266,5 @@ Un dedo, cero decisiones con texto a mitad de viaje. Lo que no se entiende sin l
 **El equipo no pide decisiones** (loop 6). Una pieza mejor se pone sola y lo dice en una línea que se va. Ninguna pieza tiene desventajas. La pantalla Equipo es para mirar la colección y cambiar por gusto. Esto sustituye a la idea anterior de piezas con desventaja. Fuera la columna metálica de los antiguos desvíos.
 
 **Cuentas claras** (loop 7). Lo comido es siempre tuyo entero; el premio por hondura solo se cobra al acabar el viaje. Un corte accidental paga como un viaje acabado. El resultado enseña las dos partes y suman lo cobrado. Ningún aviso promete algo que no esté puesto. Lo elegido a mano no se cambia solo. Sustituye al pago de 70 % + 10 % al salir.
+
+**Menos en la pantalla de mejoras** (loop 8). «Comprar N» solo sale con 10 compras o más a la vez (quien vuelve con mucho ahorrado). El desglose es una línea y se abre al tocarlo. «Ganadas» es siempre lo que cambió el saldo. Los conjuntos se recogen en una línea dentro de Equipo; no se quitan, porque los pidió el usuario. Imán y Bocaza siguen separadas, como en la piloto.
