@@ -20,10 +20,22 @@ const como = (datos, id) => {
   return 'Llega pronto.';
 };
 
+/** El retrato entero dentro de la casilla: se pinta aparte, se mide lo que ocupa y se ajusta sin recortar. */
+function encaja(g, w, h, pinta) {
+  const L = 240, c = document.createElement('canvas'); c.width = c.height = L;
+  const q = c.getContext('2d', { willReadFrequently: true }); pinta(q, L / 2, L / 2, L * 0.55);
+  const d = q.getImageData(0, 0, L, L).data;
+  let x0 = L, y0 = L, x1 = 0, y1 = 0;
+  for (let y = 0; y < L; y++) for (let x = 0; x < L; x++) if (d[(y * L + x) * 4 + 3] > 140) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+  if (x1 <= x0) return;
+  const k = Math.min(w * 0.94 / (x1 - x0), h * 0.94 / (y1 - y0));
+  g.drawImage(c, x0, y0, x1 - x0, y1 - y0, (w - (x1 - x0) * k) / 2, (h - (y1 - y0) * k) / 2, (x1 - x0) * k, (y1 - y0) * k);
+}
+
 /** La figura pintada de frente (Mordi y sus primos van con su retrato: el mismo bicho que se juega). tengo=false: en sombra. */
 function figura(g, w, h, id, tengo) {
   const r = !HAY_PRIMO[id] && RECORTES[id]?.partes.cuerpo, img = r && atlas(id);
-  if (!img) return (tengo ? retrato : silueta)(g, w / 2, h * 0.55, w * (tengo ? 1.55 : 1.1), 1, { id });
+  if (!img) return encaja(g, w, h, (q, x, y, t) => (tengo ? retrato : silueta)(q, x, y, t, 1, { id }));
   const k = Math.min(w / r[2], h / r[3]);
   if (!tengo) { g.filter = 'brightness(0) invert(.55) sepia(1) hue-rotate(220deg)'; g.globalAlpha = 0.55; }
   g.drawImage(img, r[0], r[1], r[2], r[3], (w - r[2] * k) / 2, (h - r[3] * k) / 2, r[2] * k, r[3] * k);

@@ -1,6 +1,6 @@
 // LA pantalla (v4.0): metros y gemas, camino al corazón, tarjetas de tres en tres y un botón rosa.
 // Se ve al acabar cada viaje y al abrir el juego. Jugar → aquí → jugar.
-import { el, boton, pic, ic, pon, estaQuieto, bloquea } from './componentes.js';
+import { el, boton, pic, ic, pon, estaQuieto, bloquea, llano } from './componentes.js';
 import { fmt } from '../meta/numeros.js';
 import { ilustra } from './ilustra.js';
 import { pintaCriatura, criaturaViva } from './criatura.js';
@@ -9,7 +9,6 @@ import { icono } from '../arte/iconos.js';
 import * as T from '../meta/tarjetas.js';
 import * as B from '../meta/botin.js';
 import { icoPieza } from './armeria.js';
-import { PIEZAS } from '../datos/sistemas.js';
 import { monta as historia } from './historia.js';
 import { mundoAbierto } from '../meta/progreso.js';
 
@@ -51,16 +50,6 @@ function anuncia(raiz, texto) {
 const nuevo = (t) => (/^(nivel|cada) |^0$/.test(t.antes) ? String(t.despues).replace(/^(nivel|cada) /, '') : t.despues);
 // lo comprado brilla una vez al empezar el viaje siguiente (lo lee el dibujo)
 const estrena = (app, id) => (app.estreno ||= new Set()).add(id);
-// compra todo lo que alcance, lo más barato primero; devuelve las tarjetas tocadas en orden
-function compraTodo(p) {
-  const hechas = [];
-  for (let k = 0; k < 400; k++) {
-    const t = T.tarjetas(p).filter((x) => x.estado === 'comprable').sort((a, b) => a.precio - b.precio)[0];
-    if (!t || !T.comprar(p, t.id).ok) break;
-    hechas.push(t.id);
-  }
-  return hechas;
-}
 /** Rayitas de nivel, como las del piloto: hasta diez, llenas en amarillo. */
 function rayas(t) {
   const n = Math.min(t.max, 10), llenas = t.nivel ? Math.max(1, Math.round((t.nivel / t.max) * n)) : 0;
@@ -79,7 +68,7 @@ export function monta(raiz, app, extra) {
   const antes = raiz.dataset.pantalla === 'principal' ? raiz.querySelector('.p-medio')?.scrollTop || 0 : 0;
   if (raiz.dataset.pantalla !== 'principal' || extra !== undefined) bloquea();   // el dedo que venía del viaje no compra
   raiz.dataset.pantalla = 'principal';
-  const lista = T.tarjetas(p, datos).filter((t) => t.mundo === 'huerto' || mundoAbierto(p, datos, t.mundo)).slice(0, 9);   // nueve huecos fijos
+  const todas = T.tarjetas(p, datos), lista = todas.filter((t) => t.mundo === 'huerto' || mundoAbierto(p, datos, t.mundo)).slice(0, 9);   // nueve huecos fijos
 
   const redondo = (dibujo, texto, fn) => boton([dibujo, el('span', {}, texto)], fn, 'p-redondo');
   const hayEquipo = Object.keys(p.piezas).length > 0;
@@ -126,14 +115,15 @@ export function monta(raiz, app, extra) {
     return b;
   };
   // con cinco o más al alcance, un toque las compra todas
-  const todo = lista.filter((t) => t.estado === 'comprable').length >= 5 ? boton('Comprar todo', () => {
-    const hechas = compraTodo(p);
-    if (!hechas.length) return;
+  const todo = todas.pagables >= 5 ? boton('Comprar todo', () => {
+    const antesDe = { ...p.cartas }, { n } = T.comprarTodo(p, datos);
+    if (!n) return;
+    const hechas = Object.keys(p.cartas).filter((id) => p.cartas[id] > (antesDe[id] || 0));
     app.suena('compra'); app.persiste();
     if (i) i.total = undefined, i.totalAntes = undefined, i.gemas = ganado;
     monta(raiz, app); bloquea();
-    [...new Set(hechas)].forEach((id, k) => { estrena(app, id); const c = raiz.querySelector(`[data-t="${id}"]`); if (c) { c.style.animationDelay = k * 90 + 'ms'; c.classList.add('p-ya'); } });
-    anuncia(raiz, hechas.length === 1 ? '¡1 mejora!' : `¡${hechas.length} mejoras!`);
+    hechas.forEach((id, k) => { estrena(app, id); const c = raiz.querySelector(`[data-t="${id}"]`); if (c) { c.style.animationDelay = k * 90 + 'ms'; c.classList.add('p-ya'); } });
+    anuncia(raiz, n === 1 ? '¡1 mejora!' : `¡${fmt(n)} mejoras!`);
   }, 'p-todo') : null;
   const meta = todo && baja ? el('span', { class: 'p-meta vacia' }) : linea;   // a 320 no caben los dos: manda el botón
   const rejilla = el('div', { class: 'p-cartas' });
@@ -142,13 +132,13 @@ export function monta(raiz, app, extra) {
 
   // la pieza del viaje: si mejora lo puesto se ofrece (con su pega); si no, una línea que se va sola
   const c = i?.cofre && !i.cofreVisto ? i.cofre : null, q = c && B.piezas(p).find((x) => x.id === c.id);
-  const def = q && PIEZAS.find((x) => x.id === c.id), ofrece = q && c.mejor && p.puesto[c.hueco] !== c.id;
-  if (q && !ofrece) { i.cofreVisto = true; i.linea = { hasta: performance.now() + 2600, texto: !c.nueva ? (i.vendido ? `Repetida: vendida por ${fmt(i.vendido)} gemas` : 'Repetida: ya la tenías') : `Pieza nueva: ${q.nombre}, en Equipo` }; }
+  const ofrece = q && !c.sola && p.puesto[c.hueco] !== c.id;
+  if (q && !ofrece) { i.cofreVisto = true; i.linea = { hasta: performance.now() + 2600, texto: c.aviso || (c.nueva ? `Pieza nueva: ${q.nombre}, en Equipo` : 'Repetida: ya la tenías') }; }
   const queda = i?.linea ? i.linea.hasta - performance.now() : 0;
   const aviso = queda > 0 ? el('div', { class: 'p-linea', role: 'status' }, i.linea.texto) : null;
   if (aviso) setTimeout(() => aviso.remove(), queda);
   const hallazgo = ofrece ? [el('div', { class: 'p-corto' }, el('b', {}, `${i.prof} m`), ' · ', el('span', {}, `+${fmt(i.gemas)}`), ic('gema', 18, 'gemas')),
-    el('div', { class: 'p-hallazgo' }, icoPieza(q, baja ? 34 : 48), el('div', { class: 'datos' }, el('strong', {}, q.nombre), el('small', {}, def.corto), def.contra ? el('small', { class: 'p-pega' }, '▼ ' + def.contra) : null),
+    el('div', { class: 'p-hallazgo' }, icoPieza(q, baja ? 34 : 48), el('div', { class: 'datos' }, el('strong', {}, q.nombre), el('small', {}, c.da), c.pero ? el('small', { class: 'p-pega' }, '▼ ' + llano(c.pero)) : null),
       boton('PONÉRMELO', () => { if (app.haz(T.ponerse(p, c.id), 'premio')) { i.cofreVisto = true; monta(raiz, app); } }, 'p-pon'))] : null;
   pon(raiz, el('section', { class: 'pantalla principal-p' + (baja ? ' baja' : '') + (ofrece ? ' con-cofre' : '') }, barra, el('div', { class: 'p-arriba' }, hallazgo || cab, aviso), medio, el('div', { class: 'p-pie' }, otra)));
   // tres filas en el hueco que queda (con letra grande se puede desplazar, pero nada se corta)

@@ -744,3 +744,6 @@ html.grande .principal-p.baja .p-arriba{height:auto}
 .principal-p.baja .p-anuncio{font-size:.875rem;line-height:1.1;padding:2px 8px;border-width:3px}
 .principal-p.baja.con-cofre .p-arriba{height:109px}
 html.grande .principal-p.baja .p-cab,html.grande .principal-p.baja .p-cifra{height:auto}
+html.grande .principal-p.baja .p-metros{line-height:1.35}
+html.grande .principal-p.baja .p-arriba{padding-bottom:6px}
+.e-quien canvas{max-width:100%;max-height:100%;min-height:0;object-fit:contain}

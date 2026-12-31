@@ -37,7 +37,7 @@ PARTIDAS.grande = () => { const q = window.__tt.estado.perfil; q.viajes = 40; q.
 const informe = (cofre) => ({ gemas: 435, mineral: 0, prof: 87, record: true, antes: 60, gano: false, estrellas: [], nuevos: [], meta: null, vendido: 0, cofre });
 // [nombre, pantalla, extra, botón que se toca después]
 const PANTALLAS = [
-  ['mejoras', 'mejoras', {}], ['acabado', 'resultado', informe(null)], ['cofre', 'resultado', informe({ id: 'topo-dientes', hueco: 'dientes', nueva: true, mejor: true })],
+  ['mejoras', 'mejoras', {}], ['acabado', 'resultado', informe(null)], ['cofre', 'resultado', informe({ id: 'topo-dientes', hueco: 'dientes', nueva: true, mejor: true, sola: false, da: 'Giras, muerdes doble', pero: 'En recto vas algo más lento' })],
   ['equipo', 'equipo'], ['mapa', 'mapa'], ['ajustes', 'ajustes'], ['sonido', 'ajustes', undefined, 'Sonido'], ['mando', 'ajustes', undefined, 'Mando y lectura'],
 ];
 
@@ -98,7 +98,7 @@ async function actos(p) {
   const toca = async (sel, veces = 1, ms = 0) => { if (!(await p.locator(sel).count())) return false; const c = await p.locator(sel).first().boundingBox(); if (!c) return false; for (let i = 0; i < veces; i++) { if (i) await espera(ms); await p.touchscreen.tap(c.x + c.width / 2, c.y + c.height / 2); } return true; };
   const perfil = () => p.evaluate(() => { const q = window.__tt.estado.perfil; return { g: q.gemas, n: Object.values(q.cartas).reduce((a, b) => a + b, 0) }; });
   // del final del viaje a volver a excavar: 1 toque; comprando algo, 2 (con cofre o sin él)
-  for (const cofre of [null, { id: 'topo-dientes', hueco: 'dientes', nueva: true, mejor: true }]) {
+  for (const cofre of [null, { id: 'topo-dientes', hueco: 'dientes', nueva: true, mejor: true, sola: false, da: 'Giras, muerdes doble', pero: 'En recto vas algo más lento' }]) {
     await p.evaluate(() => { const q = window.__tt.estado.perfil; q.gemas = 5000; q.cartas = {}; q.piezas['topo-dientes'] ||= { nivel: 1, copias: 1 }; });
     await abre('resultado', informe(cofre)); await toca('.p-otra'); await espera(200);
     if (await donde() !== 'juego') mal.push('un toque en OTRA VEZ no excava');

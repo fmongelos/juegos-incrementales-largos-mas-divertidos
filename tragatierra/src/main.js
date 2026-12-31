@@ -1,3 +1,4 @@
+import { fmt } from './meta/numeros.js';
 // Arranque, pantallas, bucle y pausa.
 import datos from './datos/index.js';
 import { creaViaje, PASO, COLS } from './motor/viaje.js';
@@ -39,7 +40,7 @@ function pregunta(titulo, texto, opciones) {
 }
 const guardado = creaGuardado({
   almacen, nube: parejaNube(window.claude), avisa,
-  conflicto: (local, suyo, cuando) => pregunta('Hay dos partidas distintas', `Aquí: ${local.viajes} viajes, ${local.gemas} gemas. En la nube (${new Date(cuando).toLocaleString('es')}): ${suyo.viajes} viajes, ${suyo.gemas} gemas.`, [['Usar la de aquí', 'local'], ['Usar la de la nube', 'nube']]),
+  conflicto: (local, suyo, cuando) => pregunta('Hay dos partidas distintas', `Aquí: ${fmt(local.viajes)} viajes, ${fmt(local.gemas)} gemas. En la nube (${new Date(cuando).toLocaleString('es')}): ${fmt(suyo.viajes)} viajes, ${fmt(suyo.gemas)} gemas.`, [['Usar la de aquí', 'local'], ['Usar la de la nube', 'nube']]),
   pasiva: () => (pausado = true, dedo.activo = false, pregunta('Abierto en otra pestaña', 'Para no perder nada, solo una puede guardar.', [['Jugar aquí', true]]).then(() => { V = null; perfil = guardado.tomar(); abrir('mejoras'); })),
 });
 let perfil = guardado.carga();
@@ -201,8 +202,8 @@ let llegada = null;
 let sube = null; const marca = { x: 0, y: 0, t: 0 };
 function gesto() {
   const t = performance.now(), dx = dedo.x - marca.x, dy = dedo.y - marca.y, d = Math.hypot(dx, dy), dt = t - marca.t;
-  if (d < 36 && dt < 160) return;
-  if (d >= 36 && d / dt > 0.25 && !perfil.ajustes.relativo) {
+  if (d < 36 && dt < 240) return;
+  if (d >= 36 && d / dt > 0.15 && !perfil.ajustes.relativo) {
     if (sube) sube = dy > Math.abs(dx) * 0.5 ? null : { x: dx / d, y: dy / d };
     else if (dy < -Math.abs(dx) * 0.6 && dedo.y > (V.J.y - render.camara.y) * render.vista.C) sube = { x: dx / d, y: dy / d };
   }
@@ -321,8 +322,8 @@ function viajeCortado(r) {
   const cierra = hoja(capa, [
     el('h2', {}, 'Tu viaje se cortó'), el('p', {}, 'Lo que comiste ya es tuyo:'),
     r.noCuenta ? el('p', {}, NO_CUENTA) : null,
-    el('div', { class: 'totales' }, el('div', {}, ic('gema', 40), el('b', {}, '+' + r.gemas), el('small', {}, 'gemas')),
-      el('div', {}, ic('mision_bajar', 40), el('b', {}, r.prof + ' m'), el('small', {}, 'hondo'))),
+    el('div', { class: 'totales' }, el('div', {}, ic('gema', 40), el('b', {}, '+' + fmt(r.gemas)), el('small', {}, 'gemas')),
+      el('div', {}, ic('mision_bajar', 40), el('b', {}, fmt(r.prof) + ' m'), el('small', {}, 'hondo'))),
   ], [boton('SEGUIR', () => { cierra(); avisaV4(); }, 'principal')], { sinX: true });
 }
 async function arranca() {

@@ -13,7 +13,8 @@ export const TECHO_ALIADOS = 0.2;  // parte máxima de lo comido que aportan los
 const PAGA_SALTADO = 0.25, PAGA_QUIETO = 0.15;
 export const TIEMPO_REGLA = 22;
 export const VIAJE_VALE = 30;
-export const PAGA_METRO = 20;       // gemas por metro jugado (x valor del estrato): que llegar hondo pague aunque comas regular
+export const PAGA_METRO = 20;
+export const PAGA_AL_SALIR = 0.1;   // parte de la paga por hondura si sales desde la pausa       // gemas por metro jugado (x valor del estrato): que llegar hondo pague aunque comas regular
 
 // Ritmo del viaje: avanza y gasta a la vez un 25 % más deprisa, así cada metro cuesta la misma energía.
 export const AVANCE = 1.25;
@@ -21,7 +22,7 @@ export const AVANCE = 1.25;
 // (tarjetas, piezas y árbol viejo suman ahí) y aquí se pasa a segundos; con el divisor de antes en la salida del Huerto, nadie pierde.
 export const UNIDAD = 1.45;
 export const segundosDe = (st) => st.energia / (UNIDAD * st.gastoMult);
-export const MONEDA = 0.1;        // gemas que se cobran por cada punto excavado: cifras que se leen de un vistazo
+export const MONEDA = Number(globalThis.process?.env?.MONEDA || 0.04);        // gemas que se cobran por cada punto excavado: cifras que se leen de un vistazo
 export const statsBase = () => ({
   energia: 38, tope: 6, vel: 3.1, giro: 13, rad: 0.8, iman: 0, fuerza: 1, dura: 1, roca: 1, rocaGana: 2, golpeRoca: 1.5, golpe: 1,
   valor: 1, gorda: 1, mineral: 1, minerales: 0, veta: 0, geoda: 0, raro: 0, luz: 3.4, combo: 1.3, frenesi: 3.6, meta: 28,
@@ -425,7 +426,7 @@ export function creaViaje(cfg) {
     // cada metro paga según su estrato, y solo en la parte del viaje en la que hubo dedo en juego
     let metros = 0;
     for (let y = 0; y < prof; y += 5) metros += Math.min(5, prof - y) * (mundo.estratos[g.estratoDe(y)].val || 1) * (y < saltado ? PAGA_SALTADO : 1);
-    const bonoProf = prof > 3 ? Math.round(MONEDA * (metros * PAGA_METRO * st.valor * st.bono * activo + 10) * (V.gano || (V.fase === 'fin' && !V.abandonado) ? 1 : 0.1)) : 0;   // salir a medias paga menos hondura
+    const bonoProf = prof > 3 ? Math.round(MONEDA * (metros * PAGA_METRO * st.valor * st.bono * activo + 10) * (V.abandonado ? PAGA_AL_SALIR : 1)) : 0;   // solo salir queriendo (menú de pausa) paga menos hondura; lo que se corta solo, entera
     // Jugar paga, abandonar no: a medias (al salir o si se corta) se cobra lo comido;
     // y el viaje solo «vale» (cofres, Oficio, puestos...) si acabó jugando o llevaba 30 s de excavación activa.
     const entero = V.gano || (V.fase === 'fin' && !V.abandonado), vale = entero || V.tActivo >= VIAJE_VALE;
@@ -435,6 +436,14 @@ export function creaViaje(cfg) {
       visto: !!V.visto, entero, vale, dur: V.dur, gano: V.gano, guardianCaido: V.guardianCaido, hallazgos: V.hallazgos.slice(), cofres: V.cofres.slice(),
       cuenta: { ...V.cuenta, prof }, estrellas: V.estrellas.map((s) => s.slice()), valorPermanente: st.valorPermanente, semilla: cfg.semilla,
     };
+  };
+  // Para el aviso de salida, al gema: lo que te llevas si sales ahora y lo que sería si el viaje acabara aquí mismo.
+  V.salida = () => {
+    const era = V.abandonado;
+    V.abandonado = true; const sales = V.resumen()?.gemas || 0;
+    V.abandonado = false; const acabando = V.resumen()?.gemas || 0;
+    V.abandonado = era;
+    return { sales, acabando };
   };
   V.abandona = () => { if (V.fase !== 'fin') V.abandonado = V.fase !== 'gloria'; termina(); };
 

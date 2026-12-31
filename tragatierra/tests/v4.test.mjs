@@ -336,3 +336,17 @@ test('v4.2: la pieza repetida o que no mejora no pide nada, y la nueva avisa de 
   }
   assert.ok(nuevas && solas, `${nuevas} ${solas}`);
 });
+
+test('v4.3: solo salir desde la pausa paga menos hondura; lo que se corta solo, la paga entera', async () => {
+  const { creaViaje, PASO } = await import('../src/motor/viaje.js');
+  const p = P.nuevoPerfil(); const V = creaViaje(P.configViaje(p, datos, { semilla: 8 }));
+  for (let i = 0; i < 900; i++) { V.apunta(7.5 + Math.sin(i / 40) * 5, V.J.y + 4); V.mueveDedo(); V.paso(PASO); }
+  const cortado = V.resumen(), dicho = V.salida();                     // cierre de la app, llamada o recarga: esto se guarda
+  assert.ok(cortado.bonoProf > 0 && dicho.acabando === cortado.gemas && dicho.sales < dicho.acabando);
+  const q = repara(JSON.parse(JSON.stringify({ ...p, enCurso: cortado })), { 1: (x) => ({ ...x, v: 2 }) });
+  assert.equal(P.recuperaViaje(q, datos).hondo, cortado.bonoProf, 'la hondura entera');
+  V.abandona();
+  const salido = V.resumen();
+  assert.equal(salido.gemas, dicho.sales, 'lo que dice el aviso');
+  assert.ok(salido.bonoProf < cortado.bonoProf * 0.2);
+});
