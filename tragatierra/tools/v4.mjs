@@ -39,7 +39,6 @@ export function simula(tipo, semilla, horas = 8, { jugar = juega, hasta = 1500 }
       if (!c || !T.comprar(p, c.id).ok) break;
       compras.push(c.id);
     }
-    if (inf.cofre?.mejor) T.ponerse(p, inf.cofre.id);
     for (const d of datos.PERSONAJES) while (p.personajes[d.id] && P.huecosTalento(p, d.id) > 0) P.elegirTalento(p, datos, d.id, d.talentos.find((t) => !p.personajes[d.id].talentos.includes(t.id)).id);
     const nuevo = [];
     const ve = (k) => { if (!vistas.has(k)) { vistas.add(k); nuevo.push(k); } };

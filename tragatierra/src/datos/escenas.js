@@ -8,8 +8,6 @@ export const HUERTO = {
   lista: [
     e('h-camara', [        // cámara acorazada: solo se entra soltando las rocas o mordiendo la única grieta
       '  RRR        ', '  ttt        ', ' ddddddddd   ', ' dGgggggGd   ', ' dggLCLggd   ', ' dGgggggGd   ', ' ddddddddd   ', '    ttt      ']),
-    e('h-bifurca', [       // dos caminos: el largo y tranquilo, o el corto lleno de rocas
-      '  ttt # ttt  ', ' g    #  RRR ', '  g   #  ttt ', '   g  # GgGgG', '  g   #  RRR ', ' g    #  ttt ', '  g   # MGMGM', '   L  #   G  ']),
     e('h-persecucion', [   // ladrones en fuga por un túnel en zigzag
       ' ....t       ', '    ....t    ', '       ....t ', '       t.... ', '    t....    ', ' t....       ', ' gGg         '], [[2, 0], [9, 2], [4, 4]]),
     e('h-raices', [        // campo de tirachinas en cadena hacia un premio
@@ -26,8 +24,6 @@ export const CRISTAL = {
   lista: [
     e('c-camara', [        // geoda sellada: primero una veta roja, luego la verde que la toca
       ' rrrrrrr     ', '        r    ', '             ', '   SSSSSSS   ', '   SGgCgGS vv', '   SggLggSvv ', '   SSSSSSSv  ', '             ']),
-    e('c-bifurca', [       // izquierda segura; derecha, cristal negro y premio
-      '  ttt # ttt  ', ' aa   # n  n ', '  aa  #  GG  ', '   aa # n  n ', '  aa  #  MM  ', ' aa   # n  n ', '  g   #  GGG ']),
     e('c-persecucion', [
       ' ...         ', '  ....       ', '     ....    ', '        .... ', '     ....    ', '  ....  GGG  '], [[2, 0], [10, 3], [3, 5]]),
     e('c-cadena', [        // tres colores entrelazados: el arpegio perfecto
@@ -44,8 +40,6 @@ export const PANAL = {
   lista: [
     e('p-camara', [        // despensa real: rebózate en miel y las colmenas se abren
       '    mmmmm    ', '    mmmmm    ', '             ', '  dKKKKKKKd  ', '  dGgLCLgGd  ', '  dgggggggd  ', '  ddddddddd  ']),
-    e('p-bifurca', [
-      '  ttt # ttt  ', ' wgw  # mmm  ', ' wgw  # mmm  ', ' wgw  # KgK  ', ' wgw  # mmm  ', ' wMw  # KGK  ', '  g   #  G   ']),
     e('p-persecucion', [   // un enjambre te sigue: la miel te salva
       ' ...         ', '   ....  mm  ', '      .... mm', '  mm   ....  ', '  mm  ....   ', '   ....  KGK '], [[2, 0], [9, 2], [10, 3], [5, 5]]),
     e('p-cadena', [        // de charco en charco sin que se te seque el azúcar

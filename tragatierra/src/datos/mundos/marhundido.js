@@ -145,7 +145,7 @@ const pulpo = {
 const bolsa = (gen, cx, cy, id, rx = 2, ry = 1) => { for (let y = -ry; y <= ry; y++) for (let x = -rx; x <= rx; x++) if (Math.abs(x) / (rx + 0.5) + Math.abs(y) / (ry + 0.5) < 1.2) gen.pon(cx + x, cy + y, id); };
 
 export default {
-  id: 'mar', activo: false, nombre: 'Mar Hundido', recomienda: 55, elite: 'erizo', profundo: 560, bifurca: true, premioCorazon: 70000, requiere: { corazon: 'panal' },
+  id: 'mar', activo: false, nombre: 'Mar Hundido', recomienda: 55, elite: 'erizo', profundo: 560, premioCorazon: 70000, requiere: { corazon: 'panal' },
   lema: 'El agua sigue tus túneles', musica: 'mar',
   mineral: { id: 'perla', nombre: 'Perla', color: '#ff8fa0' },
   escenas: MAR,

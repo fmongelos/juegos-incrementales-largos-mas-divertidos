@@ -701,7 +701,7 @@ html.grande .principal-p .p-medio{overflow-y:auto}
 .principal-p.baja .p-cab h1{font-size:.85rem;margin:0}
 .principal-p.baja .p-metros{font-size:1.8rem;line-height:1}
 .principal-p.baja.con-cofre .p-arriba{height:112px}
-.p-hueco{border:3px dashed #ffffff26;border-radius:14px}
+.p-vacia{border:3px dashed #ffffff26;border-radius:14px}
 .p-anuncio{left:8px;right:8px;top:0;bottom:0;display:flex;align-items:center;justify-content:center;padding:4px 10px;font-size:1.05rem;line-height:1.2}
 .principal-p.baja .p-anuncio{font-size:.95rem}
 .p-linea{position:absolute;left:8px;right:8px;bottom:0;z-index:5;pointer-events:none;text-align:center;padding:4px 8px;border-radius:12px;border:2px solid var(--tinta);background:#43226af2;font:700 .875rem/1.2 Rubik,system-ui;color:#ffe9a8;animation:p-cae .3s}
@@ -747,3 +747,45 @@ html.grande .principal-p.baja .p-cab,html.grande .principal-p.baja .p-cifra{heig
 html.grande .principal-p.baja .p-metros{line-height:1.35}
 html.grande .principal-p.baja .p-arriba{padding-bottom:6px}
 .e-quien canvas{max-width:100%;max-height:100%;min-height:0;object-fit:contain}
+/* letra grande en móvil bajo: metros de cuatro cifras arriba y las gemas debajo, enteros */
+.p-mas{white-space:nowrap}
+html.grande .principal-p.baja .p-cifra{flex-direction:column;align-items:center;gap:0;min-width:0}
+html.grande .principal-p.baja .p-metros{line-height:1.1}
+.p-cab.cuatro .p-metros b{font-size:3rem}
+.principal-p.baja .p-cab.cuatro .p-metros b{font-size:2.1rem}
+html.grande .principal-p.baja .p-arriba{padding-bottom:10px}
+
+/* loop 6: la pieza en una tira y el antes ▸ después sobre cada carta comprada */
+.p-linea{top:0;bottom:auto;display:flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;overflow:hidden}
+.p-linea>canvas{flex:none}
+.p-linea strong{font:400 .875rem var(--tit);color:#ffe14d;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.p-linea span{flex:none;max-width:62%;white-space:normal;line-height:1.1}
+.p-salto{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;pointer-events:none;border-radius:11px;background:#0c8f86f2;font:700 .875rem/1.15 Rubik,system-ui;font-style:normal;text-align:center;opacity:0;animation:p-salta 1.5s both}
+.p-salto b{color:#fff27a;font:400 1.15rem/1.1 var(--tit)}
+@keyframes p-salta{0%{opacity:0;transform:scale(.7)}10%{opacity:1;transform:scale(1.04)}80%{opacity:1;transform:scale(1)}100%{opacity:0}}
+
+/* vuelve.md: fiesta del corazón, tira en la barra, aliados en Equipo, tarjetas bajas con símbolo */
+.p-fiesta .p-medio{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;padding:12px}
+.p-fiesta h1{font-size:1.7rem;margin:0;color:#ffe14d;line-height:1.15}
+.p-fiesta h2{font-size:1.15rem;margin:0}
+.p-fiesta.baja h1{font-size:1.35rem}
+.p-barra{position:relative}
+.p-linea{position:absolute;left:4px;right:4px;top:auto;bottom:auto;inset:calc(var(--sr) + 4px) 4px auto 4px;min-height:44px;z-index:9}
+.principal-p.baja .p-linea{inset:2px 4px auto 4px}
+.principal-p.baja button.p-carta>.p-niv{top:auto;bottom:0;left:8px;right:8px;height:4px}
+.principal-p.baja button.p-carta{padding-bottom:5px}
+.principal-p.baja .p-precio{padding:0 1px}
+.e-amigos{display:flex;flex-direction:column;gap:5px}
+.e-amigo{display:flex;align-items:center;gap:8px;padding:3px 8px;border-radius:14px;border:2px solid var(--tinta);background:#59326e;text-align:left}
+.e-amigo canvas{flex:none}
+.e-amigo span{display:flex;flex-direction:column;font:700 .875rem/1.2 Rubik,system-ui}
+.e-amigo strong{font:400 .875rem/1.2 var(--tit);color:#ffe14d}
+.vuelta p{display:flex;align-items:center;gap:10px;text-align:left;margin:0 0 8px;font:700 .95rem/1.25 Rubik,system-ui}
+.vuelta canvas{flex:none}
+.principal-p.baja .p-carta .p-precio{font-size:.875rem;letter-spacing:-.4px;gap:1px}
+/* móvil bajo (sin letra grande): nombre arriba, símbolo grande + antes/después, precio abajo */
+html:not(.grande) .principal-p.baja button.p-carta{display:grid;grid-template-columns:36px minmax(0,1fr);grid-template-rows:auto 1fr auto;align-items:center;justify-items:center;column-gap:1px}
+html:not(.grande) .principal-p.baja .p-carta>strong{grid-area:1/1/2/3}
+html:not(.grande) .principal-p.baja .p-carta>canvas{grid-area:2/1/3/2;border-radius:0}
+html:not(.grande) .principal-p.baja .p-carta>.p-cambio{grid-area:2/2/3/3;display:flex;flex-direction:column;align-items:center;line-height:1.1}
+html:not(.grande) .principal-p.baja .p-carta>.p-precio{grid-area:3/1/4/3;justify-self:stretch}

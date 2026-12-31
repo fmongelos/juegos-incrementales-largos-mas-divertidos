@@ -34,10 +34,11 @@ const PARTIDAS = {
   },
 };
 PARTIDAS.grande = () => { const q = window.__tt.estado.perfil; q.viajes = 40; q.gemas = 90; q.ajustes.grande = true; document.documentElement.classList.add('grande'); q.cartas = { boca: 3, iman: 4, energia: 4 }; q.piezas['topo-dientes'] = { nivel: 1, copias: 1 }; };
+PARTIDAS.hondo = () => { const q = window.__tt.estado.perfil; q.viajes = 40; q.gemas = 9000000; q.ajustes.grande = true; document.documentElement.classList.add('grande'); q.mundos.huerto = { record: 1480, viajes: 20 }; q.mundos.cristal = { record: 480, corazon: true, viajes: 9 }; q.cartas = { boca: 3, energia: 9 }; };
 const informe = (cofre) => ({ gemas: 435, mineral: 0, prof: 87, record: true, antes: 60, gano: false, estrellas: [], nuevos: [], meta: null, vendido: 0, cofre });
 // [nombre, pantalla, extra, botón que se toca después]
 const PANTALLAS = [
-  ['mejoras', 'mejoras', {}], ['acabado', 'resultado', informe(null)], ['cofre', 'resultado', informe({ id: 'topo-dientes', hueco: 'dientes', nueva: true, mejor: true, sola: false, da: 'Giras, muerdes doble', pero: 'En recto vas algo más lento' })],
+  ['mejoras', 'mejoras', {}], ['acabado', 'resultado', informe(null)], ['cofre', 'resultado', informe({ id: 'topo-dientes', hueco: 'dientes', nombre: 'Palas', nueva: true, da: 'Giras, muerdes doble' })],
   ['equipo', 'equipo'], ['mapa', 'mapa'], ['ajustes', 'ajustes'], ['sonido', 'ajustes', undefined, 'Sonido'], ['mando', 'ajustes', undefined, 'Mando y lectura'],
 ];
 
@@ -79,13 +80,15 @@ function mira() {
   const otra = raiz.querySelector('.p-otra');
   if (otra && !otra.textContent.includes(window.__tt.estado.perfil.viajes ? 'OTRA VEZ' : 'EXCAVAR')) r.push('el botón grande dice ' + otra.textContent);
   // cifras enteras y cortas: ni 9500 ni 2.8863
-  const larga = texto.match(/\d{4,}|\d[.,]\d{3,}/); if (larga) r.push('cifra larga: ' + larga[0]);
+  const larga = texto.match(/\d{4,}(?![\d ]*m\b)|\d[.,]\d{3,}/);   // los metros van con sus cuatro cifras if (larga) r.push('cifra larga: ' + larga[0]);
   if (!hoja && !grande && cartas.length && raiz.querySelector('.p-medio').scrollTop === 0) { const y = Math.round(cartas[0].getBoundingClientRect().top); window.__y ??= y; if (Math.abs(y - window.__y) > 1) r.push(`la rejilla se mueve: ${window.__y} -> ${y}`); }
-  // con cofre: siguen los metros y las gemas, la pieza cabe en una fila y se ven seis tarjetas
-  const h = raiz.querySelector('.p-hallazgo');
-  if (h && !hoja && !grande) {
-    if (h.offsetHeight > 98 || h.scrollHeight > h.clientHeight + 1) r.push(`la tarjeta del cofre mide ${h.scrollHeight}px`);
-    if (!/\d+ m/.test(raiz.querySelector('.p-corto')?.textContent || '')) r.push('el cofre tapa los metros');
+  // ni inconvenientes ni preguntas al acabar
+  if (!hoja && /▼|PONÉRMELO|\bVALE\b/.test(texto)) r.push('pide decidir o enseña una pega');
+  // la pieza nueva: una tira de una línea sobre los metros, que no tapa tarjetas
+  const tira = raiz.querySelector('.p-linea');
+  if (tira && !hoja && !grande) {
+    if (tira.offsetHeight > 48) r.push(`la tira de la pieza mide ${tira.offsetHeight}px`);
+    if (tira.getBoundingClientRect().bottom > raiz.querySelector('.p-cartas').getBoundingClientRect().top) r.push('la tira tapa tarjetas');
   }
   return { r };
 }
@@ -98,7 +101,7 @@ async function actos(p) {
   const toca = async (sel, veces = 1, ms = 0) => { if (!(await p.locator(sel).count())) return false; const c = await p.locator(sel).first().boundingBox(); if (!c) return false; for (let i = 0; i < veces; i++) { if (i) await espera(ms); await p.touchscreen.tap(c.x + c.width / 2, c.y + c.height / 2); } return true; };
   const perfil = () => p.evaluate(() => { const q = window.__tt.estado.perfil; return { g: q.gemas, n: Object.values(q.cartas).reduce((a, b) => a + b, 0) }; });
   // del final del viaje a volver a excavar: 1 toque; comprando algo, 2 (con cofre o sin él)
-  for (const cofre of [null, { id: 'topo-dientes', hueco: 'dientes', nueva: true, mejor: true, sola: false, da: 'Giras, muerdes doble', pero: 'En recto vas algo más lento' }]) {
+  for (const cofre of [null, { id: 'topo-dientes', hueco: 'dientes', nombre: 'Palas', nueva: true, da: 'Giras, muerdes doble' }]) {
     await p.evaluate(() => { const q = window.__tt.estado.perfil; q.gemas = 5000; q.cartas = {}; q.piezas['topo-dientes'] ||= { nivel: 1, copias: 1 }; });
     await abre('resultado', informe(cofre)); await toca('.p-otra'); await espera(200);
     if (await donde() !== 'juego') mal.push('un toque en OTRA VEZ no excava');
@@ -151,6 +154,29 @@ async function actos(p) {
   const v = await p.evaluate(() => { const q = window.__tt.estado.perfil, n = q.viajes; q.viajes = 0; return n; });
   await abre('mejoras', {}); if (!(await p.locator('.p-otra').textContent()).includes('EXCAVAR')) mal.push('antes del primer viaje no dice EXCAVAR');
   await p.evaluate((n) => { window.__tt.estado.perfil.viajes = n; }, v);
+  // la tira de la pieza se va sola y los metros siguen ahí
+  await abre('resultado', informe({ id: 'topo-dientes', nombre: 'Palas', hueco: 'dientes', nueva: true, da: 'Giras, muerdes doble' }));
+  if (!(await p.locator('.p-linea').count())) mal.push('no sale la tira de la pieza');
+  await espera(3000); if (await p.locator('.p-linea').count() || !(await p.locator('.p-metros').count())) mal.push('la tira no se va sola o faltan los metros');
+  // partida rica, después de «Comprar todo»: ni un texto cortado
+  await p.evaluate(() => { const q = window.__tt.estado.perfil; q.gemas = 120000; q.cartas = {}; q.viajes = 60; q.huecos = null; for (const m of ['huerto', 'cristal', 'panal']) q.mundos[m] = { record: 900, corazon: m !== 'panal', viajes: 12 }; });
+  await abre('mejoras', {});
+  if (await toca('.p-todo')) await espera(2600);
+  await abre('mejoras', {});
+  const cortadas = await p.evaluate(() => [...document.querySelectorAll('.p-carta strong, .p-carta .p-cambio, .p-carta .p-precio')].filter((n) => { const c = n.getBoundingClientRect(), t = n.closest('.p-carta').getBoundingClientRect(), r = document.createRange(); r.selectNodeContents(n); const x = r.getBoundingClientRect(); return n.scrollWidth > n.clientWidth + 1 || x.left < t.left + 2 || x.right > t.right - 2 || c.bottom > t.bottom + 1; }).map((n) => n.textContent));
+  if (cortadas.length) mal.push('textos cortados tras «Comprar todo»: ' + cortadas.join(' | '));
+  // despertar un corazón: fiesta a pantalla entera con un solo botón, y después el resultado
+  await abre('resultado', { ...informe(null), gano: true, despierta: { mundo: { id: 'huerto', nombre: 'El Huerto' }, siguiente: { id: 'cristal', nombre: 'Grutas de Cristal' } } });
+  const fiesta = await p.evaluate(() => ({ t: document.querySelector('#ui').innerText, n: document.querySelectorAll('.p-fiesta button').length }));
+  if (!/¡Despertaste El Huerto!/.test(fiesta.t) || !/Nuevo mundo/.test(fiesta.t) || fiesta.n !== 1) mal.push('falta la fiesta del corazón');
+  await espera(400); await toca('.p-fiesta .principal'); await espera(200);
+  if (!(await p.locator('.p-cartas').count()) || await donde() === 'juego') mal.push('tras la fiesta no viene el resultado');
+  // el aviso de vuelta: cuatro líneas, sigue guardado hasta VALE
+  await p.evaluate(() => { window.__tt.estado.perfil.avisoVuelta = [['est_nuevo', 'Todo en una pantalla.'], ['gema', 'Gemas y precios se dividen entre 10.'], ['mision_bajar', 'El corazón está más hondo.'], ['est_hecho', 'Tus mejoras siguen contigo.']].map(([icono, texto]) => ({ icono, texto })); });
+  await abre('mejoras', {});
+  if (await p.locator('.vuelta p').count() !== 4) mal.push('no sale el aviso de vuelta con cuatro líneas');
+  await toca('.velo .principal'); await espera(200);
+  if (await p.evaluate(() => !!window.__tt.estado.perfil.avisoVuelta?.length) || await p.locator('.velo').count()) mal.push('VALE no cierra el aviso de vuelta');
   return mal;
 }
 

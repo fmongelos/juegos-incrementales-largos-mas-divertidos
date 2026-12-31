@@ -77,3 +77,6 @@ Reequilibrio: salir a propósito cobra además solo el 70 % de lo comido (con el
 - Cambiadas: la velocidad base esperada (3,5 con 10 % de bono: 3,85). Metas «9 topos de una» y «80 gemas sin parar»; las de hondura, a escala de los mundos nuevos.
 - La regla de velocidad admite en la prueba 1 de cada 25 viajes algo más lento, con suelo de 2 casillas/s y 65 % parado.
 - `tools/bot.mjs`: si lleva un segundo sin avanzar, rodea.
+
+## Ronda del loop 6 (piezas y metas)
+Pruebas cambiadas: las piezas ya no tienen `contra`; `migrar` devuelve cuatro líneas {icono, texto}; el mar tiene 5 escenas; la primera pieza se pone sola. Nuevas (v4.4 en tests/v4.test.mjs): se pone sola, ninguna quita nada, sin columnas de metal, toda meta se puede cumplir, aviso, corazón despierto, «comprar todo».

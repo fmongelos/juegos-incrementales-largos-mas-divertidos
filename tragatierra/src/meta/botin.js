@@ -1,4 +1,5 @@
 // Cofres, piezas, conjuntos, chatarra. Contrato de docs/tragatierra/10-reparto-entrega-1.md. `uid` de una pieza = su id.
+import { elegidoAMano } from './tarjetas.js';
 import DATOS from '../datos/index.js';
 import { CONJUNTOS, PIEZAS, NOMBRE_BONO, halladasDe, bonosSistemas } from '../datos/sistemas.js';
 import { statsBase } from '../motor/viaje.js';
@@ -224,11 +225,12 @@ export const bonosPermanentes = (p) => Object.entries(bonosSistemas(p)).map(([ti
 export const equipar = accion((p, id) => {
   const q = pieza(id);
   if (!q || !p.piezas[id]) return no('Aún no tienes esa pieza');
-  p.puesto[q.hueco] = id;
+  p.puesto[q.hueco] = id; elegidoAMano(p, q.hueco, q.rareza);
   return si({ hueco: q.hueco, id });
 });
 export const quitar = accion((p, hueco) => {
   if (!p.puesto[hueco]) return no('Ese hueco ya está vacío');
+  elegidoAMano(p, hueco, pieza(p.puesto[hueco])?.rareza);
   delete p.puesto[hueco];
   return si({ hueco });
 });

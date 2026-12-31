@@ -21,9 +21,9 @@ test('cerrado: el juego no lo incluye mientras activo sea false', () => {
   for (const l of [datos.MUNDOS.map((m) => m.id), datos.MISIONES.map((m) => m.mundo)]) assert.ok(!l.includes('mar'));
   assert.ok(!datos.ARBOL.some((n) => n.mundo === 'mar'));
 });
-test('completo: 4 estratos, 6 escenas, 7 mutaciones, 14 misiones, ids sin repetir', () => {
+test('completo: 4 estratos, 5 escenas, 7 mutaciones, 14 misiones, ids sin repetir', () => {
   const P = PROXIMOS[0];
-  assert.equal(mar.estratos.length, 4); assert.equal(mar.escenas.lista.length, 6);
+  assert.equal(mar.estratos.length, 4); assert.equal(mar.escenas.lista.length, 5);
   assert.equal(P.mutaciones.length, 7); assert.equal(P.misiones.length, 14);
   for (const e of mar.escenas.lista) for (const l of e.mapa) assert.ok(l.length <= 13, e.id);
   for (const l of [todo.ARBOL, todo.MUTACIONES, todo.MISIONES]) assert.equal(new Set(l.map((x) => x.id)).size, l.length);

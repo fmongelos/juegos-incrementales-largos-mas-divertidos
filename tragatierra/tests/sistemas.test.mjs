@@ -24,7 +24,7 @@ const todas = () => Object.fromEntries(PIEZAS.map((q) => [q.id, { nivel: 1, copi
 test('12 conjuntos de 4 huecos y 48 piezas con contenido', () => {
   assert.equal(CONJUNTOS.length, 12); assert.equal(PIEZAS.length, 48);
   assert.equal(new Set(PIEZAS.map((q) => q.nombre)).size, 48);
-  for (const q of PIEZAS) assert.ok(q.nombre && q.desc && q.contra && (q.mods || q.ganchos), q.id);
+  for (const q of PIEZAS) assert.ok(q.nombre && q.desc && q.contra === '' && (q.mods || q.ganchos), q.id);
 });
 
 test('las probabilidades anunciadas se cumplen en 20 000 cofres por tipo', () => {
@@ -120,7 +120,7 @@ test('primer cofre en el viaje 4 con la pieza de boca ancha', () => {
   for (let i = 1; i < 4; i++) assert.equal(P.aplicaViaje(p, datos, r).cofre, null, 'viaje ' + i);
   assert.equal(P.aplicaViaje(p, datos, r).cofre.id, 'madriguero-dientes');          // v4: el cofre se abre solo al acabar
   assert.ok(B.cifras(PIEZAS.find((q) => q.id === 'madriguero-dientes')).da.some((t) => /Boca \+1[0-9]/.test(t)));
-  assert.equal(B.mejorPara(p, 'dientes').id, 'madriguero-dientes'); assert.equal(B.recomendado(p).accion, 'equipar');
+  assert.equal(p.puesto.dientes, 'madriguero-dientes');          // se pone sola
 });
 
 test('ritmo: ni se vuelca la colección con ahorros ni pasan más de 6 viajes sin pieza', () => {
@@ -216,8 +216,8 @@ test('una copia de la nube con un campo roto se repara y se ofrece; el original 
 
 test('las piezas enseñan sus cifras', () => {
   const l = B.piezas(P.nuevoPerfil()), q = (id) => l.find((x) => x.id === id);
-  assert.match(q('raiz-amuleto').contra, /\(Energía: \d[\d,]* % peor/);
-  assert.ok(l.filter((x) => /\d/.test(x.desc + x.contra)).length > 25);
+  assert.ok(!q('raiz-amuleto').contra && l.every((x) => !x.contra));
+  assert.ok(l.filter((x) => /\d/.test(x.desc)).length > 8);
   assert.equal(B.textoBono('iman', 0.05), 'Imán +5 %');
 });
 

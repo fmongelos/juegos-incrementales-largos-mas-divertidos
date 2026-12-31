@@ -22,7 +22,7 @@ export function monta(raiz, app) {
   const ir = (id) => { app.cambia((q) => { q.mundo = id; }); app.viajar(); };
   const l = abiertos.map((id) => {
     const m = datos.MUNDOS.find((x) => x.id === id), rm = p.mundos[id];
-    return ficha(id, rm?.corazon ? '¡Despierto!' : `${rm?.record || 0} / ${m.profundo} m`, p.mundo === id ? 'aqui' : '', () => ir(id), ARTE[id].nombre, { despierto: rm?.corazon });
+    return ficha(id, rm?.corazon ? `Despierto · récord ${rm.record || 0} m` : `${rm?.record || 0} / ${m.profundo} m`, p.mundo === id ? 'aqui' : '', () => ir(id), ARTE[id].nombre, { despierto: rm?.corazon });
   });
   if (P.universoAbierto(p)) { const n = P.siguientePlaneta(p); l.push(ficha(ORDEN_MUNDOS[n % 3], `Planeta ${n}`, p.mundo.startsWith('inf') ? 'aqui' : '', () => ir('inf' + n), 'Sin fin', { despierto: true })); }
   if (siguiente) l.push(ficha(siguiente, requiere(), 'no', () => porque(raiz, app, { titulo: ARTE[siguiente].nombre, texto: requiere() === 'Llega pronto' ? 'Se está preparando.' : requiere() + '.' }), ARTE[siguiente].nombre, { bloqueado: true }));

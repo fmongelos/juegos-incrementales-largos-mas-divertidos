@@ -34,7 +34,7 @@ const TODAS = [
   amigo('cristal', 'pelusa', 'Pelusa', 0, [7, 14], 1),
   t('cristal', 'eco', 'Eco', 1, [7, 12], 0.8, 'eco', (l) => (l ? num(1.6 + 0.4 * l) : '0') + ' m', {
     ganchos: { alGema(ctx, yo, c, r, base) { if (base > 1) ctx.atrae(c + 0.5, r + 0.5, 1.6 + 0.4 * yo.nivel, 1); } } }),
-  t('cristal', 'onda', 'Onda', 2, [7, 9], 0.9, 'onda', (l) => raya(l, 'cada ' + (30 - 3 * l) + ' gemas'), {
+  t('cristal', 'onda', 'Onda', 2, [7, 9], 0.9, 'onda', (l) => raya(l, 'cada ' + (30 - 3 * l)), {
     ganchos: { alGema(ctx, yo) { if ((yo.n = (yo.n || 0) + 1) < 30 - 3 * yo.nivel) return; yo.n = 0; ctx.muerde(ctx.J.x, ctx.J.y, 2 + 0.2 * yo.nivel, 20, 'onda'); ctx.sacude(5); ctx.chispas(ctx.J.x, ctx.J.y, '#8ffaff', 20, 12); } } }),
   t('cristal', 'escudo', 'Escudo', 3, [4, 7], 1.3, 'escudo', (l) => String(l), { mods(st, l) { st.escudo += l; st.golpe *= 1 - 0.07 * l; } }),
   t('cristal', 'turbo', 'Turbo', 5, [7, 9], 1.2, 'turbo', (l) => raya(l, 'cada ' + (12 - l) + ' s'), {
@@ -54,7 +54,7 @@ const TODAS = [
     ganchos: { porPaso(ctx, yo, dt) { if (ctx.V.fase !== 'juego' || !cada(yo, dt, 6)) return; for (let i = 1; i <= 2 + 0.5 * yo.nivel; i++) ctx.muerde(ctx.J.x, ctx.J.y + i, 0.55, 20, 'onda'); ctx.sacude(3); ctx.chispas(ctx.J.x, ctx.J.y + 1, '#ffe14d', 14, 14); } } }),
   t('panal', 'surco', 'Surco', 4, [12], 1.1, 'surco', (l) => raya(l, num(1 + 0.25 * l) + ' s'), {
     ganchos: { porPaso(ctx, yo, dt) { if (cada(yo, dt, 7)) yo.abre = 1 + 0.25 * yo.nivel; if (!(yo.abre > 0)) return; yo.abre -= dt; const a = ctx.J.ang, d = ctx.st.rad + 0.9; for (const s of [-1, 1]) ctx.muerde(ctx.J.x - Math.sin(a) * d * s, ctx.J.y + Math.cos(a) * d * s, 0.55, 12, 'onda'); } } }),
-  t('panal', 'flor', 'Flor', 6, [12], 1.3, 'flor', (l) => raya(l, 'cada ' + (60 - 3 * l) + ' gemas'), {
+  t('panal', 'flor', 'Flor', 6, [12], 1.3, 'flor', (l) => raya(l, 'cada ' + (60 - 3 * l)), {
     ganchos: { alGema(ctx, yo) { if ((yo.n = (yo.n || 0) + 1) < 60 - 3 * yo.nivel) return; yo.n = 0; for (let i = 0; i < 6; i++) ctx.muerde(ctx.J.x + Math.cos(i * Math.PI / 3) * 2.6, ctx.J.y + Math.sin(i * Math.PI / 3) * 2.6, 1.1, 20, 'onda'); ctx.sacude(5); } } }),
   t('panal', 'sorbo', 'Sorbo', 8, [12], 1.5, 'sorbo', (l) => raya(l, '+' + (0.05 * l).toFixed(2).replace('.', ',').replace(/0$/, '') + ' s'), {
     ganchos: { porPaso(ctx, yo, dt) { if (!cada(yo, dt, 3)) return; ctx.energia(0.05 * yo.nivel); ctx.atrae(ctx.J.x, ctx.J.y, 1.5 + 0.15 * yo.nivel, 1); } } }),

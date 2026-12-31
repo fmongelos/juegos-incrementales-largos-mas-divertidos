@@ -18,7 +18,7 @@ const ESCALA = { personaje: { gemas: 700, g: 1.7, ambar: 6, desde: 3 }, aliado: 
 
 export const nuevoPerfil = () => ({
   v: VERSION, viajes: 0, ganado: 0, gemas: 0, minerales: {}, fichas: 0, chatarra: 0, arbol: {},   // monedas: gemas, mineral de cada mundo, fichas y chatarra
-  ayuda: { secos: 0, niveles: 0 }, piezas: {}, puesto: {}, mascotas: {}, cofres: {}, constelacion: {}, planeta: 0,   // colección {id:{nivel,copias,marcada?}}, ranuras, planeta más lejano
+  ayuda: { secos: 0, niveles: 0 }, piezas: {}, puesto: {}, aMano: {}, avisoVuelta: [], mascotas: {}, cofres: {}, constelacion: {}, planeta: 0,   // colección {id:{nivel,copias,marcada?}}, ranuras, planeta más lejano
   semilla: 0, tiradas: 0, estelar: 0, botin: { garantia: [0, 0, 0, 0, 0], ultimoCofre: 0, sinNueva: 0, cupo: CUPO_MAX, porDefecto: 'fundir', objetivo: null },
   ruleta: { giros: 0, sinEspecial: 0, compradas: 0, viajes: 0, ganados: [], mutacion: null, mineral: 0 },
   mascota: null, aspectos: { tenidos: [], puestos: {} }, bazar: { ronda: 0, comprado: [] }, museo: [], totales: {},
@@ -231,6 +231,11 @@ export function aplicaViaje(p, datos, r) {
   }
   rm.record = Math.max(rm.record, r.prof);
   if (r.gano && !mundo.planeta) rm.corazon = true;
+  if (rm.corazon && !yaDespierto) {
+    const sig = datos.MUNDOS.find((m) => m.requiere?.corazon === mundo.id && m.activo !== false);
+    informe.despierta = { mundo: { id: mundo.id, nombre: mundo.nombre }, siguiente: sig ? { id: sig.id, nombre: sig.nombre } : null };
+    if (sig && mundoAbierto(p, datos, sig.id)) p.mundo = sig.id;      // el siguiente viaje ya va al mundo nuevo
+  }
   if (r.gano && mundo.planeta) {                      // planeta abierto: polvo estelar y el siguiente
     rm.heridas = 0;
     if (mundo.planeta > p.planeta) { p.planeta = mundo.planeta; informe.estelar = 5 + mundo.planeta; p.estelar += informe.estelar; }
@@ -277,6 +282,9 @@ export function aplicaViaje(p, datos, r) {
   }
   informe.vendido = T.unaMoneda(p, datos);
   if (informe.cofre && !informe.cofre.nueva) { informe.cofre.vendida = informe.vendido; informe.cofre.aviso = `Repetida: +${fmt(informe.vendido)} gemas`; }
+  // lo ganado se pone solo (venga de un cofre o de una meta) y el cofre del viaje lo cuenta
+  for (const x of informe.nuevos) if (x.tipo === 'pieza') T.estrenaPieza(p, datos, x.id);
+  if (informe.cofre) informe.cofre.puesta = informe.cofre.nueva && p.puesto[informe.cofre.hueco] === informe.cofre.id;
   // los primeros viajes siempre acaban con al menos una tarjeta que se puede comprar
   if (vale && p.viajes <= GUIADOS) {
     const l = T.tarjetas(p, datos).filter((x) => x.estado === 'cara' || x.estado === 'comprable');

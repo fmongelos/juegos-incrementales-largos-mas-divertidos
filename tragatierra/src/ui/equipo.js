@@ -6,6 +6,7 @@ import { HAY_PRIMO } from '../arte/primos.js';
 import { RECORTES } from '../arte/recortes-datos.js';
 import { dibujaEquipo, NOMBRE_HUECO } from '../arte/equipo.js';
 import { criaturaViva } from './criatura.js';
+import { aliado } from '../arte/aliados.js';
 import { icoPieza, rareza } from './armeria.js';
 import { CONJUNTOS, ASPECTOS } from '../datos/sistemas.js';
 import { PRONTO } from '../datos/pronto.js';
@@ -53,7 +54,7 @@ export function monta(raiz, app) {
     if (!id) return porque(raiz, app, { titulo: NOMBRE_HUECO[h], texto: `Aún no tienes ${PLURAL[h]}. Salen en cofres.` });
     const abre = () => {
       const q = B.piezas(p).find((x) => x.id === id);
-      hoja(raiz, [el('h2', {}, q.nombre), icoPieza(q, baja ? 70 : 110), rareza(q.rareza), el('p', { class: 'bueno' }, llano(q.desc)), q.contra ? el('p', { class: 'malo' }, '▼ ' + llano(q.contra)) : null,
+      hoja(raiz, [el('h2', {}, q.nombre), icoPieza(q, baja ? 70 : 110), rareza(q.rareza), el('p', { class: 'bueno' }, llano(q.desc)),
         mias.length > 1 ? el('div', { class: 'fila' }, mias.slice(0, 5).map((x) => boton(icoPieza(x, 50), () => { id = x.id; abre(); }, 'casilla' + (x.id === id ? ' marcada' : '')))) : null],
       p.puesto[h] === id ? [] : botonGrande({ texto: 'PONÉRMELO', onclick: () => pone(id) }));
     };
@@ -90,12 +91,16 @@ export function monta(raiz, app) {
   const verHechos = () => hoja(raiz, [el('h2', {}, 'Conjuntos'), ...hechos.map((c) => boton([icoConj(c), el('span', {}, el('strong', {}, c.nombre), ` · Con 4 piezas: ${premio(c)}`)], () => verConjunto(c), 'e-insignia'))]);
   const cerca = conj.filter((c) => !c.completo).slice(0, 2).map((c) => boton([icoConj(c), el('span', {}, el('strong', {}, `${c.nombre} ${c.tengo}/4`), el('span', { class: 'e-falta' }, ` · Con 4 piezas: ${premio(c)}`))], () => verConjunto(c), 'e-insignia'));
 
+  // tus aliados: quién viene contigo, a qué nivel y qué hace
+  const fichas = T.aliadosDe(p, datos).sort((a, b) => b.nivel - a.nivel).map((a) => el('div', { class: 'e-amigo' }, pic(46, 46, (g) => aliado(g, 23, 27, 44, 0.2, { id: a.id, ang: Math.PI / 2, nivel: a.nivel, sombra: false })),
+    el('span', {}, el('strong', {}, `${a.nombre} · nivel ${a.nivel}`), el('small', {}, a.que))));
   const lado = baja ? 108 : Math.min(230, innerWidth - 200);
   marco(raiz, app, { titulo: 'Equipo', cuerpo: [
     el('div', { class: 'e-maniqui' }, el('div', { class: 'e-col' }, HUECOS.slice(0, 2).map(ranura)),
       el('div', { class: 'e-centro' }, criaturaViva(lado, baja ? 128 : 220, { id: p.personaje }), el('h2', {}, ARTE_P[p.personaje].nombre)),
       el('div', { class: 'e-col' }, HUECOS.slice(2).map(ranura))),
     el('div', { class: 'e-gente' }, gente),
+    fichas.length ? el('div', { class: 'e-amigos' }, fichas) : null,
     colores.length ? el('div', { class: 'e-fila' }, colores.map((a) => { const b = boton(el('i', { style: 'background:' + a.color }), () => viste(a), 'e-color' + (Object.values(p.aspectos.puestos).includes(a.id) ? ' puesto' : '')); b.setAttribute('aria-label', a.nombre); return b; })) : null,
     hechos.length ? el('div', { class: 'e-fila' }, boton(`Conjuntos ${hechos.length}`, verHechos, 'e-conjuntos')) : null,
     cerca.length ? el('div', { class: 'e-sets' }, cerca) : hechos.length ? null : el('p', { class: 'pronto' }, 'Junta 4 piezas iguales.'),

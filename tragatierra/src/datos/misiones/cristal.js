@@ -50,7 +50,7 @@ export default [
   m('c-mudo', M, 'secundaria', 'A pulmón', 3, [
     e('Baja 190 m sin usar tu habilidad', 'prof', 190, { gemas: 833 }, si((c) => !c.habilidades)),
     e('Baja 480 m sin usar tu habilidad', 'prof', 480, { prisma: 6 }, si((c) => !c.habilidades)),
-    e('Llega a 600 m por bocas seguras', 'prof', 600, { gemas: 8333 }, si((c) => !c.riesgo)),
+    e('Llega a 600 m', 'prof', 600, { gemas: 8333 }),
   ]),
   m('c-cofres', M, 'secundaria', 'Joyeros dormidos', 2, [
     e('Abre 2 cofres en un viaje', 'cofres', 2, { gemas: 1000 }),

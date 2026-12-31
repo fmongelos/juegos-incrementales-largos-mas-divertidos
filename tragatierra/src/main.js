@@ -63,15 +63,15 @@ const dedo = { activo: false, x: 0, y: 0, ax: 0, ay: 0, id: -1 }, ancla = { x: 0
 let subida = 0, subX = 0, subY = 0;
 
 // una partida de antes de la v4 pasa a una sola moneda, con un único aviso
-let avisoV4 = null, corteEnCola = false;
-/** El aviso de la conversión; si hay otra hoja delante (viaje cortado), espera su turno. */
+let corteEnCola = false;
+/** El aviso de vuelta: cuatro líneas con icono. Sigue en la partida (también tras recargar) hasta tocar VALE. */
 function avisaV4() {
-  if (!avisoV4 || pantalla !== 'mejoras') return;
-  const texto = avisoV4; avisoV4 = null;
-  const cierra = hoja(capa, [el('h2', {}, 'Ahora, solo gemas'), el('p', {}, texto)], boton('VALE', () => cierra(), 'principal'), { sinX: true });
+  if (!perfil.avisoVuelta?.length || pantalla !== 'mejoras' || capa.querySelector('.velo') || ui.querySelector('.p-fiesta')) return;
+  const cierra = hoja(capa, [el('h2', {}, '¡Hay cambios!'), el('div', { class: 'vuelta' }, perfil.avisoVuelta.map((l) => el('p', {}, ic(l.icono, 32), el('span', {}, l.texto))))],
+    boton('VALE', () => { perfil.avisoVuelta = []; persiste(); cierra(); }, 'principal'), { sinX: true });
 }
 function migra() {
-  const m = migrar(perfil, datos); if (m) { guardado.guarda(perfil); avisoV4 = m.aviso; }
+  if (migrar(perfil, datos)) guardado.guarda(perfil);
   if (PRONTO.includes(perfil.personaje)) perfil.personaje = 'mordi';   // sigue siendo suyo: solo se guarda para más adelante
 }
 function persiste(forzar = false) {
@@ -323,7 +323,7 @@ function viajeCortado(r) {
     el('h2', {}, 'Tu viaje se cortó'), el('p', {}, 'Lo que comiste ya es tuyo:'),
     r.noCuenta ? el('p', {}, NO_CUENTA) : null,
     el('div', { class: 'totales' }, el('div', {}, ic('gema', 40), el('b', {}, '+' + fmt(r.gemas)), el('small', {}, 'gemas')),
-      el('div', {}, ic('mision_bajar', 40), el('b', {}, fmt(r.prof) + ' m'), el('small', {}, 'hondo'))),
+      el('div', {}, ic('mision_bajar', 40), el('b', {}, r.prof + ' m'), el('small', {}, 'hondo'))),
   ], [boton('SEGUIR', () => { cierra(); avisaV4(); }, 'principal')], { sinX: true });
 }
 async function arranca() {

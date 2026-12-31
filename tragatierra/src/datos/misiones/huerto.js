@@ -49,7 +49,7 @@ export default [
   ]),
   m('h-prudente', 'huerto', 'secundaria', 'Por el camino largo', 2, [
     e('Cruza 2 bocas seguras en un viaje', 'seguro', 2, { gemas: 100 }),
-    e('Llega a 640 m solo por bocas seguras', 'prof', 640, { ambar: 5 }, si((c) => !c.riesgo)),
+    e('Llega a 640 m', 'prof', 640, { ambar: 5 }),
     e('Cruza 3 bocas arriesgadas en un viaje', 'riesgo', 3, { gemas: 1250 }),
   ]),
   m('h-ayuno', 'huerto', 'secundaria', 'A dieta', 3, [
