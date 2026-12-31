@@ -67,7 +67,7 @@ function reglas(base) {
     viajes: [cuenta, cero], estelar: [num, cero], ganado: [num, cero], gemas: [num, cero], fichas: [num, cero], chatarra: [num, cero], planeta: [num, cero],
     semilla: [(v) => (Number.isInteger(v) && v >= 0 && v < 2 ** 32 ? v : undefined), cero], tiradas: [cuenta, cero],
     cartas: [mapa(entero(0, 40)), dic], huecos: [textos, lista], meta: [objeto, () => base.meta], ayuda: [objeto, () => base.ayuda], minerales: [mapa(num), dic], cofres: [mapa(cuenta), dic], constelacion: [mapa(num), dic], arbol: [mapa(num), dic], fragua: [mapa(num), dic], totales: [mapa(num), dic], cola: [textos, lista],
-    atajos: [mapa(bool), dic], presion: [mapa(entero(0, 5)), dic], puesto: [mapa(texto), dic], aMano: [mapa(entero(0, 4)), dic], avisoVuelta: [vuelta, lista], porCelebrar: [fiesta, () => null], sinVer: [sinVer, lista], piezas: [mapa(pieza), dic], mascotas: [mapa(mascota), dic],
+    atajos: [mapa(bool), dic], presion: [mapa(entero(0, 5)), dic], puesto: [mapa(texto), dic], aMano: [mapa(entero(0, 4)), dic], avisoVuelta: [vuelta, lista], porCelebrar: [fiesta, () => null], sinVer: [sinVer, lista], metaConv: [cuenta, cero], piezas: [mapa(pieza), dic], mascotas: [mapa(mascota), dic],
     personajes: [mapa(personaje), de('personajes')], aliados: [mapa(aliado), dic], misiones: [mapa(mision), dic], mundos: [mapa(mundo), dic],
     equipo: [textos, lista], fijadas: [textos, lista], album: [textos, lista], logros: [textos, lista], sellos: [textos, lista], museo: [textos, lista],
     huevos: [huevos, lista], enCurso: [enCurso, nada],

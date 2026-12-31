@@ -704,7 +704,6 @@ html.grande .principal-p .p-medio{overflow-y:auto}
 .p-vacia{border:3px dashed #ffffff26;border-radius:14px}
 .p-anuncio{left:8px;right:8px;top:0;bottom:0;display:flex;align-items:center;justify-content:center;padding:4px 10px;font-size:1.05rem;line-height:1.2}
 .principal-p.baja .p-anuncio{font-size:.95rem}
-.p-linea{position:absolute;left:8px;right:8px;bottom:0;z-index:5;pointer-events:none;text-align:center;padding:4px 8px;border-radius:12px;border:2px solid var(--tinta);background:#43226af2;font:700 .875rem/1.2 Rubik,system-ui;color:#ffe9a8;animation:p-cae .3s}
 .p-hallazgo{max-height:98px}
 .p-hallazgo .p-pega{color:#ff9ab8}
 .principal-p .p-fila{height:50px}
@@ -756,10 +755,6 @@ html.grande .principal-p.baja .p-metros{line-height:1.1}
 html.grande .principal-p.baja .p-arriba{padding-bottom:10px}
 
 /* loop 6: la pieza en una tira y el antes ▸ después sobre cada carta comprada */
-.p-linea{top:0;bottom:auto;display:flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;overflow:hidden}
-.p-linea>canvas{flex:none}
-.p-linea strong{font:400 .875rem var(--tit);color:#ffe14d;overflow:hidden;text-overflow:ellipsis;min-width:0}
-.p-linea span{flex:none;max-width:62%;white-space:normal;line-height:1.1}
 .p-salto{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;pointer-events:none;border-radius:11px;background:#0c8f86f2;font:700 .875rem/1.15 Rubik,system-ui;font-style:normal;text-align:center;opacity:0;animation:p-salta 1.5s both}
 .p-salto b{color:#fff27a;font:400 1.15rem/1.1 var(--tit)}
 @keyframes p-salta{0%{opacity:0;transform:scale(.7)}10%{opacity:1;transform:scale(1.04)}80%{opacity:1;transform:scale(1)}100%{opacity:0}}
@@ -770,8 +765,6 @@ html.grande .principal-p.baja .p-arriba{padding-bottom:10px}
 .p-fiesta h2{font-size:1.15rem;margin:0}
 .p-fiesta.baja h1{font-size:1.35rem}
 .p-barra{position:relative}
-.p-linea{position:absolute;left:4px;right:4px;top:auto;bottom:auto;inset:calc(var(--sr) + 4px) 4px auto 4px;min-height:44px;z-index:9}
-.principal-p.baja .p-linea{inset:2px 4px auto 4px}
 .principal-p.baja button.p-carta>.p-niv{top:auto;bottom:0;left:8px;right:8px;height:4px}
 .principal-p.baja button.p-carta{padding-bottom:5px}
 .principal-p.baja .p-precio{padding:0 1px}
@@ -791,11 +784,10 @@ html:not(.grande) .principal-p.baja .p-carta>.p-cambio{grid-area:2/2/3/3;display
 html:not(.grande) .principal-p.baja .p-carta>.p-precio{grid-area:3/1/4/3;justify-self:stretch}
 
 /* a 320 con «Comprar todo»: la meta y el botón se turnan en la misma fila, sin crecer */
-.principal-p .p-fila.turno button.p-todo{display:none}
-.principal-p .p-fila:not(.turno):has(.p-todo) .p-meta:not(.vacia){flex:1;justify-content:center;gap:3px;padding-left:4px;padding-right:4px}
-.principal-p .p-fila:not(.turno):has(.p-todo) .p-meta:not(.vacia)>span{display:none}
+html:not(.grande) .principal-p .p-fila.turno button.p-todo{display:none}
+html:not(.grande) .principal-p .p-fila:not(.turno):has(.p-todo) .p-meta:not(.vacia){flex:1;justify-content:center;gap:3px;padding-left:4px;padding-right:4px}
+html:not(.grande) .principal-p .p-fila:not(.turno):has(.p-todo) .p-meta:not(.vacia)>span{display:none}
 /* el nombre de la pieza baja a otro renglón antes que cortarse */
-.p-linea strong{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.05}
 
 /* «mejor» encima de la cuenta; en móvil bajo la meta más larga cabe entera en la fila */
 .p-meta b{text-align:center;line-height:1}
@@ -809,7 +801,6 @@ html:not(.grande) .principal-p .p-fila .p-meta>canvas{width:18px!important;heigh
 .principal-p .p-fila .p-meta b small{display:inline;margin-right:3px}
 
 /* la tira de la pieza va debajo de la fila de botones: no tapa Equipo ni el engranaje */
-.principal-p .p-barra .p-linea,.principal-p.baja .p-barra .p-linea{inset:100% 8px auto 8px;min-height:34px;height:auto;padding:2px 8px}
 .p-vuela{position:fixed;z-index:20;pointer-events:none}
 .hud .cinta{transition:opacity .2s}
 .hud .cinta.tenue{opacity:.25}
@@ -863,3 +854,22 @@ html:not(.grande) .principal-p.baja .p-meta.lograda{padding-left:6px;padding-rig
 .e-linea{flex-wrap:wrap}
 html.grande .principal-p .p-cifra .p-partes,html.grande .principal-p.baja .p-cifra .p-partes{white-space:normal;max-width:100%}
 html.grande .p-cifra{min-width:0;flex-shrink:1}
+
+/* la pieza del viaje: una pastilla en el renglón de la cuenta, sin tapar título, metros ni botones */
+/* letra grande: la meta, en su renglón entero */
+html.grande .principal-p .p-fila,html.grande .principal-p.baja .p-fila{flex-direction:column;align-items:stretch;height:auto;gap:6px}
+html.grande .p-fila .p-meta{flex:none;border-radius:16px}
+html.grande .p-fila .p-meta>span{flex:1;min-width:0}
+html.grande .p-fila .p-meta>em,html.grande .p-fila .p-meta>b{flex:none}
+html.grande .p-fila button.p-todo{max-width:none;align-self:center}
+html.grande .p-cifra .p-bolsa{align-self:center;margin-top:4px}
+
+.p-vuela{line-height:0}
+.p-vuela>canvas{width:16px!important;height:16px!important}
+html:not(.grande) .principal-p .p-fila .p-meta.lograda{line-height:1.05;padding-top:1px;padding-bottom:1px}
+
+
+html .principal-p>.p-linea,html .principal-p.baja>.p-linea{position:absolute;inset:auto 6px auto 6px;z-index:4;display:flex;align-items:center;justify-content:center;gap:4px;min-height:0;height:auto;padding:0 8px;border:0;border-radius:99px;background:#1d0926;font:700 .75rem/1.25 Rubik,system-ui;white-space:nowrap;overflow:hidden;animation:none;pointer-events:none}
+html.grande .principal-p>.p-linea,html.grande .principal-p.baja>.p-linea{font-size:1rem}
+.principal-p>.p-linea strong{font:400 1em var(--tit);color:#ffe14d;overflow:visible;white-space:nowrap}
+.principal-p>.p-linea>canvas{flex:none;width:14px!important;height:14px!important}

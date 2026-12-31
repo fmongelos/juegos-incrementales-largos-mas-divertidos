@@ -86,9 +86,12 @@ function mira() {
   if (!hoja && /▼|PONÉRMELO|\bVALE\b/.test(texto)) r.push('pide decidir o enseña una pega');
   // la pieza nueva: una tira de una línea sobre los metros, que no tapa tarjetas
   const tira = raiz.querySelector('.p-linea');
-  if (tira && !hoja && !grande) {
-    if (tira.offsetHeight > 48) r.push(`la tira de la pieza mide ${tira.offsetHeight}px`);
-    if (tira.getBoundingClientRect().bottom > raiz.querySelector('.p-cartas').getBoundingClientRect().top) r.push('la tira tapa tarjetas');
+  if (tira && !hoja) {   // la pastilla vive en el renglón de la cuenta: no pisa título, metros ni botones
+    const t = tira.getBoundingClientRect();
+    for (const s of ['.p-cab h1', '.p-metros', '.p-mas', '.p-barra button', '.p-cartas']) for (const n of raiz.querySelectorAll(s)) {
+      const c = n.getBoundingClientRect();
+      if (c.width && getComputedStyle(n).visibility !== 'hidden' && t.left < c.right - 2 && t.right > c.left + 2 && t.top < c.bottom - 2 && t.bottom > c.top + 2) r.push(`la tira tapa ${s}`);
+    }
   }
   return { r };
 }

@@ -23,7 +23,12 @@ export function creaHud(raiz, app) {
   let prev = {}, nGemas, ultimo = 0, tCartel = 0, mundoId = '', barraG = null, vidaAntes = 0, tGolpe = 0, api = null;
   const pon = (k, v, fn) => { if (prev[k] !== v) { prev[k] = v; fn(v); } };
   // los avisos del lienzo van justo debajo del marcador (o de los corazones del guardián)
-  const mideFranja = () => { if (api) api.franja = Math.round(jefe.hidden ? raizHud.querySelector('.arriba').getBoundingClientRect().bottom + 74 : jefe.getBoundingClientRect().bottom + 24); };
+  const mideFranja = () => {
+    if (!api) return;
+    const arriba = (jefe.hidden ? raizHud.querySelector('.arriba') : jefe).getBoundingClientRect().bottom;
+    api.franja = Math.round(arriba + (jefe.hidden ? 74 : 24));
+    api.libre = { arriba: arriba + 4, derecha: cinta.getBoundingClientRect().left - 4 };
+  };
 
   function monta(V) {
     prev = {}; raizHud.classList.remove('con-jefe'); jefe.hidden = true; jefe.replaceChildren(); barraG = null; cartel.hidden = true; clearTimeout(tCartel); mundoId = V.mundo.id;

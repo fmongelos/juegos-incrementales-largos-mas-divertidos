@@ -279,7 +279,7 @@ function cuadro(ms) {
   if (pausado) { resto = 0; if (quietos++ > 1) return; } else quietos = 0;
   let n = 0; while (resto >= PASO - 1e-4 && n++ < 7) { if (!pausado) paso(); resto -= PASO; }
   if (resto >= PASO) resto = 0;
-  render.particulas.franja = hud.franja;
+  render.particulas.franja = hud.franja; render.particulas.libre = hud.libre;
   render.dibuja(dedo, pausado ? 1 : Math.max(0, resto / PASO));
   hud.actualiza(V);
   hud.cerca(render.cabeza);
@@ -347,7 +347,10 @@ async function arranca() {
     catch (e) { console.warn('relevo', e); perfil.enCurso = V?.resumen() || null; V = null; P.recuperaViaje(perfil, datos); entra(); }
   } else {
     if (perfil.porCelebrar) cortado = null;   // llegó al corazón: se celebra, no «se cortó»
-    if (perfil.viajes === 0) viajar(); else { corteEnCola = !!cortado; entra(); }
+    // en un mundo ya despierto no hay fiesta, pero tampoco «se cortó»: llegó, y ve su resultado
+    const llego = cortado?.gano ? cortado : null;
+    if (llego) cortado = null;
+    if (perfil.viajes === 0) viajar(); else { corteEnCola = !!cortado; entra(); if (llego) abrir('resultado', llego); }
   }
   if (cortado) viajeCortado(cortado);
   corteEnCola = false;

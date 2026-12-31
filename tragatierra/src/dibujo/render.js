@@ -137,7 +137,13 @@ export function creaRender(cv) {
   function presenta(clave, donde) { vistos['visto_' + clave] = true; cartelitos.push({ clave, donde, v: 2.8 }); }
   function senales(X, Y, juego) {
     const C = vista.C, J = V.J, an = COLS * C;
-    const pon = (s, x, y, color, v) => fx.rotulo(g, s, Math.max(80, Math.min(an - 100, x)), y, 18, color, Math.min(1, v * 3));
+    // solo dentro del hueco libre (bajo la barra de energía y la pausa, a la izquierda de la de metros): fuera, no se pinta
+    const tam = document.documentElement.classList.contains('grande') ? 24 : 18, libre = fx.libre;
+    const pon = (s, x, y, color, v) => {
+      const medio = fx.ancho(s, color, tam) / 2 + 2, derecha = Math.min(an, (libre?.derecha ?? vista.W) - vista.ox);
+      if (y - tam * 0.8 < (libre?.arriba ?? 0) || y + tam * 0.8 > vista.H || medio * 2 > derecha) return;
+      fx.rotulo(g, s, Math.max(medio, Math.min(derecha - medio, x)), y, tam, color, Math.min(1, v * 3));
+    };
     if (pegon) {
       const x = X(pegon.e.x), y = Y(pegon.e.y);
       g.strokeStyle = '#fff'; g.lineWidth = 3 + 3 * Math.abs(Math.sin(pegon.v * 18)); g.beginPath(); g.arc(x, y, C * (0.9 + (1.1 - pegon.v) * 0.4), 0, TAU); g.stroke();

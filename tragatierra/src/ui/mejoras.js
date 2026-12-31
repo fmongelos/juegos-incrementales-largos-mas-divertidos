@@ -192,13 +192,14 @@ export function monta(raiz, app, extra) {
   }, 'p-todo') : null;
   // no caben enteros los dos (pasa poco: diez compras de golpe): primero se lee la meta y luego se encoge a estrella y cuenta junto al botón
   let turno = 0;
-  if (todo && !linea.classList.contains('vacia')) {
+  if (todo && !p.ajustes.grande && !linea.classList.contains('vacia')) {
     const clave = p.viajes + linea.textContent;
     if (leida?.clave !== clave) leida = { clave, hasta: performance.now() + 2600 };
     turno = Math.max(0, leida.hasta - performance.now());
   }
   const rejilla = el('div', { class: 'p-cartas' });
-  const fila = el('div', { class: 'p-fila' + (turno ? ' turno' : '') }, linea, todo, bolsa);
+  const fila = el('div', { class: 'p-fila' + (turno ? ' turno' : '') }, linea, todo, p.ajustes.grande ? null : bolsa);
+  if (p.ajustes.grande) cifras.append(bolsa);
   if (turno) setTimeout(() => fila.classList.remove('turno'), turno);
   const medio = el('div', { class: 'p-medio' }, mapa, fila, rejilla);
   const otra = boton([pic(44, 44, (g) => { pintaCriatura(g, 22, 22, 44, 44, 0.4, { id: p.personaje, estado: 'feliz' }); }), el('span', {}, p.viajes ? 'OTRA VEZ' : 'EXCAVAR')], () => app.viajar(), 'p-otra principal');
@@ -213,8 +214,7 @@ export function monta(raiz, app, extra) {
     i.linea = { id: c.id, texto, vuela: puestas > 0, hasta: performance.now() + 1500 };
   }
   const queda = i?.linea ? i.linea.hasta - performance.now() : 0, pieza = queda > 0 && B.piezas(p).find((x) => x.id === i.linea.id);
-  const aviso = queda > 0 ? el('div', { class: 'p-linea', role: 'status' }, pieza ? icoPieza(pieza, 26) : null, el('strong', {}, i.linea.texto)) : null;
-  if (aviso) { barra.append(aviso); setTimeout(() => aviso.remove(), queda); }
+  const aviso = queda > 0 ? el('span', { class: 'p-linea', role: 'status' }, pieza ? icoPieza(pieza, 16) : null, el('strong', {}, i.linea.texto)) : null;
   pon(raiz, el('section', { class: 'pantalla principal-p' + (baja ? ' baja' : '') }, barra, el('div', { class: 'p-arriba' }, cab), medio, el('div', { class: 'p-pie' }, otra)));
   // tres filas en el hueco que queda (con letra grande se puede desplazar, pero nada se corta)
   const libre = medio.getBoundingClientRect().bottom - rejilla.getBoundingClientRect().top;
@@ -228,14 +228,32 @@ export function monta(raiz, app, extra) {
     n.style.height = alto - menos + 'px'; if (dib && !baja) { dib.style.height = Math.max(14, arte - menos) + 'px'; dib.style.objectFit = 'contain'; }   // cede el dibujo, no el texto
   }
   medio.scrollTop = antes;
+  // la pastilla ocupa 1,5 s el renglón de la cuenta (o el hueco bajo los metros): encima, sin mover nada
+  if (aviso) {
+    const metrosBajo = cab.querySelector('.p-metros').getBoundingClientRect().bottom;
+    const mas = cab.querySelector('.p-mas'), deja = cab.querySelector('.p-partes') || (mas.getBoundingClientRect().top >= metrosBajo - 4 ? mas : null);
+    // cuelga de la pantalla, no de lo de arriba: así no le añade alto
+    const pantalla = cab.closest('section');
+    pantalla.append(aviso);
+    const hueco = deja?.getBoundingClientRect(), alto1 = aviso.offsetHeight;
+    aviso.style.top = (hueco ? hueco.top + (hueco.height - alto1) / 2 : metrosBajo - 1) - pantalla.getBoundingClientRect().top + 'px';
+    for (let px = parseFloat(getComputedStyle(aviso).fontSize); px > 11 && aviso.scrollWidth > aviso.clientWidth; px--) aviso.style.fontSize = px - 1 + 'px';
+    if (deja) deja.style.visibility = 'hidden';
+    setTimeout(() => { aviso.remove(); if (deja) deja.style.visibility = ''; }, queda);
+  }
   // lo que se ha puesto solo vuela hasta «Equipo»: se ve dónde ha ido
   const dibujo1 = pieza && i.linea.vuela && !estaQuieto() && aviso.querySelector('canvas'), destino = barra.querySelector('.p-redondo');
   if (dibujo1 && destino) {
     i.linea.vuela = false;
-    const a = dibujo1.getBoundingClientRect(), z = destino.getBoundingClientRect(), v = el('div', { class: 'p-vuela', style: `left:${a.left}px;top:${a.top}px` }, icoPieza(pieza, 26));
-    const fin = `translate(${z.left + 14 - a.left}px,${z.top + z.height / 2 - 13 - a.top}px)`;
-    document.body.append(v);
-    v.animate([{ transform: 'none' }, { transform: fin + ' scale(1.5)', offset: 0.8 }, { transform: fin + ' scale(.3)' }], { duration: 750, delay: 500, easing: 'ease-in-out', fill: 'both' }).onfinish = () => v.remove();
+    // se mide cuando los números ya no mueven la pastilla, y el original se esconde: nunca hay dos
+    setTimeout(() => {
+      if (!dibujo1.isConnected) return;
+      const a = dibujo1.getBoundingClientRect(), z = destino.getBoundingClientRect(), v = el('div', { class: 'p-vuela', style: `left:${a.left}px;top:${a.top}px` }, icoPieza(pieza, 16));
+      const fin = `translate(${z.left + 14 - a.left}px,${z.top + z.height / 2 - 8 - a.top}px)`;
+      dibujo1.style.visibility = 'hidden';
+      document.body.append(v);
+      v.animate([{ transform: 'none' }, { transform: fin + ' scale(2)', offset: 0.8 }, { transform: fin + ' scale(.5)' }], { duration: 500, easing: 'ease-in-out', fill: 'both' }).onfinish = () => v.remove();
+    }, 950);
   }
 
   // las cifras suben contando: el total, desde lo que había antes

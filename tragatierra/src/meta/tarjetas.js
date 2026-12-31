@@ -327,6 +327,20 @@ function rescataHuevos(p, datos) {
   for (const m of datos.MISIONES) m.estrellas.forEach((e, i) => { if (e.premio?.huevo && p.misiones[m.id]?.estrellas[i]) daAliado(p, datos, e.premio.huevo); });
   p.huevos = [];
 }
+// Las metas que se suman guardaban en total[cuenta] (y las que eran de un viaje, en meta.hay): pasa una vez a
+// total['cuenta:i'], quedándose con lo mayor. Lo ya cumplido se cobra una vez, al seguir jugando.
+function conservaMetas(p) {
+  if (p.metaConv) return;
+  p.metaConv = 1;
+  for (const filas of Object.values(METAS)) for (const [id, i, , , cuenta, meta, extra] of filas) {
+    const reg = p.misiones?.[id];
+    if (!extra?.total || reg?.estrellas?.[i]) continue;
+    const vale = Math.min(meta, Math.max(reg?.total?.[cuenta] || 0, p.meta?.ref === id + i ? p.meta.hay || 0 : 0));
+    if (!vale) continue;
+    const r = (p.misiones[id] ||= { estrellas: [false, false, false], total: {} });
+    (r.total ||= {})[cuenta + ':' + i] = Math.max(r.total[cuenta + ':' + i] || 0, vale);
+  }
+}
 // El aviso de la conversión: cuatro líneas {icono, texto} con cifras ciertas. Queda en `p.avisoVuelta` hasta que se toca VALE.
 const en = (l) => { const t = l.length > 1 ? l.slice(0, -1).join(', ') + ' y ' + l.at(-1) : l[0]; return t[0].toUpperCase() + t.slice(1); };
 // antes/quedan: las gemas que había y las que son tras dividir; perdido: lo que tenía y ya no existe.
@@ -342,6 +356,7 @@ function avisa(p, antes, quedan, perdido = []) {
 /** Todos los aliados que tiene, sean del mundo que sean: [{id, nombre, nivel, que}]. */
 export const aliadosDe = (p, datos = DATOS) => datos.ALIADOS.filter((a) => p.aliados[a.id]).map((a) => ({ id: a.id, nombre: a.nombre, nivel: p.aliados[a.id].nivel, que: a.funcion }));
 export function migrar(p, datos = DATOS) {
+  conservaMetas(p);
   if (p.v4 >= 2) return null;
   const yaEnV4 = p.v4 === 1, tenia0 = p.gemas;
   p.v4 = 2; p.cartas ||= {}; p.meta ||= { ref: null, hay: 0, viajes: 0, saltadas: [] };

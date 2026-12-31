@@ -632,3 +632,12 @@ test('v4.6: cortar o salir tras excavar más de 100 m cuenta como viaje', async 
   assert.ok(V.tActivo < 30 && V.resumen().vale, `${V.tActivo} ${V.cuenta.prof}`);
   V.abandona(); assert.ok(V.resumen().vale);
 });
+
+test('v4.6: el avance de las metas de 0.7 no se pierde ni se paga dos veces', () => {
+  const p = P.nuevoPerfil(); Object.assign(p, { v4: 2, viajes: 20 }); p.mundos.huerto = { record: 900, viajes: 20 };
+  p.misiones['h-yoyo'] = { estrellas: [true, true, false], total: { cofres: 2, 'cofres:2': 0 } };
+  p.meta = { ref: 'h-concha0', hay: 9, viajes: 1, saltadas: [] };
+  const q = repara(JSON.parse(JSON.stringify(p)), { 1: (x) => ({ ...x, v: 2 }) }); T.migrar(q);
+  assert.equal(q.misiones['h-yoyo'].total['cofres:2'], 2); assert.equal(q.misiones['h-concha'].total['rocas:0'], 9);
+  q.misiones['h-yoyo'].total['cofres:2'] = 0; T.migrar(q); assert.equal(q.misiones['h-yoyo'].total['cofres:2'], 0, 'una sola vez');
+});

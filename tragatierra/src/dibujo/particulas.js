@@ -42,6 +42,7 @@ export function creaParticulas() {
 
   Object.assign(e, {
     rotulo, chispas, texto,
+    ancho: (s, color, tam) => (sello(s, color).w * tam) / 22,
     /** Las gemas que vienen volando, para los hilos de Hilda: llama a fn(x, y) con cada una (como mucho n). */
     vuelos(fn, n) { for (let i = 0; i < F.length && n > 0; i++) { const f = F[i]; if (f.v > 0 && f.spr) { fn(f.x, f.y); n--; } } },
     olvidaFuentes() { fuentes.length = 0; sellos.clear(); },
