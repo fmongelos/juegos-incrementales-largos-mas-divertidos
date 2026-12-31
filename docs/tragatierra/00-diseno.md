@@ -260,3 +260,5 @@ Un dedo, cero decisiones con texto a mitad de viaje. Lo que no se entiende sin l
 **Subir es natural:** al llevar el dedo hacia arriba se sube, aunque el dedo esté debajo del personaje.
 
 **Un segundo dura un segundo** (loop 5, jugador casual). La energía es tiempo y se gasta igual en todas partes; lo hondo es difícil por su suelo y sus peligros, no porque el reloj corra más. El Cañón no gasta energía. La barra es siempre proporcional a lo que queda.
+
+**Excavar siempre es rápido.** El juego no se alarga frenando al personaje. En cualquier zona donde se pase más de 5 s, al menos 4 casillas por segundo de media y como mucho un 40 % del tiempo casi parado. La duración sale de la distancia: corazones y zonas más hondos. Un reequilibrio que duraba 6 h se rechazó porque en el viaje 30 el personaje estaba casi parado el 84 % del tiempo.
