@@ -14,18 +14,18 @@ export const dureza = (d) => datos.MUNDOS.slice(0, 3).forEach((m, i) => m.estrat
 if (process.env.DURO) dureza(process.env.DURO.split(',').map(Number));
 const MENU = 12;
 
-export function simula(tipo, semilla, horas = 8) {
+export function simula(tipo, semilla, horas = 8, { jugar = juega, hasta = 1500 } = {}) {
   const p = P.nuevoPerfil(); p.semilla = semilla * 40503 + 1;
   const viajes = [], corazon = {}, vistas = new Set();
   let seg = 0;
-  for (let i = 1; i <= 1500 && seg < horas * 3600; i++) {
+  for (let i = 1; i <= hasta && seg < horas * 3600; i++) {
     const abiertos = datos.MUNDOS.filter((m) => P.mundoAbierto(p, datos, m.id));
     const x = T.metaActual(p);
     // va al mundo más avanzado; uno de cada cuatro viajes vuelve a por la meta
     p.mundo = i % 4 === 0 && x ? x.m.mundo : abiertos.at(-1).id;
     const cfg = P.configViaje(p, datos, { semilla: semilla * 1000 + i });
     if (x) cfg.como = x.s.como;
-    const r = juega(cfg, tipo), inf = P.aplicaViaje(p, datos, r);
+    const r = jugar(cfg, tipo, i), inf = P.aplicaViaje(p, datos, r);
     seg += r.dur + MENU;
     const compras = [];
     if (process.env.LIBRE) {                 // calibrar: niveles regalados a ritmo fijo, para medir dureza e ingresos sin precios

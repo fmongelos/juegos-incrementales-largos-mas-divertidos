@@ -11,7 +11,7 @@ const blando = (ctx, c, r) => ['tierra', 'vacio', 'dura'].includes(ctx.leer(c, r
 const t = (mundo, id, nombre, desde, topes, base, dibujo, ver, extra) => ({ id, nombre, mundo, desde, topes, max: topes.at(-1), base, dibujo, ver, ...extra });
 const amigo = (mundo, id, nombre, desde, topes, base) => t(mundo, id, nombre, desde, topes, base, id, (l) => (l ? 'nivel ' + l : '0'), { aliado: id });
 
-export const CANON = [0, 50, 100, 150, 200, 250, 300];
+export const CANON = [0, 150, 300, 450, 600, 750, 900];   // en proporción a lo hondo que son ahora los mundos
 export const PRECIO = { huerto: 45, cristal: 12000, panal: 180000 };   // ajuste por mundo, medido con tools/v4.mjs
 export const G = { huerto: 2.2, cristal: 1.2, panal: 1.2 };
 // A partir del nivel CODO el precio crece mucho más despacio: los niveles de más son para tener siempre el siguiente cerca.

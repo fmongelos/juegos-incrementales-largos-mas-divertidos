@@ -108,6 +108,7 @@ function bueno(V, ciego) {
 export function creaBot(tipo, semilla = 1, ciego = false) {
   const azar = creaAzar(semilla * 7919 + 1);
   let n = 0, meta = [7.5, 6], rel = [0, 4], suelta = false;
+  let antes = null, rodeo = 0, lado = 1;       // atascado contra algo que no cede (una geoda sellada): se rodea, como haría cualquiera
   return (V) => {
     const J = V.J;
     n++;
@@ -127,7 +128,11 @@ export function creaBot(tipo, semilla = 1, ciego = false) {
       }
       if (suelta) { V.suelta(); if (V.fase !== 'listo') return; }
     }
-    V.apunta(meta[0], meta[1]);
+    if (n % 60 === 0) {
+      if (antes && !V.guardian && V.fase === 'juego' && Math.hypot(J.x - antes[0], J.y - antes[1]) < 2) { rodeo = 50; lado = J.x > 9 ? -1 : J.x < 6 ? 1 : -lado; }
+      antes = [J.x, J.y];
+    }
+    if (rodeo > 0) { rodeo--; V.apunta(J.x + lado * 6, J.y + 0.5); } else V.apunta(meta[0], meta[1]);
   };
 }
 

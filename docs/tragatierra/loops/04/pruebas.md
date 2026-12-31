@@ -70,3 +70,10 @@ Cambiadas, y por qué:
 Nuevas: nueve huecos estables; comprar todo; cada compra cambia una cifra; metas en enteros y sin subir; aviso con la cifra real; pieza repetida sin confirmación; 1 s = 1 s en todos los estratos; el cañón no cuesta energía.
 
 Reequilibrio: salir a propósito cobra además solo el 70 % de lo comido (con el suelo más duro, entrar y salir a los 8 s rendía un 31 % más por minuto). Un viaje cortado solo sigue cobrando todo.
+
+## v4.3: rápido siempre, largo por distancia
+
+- Nuevas: velocidad por estrato (`tools/vel.mjs`), salto de dureza ≤ 2,5, geoda sin encierro, personaje ganado antes de tiempo.
+- Cambiadas: la velocidad base esperada (3,5 con 10 % de bono: 3,85). Metas «9 topos de una» y «80 gemas sin parar»; las de hondura, a escala de los mundos nuevos.
+- La regla de velocidad admite en la prueba 1 de cada 25 viajes algo más lento, con suelo de 2 casillas/s y 65 % parado.
+- `tools/bot.mjs`: si lleva un segundo sin avanzar, rodea.

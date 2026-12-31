@@ -311,7 +311,7 @@ export function migrar(p, datos = DATOS) {
     if (l) p.cartas[id] = l;
   }
   const salto = Math.max(0, ...datos.MUNDOS.flatMap((m) => (m.atajos || []).filter((a) => p.atajos[a.id]).map((a) => a.r)));
-  if (salto) { const c = porId('canon'); let l = 1; while (l < c.max && CANON[l] < salto) l++; p.cartas.canon = l; }
+  if (salto) { const c = porId('canon'); let l = 1; while (l < c.max && CANON[l] < salto * 3) l++; p.cartas.canon = l; }
   for (const t of TARJETAS) if (t.aliado && p.aliados[t.aliado]) p.cartas[t.id] = Math.min(t.max, p.aliados[t.aliado].nivel);
   rescataHuevos(p, datos);
   p.equipo = equipoDe(p);

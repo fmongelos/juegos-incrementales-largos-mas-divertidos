@@ -13,7 +13,7 @@ export const TECHO_ALIADOS = 0.2;  // parte máxima de lo comido que aportan los
 const PAGA_SALTADO = 0.25, PAGA_QUIETO = 0.15;
 export const TIEMPO_REGLA = 22;
 export const VIAJE_VALE = 30;
-export const PAGA_METRO = 20;
+export const PAGA_METRO = 6;
 export const COMIDO_AL_SALIR = 0.7; // y de lo comido: si no, entrar y salir a los 8 s rendiría más que jugar
 export const PAGA_AL_SALIR = 0.1;   // parte de la paga por hondura si sales desde la pausa       // gemas por metro jugado (x valor del estrato): que llegar hondo pague aunque comas regular
 
@@ -25,7 +25,7 @@ export const UNIDAD = 1.45;
 export const segundosDe = (st) => st.energia / (UNIDAD * st.gastoMult);
 export const MONEDA = 0.06;        // gemas que se cobran por cada punto excavado: cifras que se leen de un vistazo
 export const statsBase = () => ({
-  energia: 38, tope: 6, vel: 3.1, giro: 13, rad: 0.8, iman: 0, fuerza: 1, dura: 1, roca: 1, rocaGana: 2, golpeRoca: 1.5, golpe: 1,
+  energia: 38, tope: 6, vel: 3.5, giro: 13, rad: 0.8, iman: 0, fuerza: 1, dura: 1, roca: 1, rocaGana: 2, golpeRoca: 1.5, golpe: 1,
   valor: 1, gorda: 1, mineral: 1, minerales: 0, veta: 0, geoda: 0, raro: 0, luz: 3.4, combo: 1.3, frenesi: 3.6, meta: 28,
   aliados: 1, aliadoFuerza: 1, aliadoVel: 1, aliadoAlcance: 1, mutaMeta: 30, opciones: 3, bono: 1, empuja: false, cuernoRoca: false, escudo: 0, carga: 1,
   cuelga: false, subir: 1, hilo: 1, gastoMult: 1, cofre: 0,

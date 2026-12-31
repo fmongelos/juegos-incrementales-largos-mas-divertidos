@@ -373,3 +373,43 @@ test('v4.3: una partida publicada puede comprar con sus gemas al menos lo mismo 
     assert.ok(ahora >= antes, `${v}-${n}+${extra}: ${antes} antes, ${ahora} ahora`);
   }
 });
+
+test('v4.3: quien se cuela en una geoda sellada no se queda encerrado', async () => {
+  const { creaViaje, PASO } = await import('../src/motor/viaje.js');
+  const V = creaViaje({ mundo: datos.MUNDOS[1], semilla: 3, personaje: datos.PERSONAJES[0], recordPrevio: 0 });
+  V.apunta(7.5, 8); V.paso(PASO);
+  V.J.x = 7.5; V.J.y = V.J.max = 60.5; V.g.asegurar(110); V.J.e = V.J.emax = 60; V.ents.length = 0;
+  for (let y = -2; y <= 2; y++) for (let x = -2; x <= 2; x++) V.ctx.pon(7 + x, 60 + y, Math.max(Math.abs(x), Math.abs(y)) === 2 && !(x === 0 && y === -2) ? 'sello' : 'vacio');
+  for (let i = 0; i < 90; i++) { V.J.x = 7.5; V.J.y = 60.5; V.apunta(7.5, 64); V.paso(PASO); }
+  assert.equal(V.ctx.leer(7, 62), 'vacio');
+});
+
+test('v4.3: un personaje ganado antes de tiempo llega cuando toca, no se pierde', () => {
+  const m = datos.MISIONES.find((x) => x.id === 'p-zumbo'), p = P.nuevoPerfil(); p.viajes = 200;
+  p.misiones['p-zumbo'] = { estrellas: m.estrellas.map(() => true), total: {} };
+  P.aplicaViaje(p, datos, juega(P.configViaje(p, datos, { semilla: 3 }), 'bueno'));
+  assert.ok(p.personajes.zumbo);
+});
+
+// Excavar tiene que sentirse rápido siempre: la largura la pone la distancia, no la lentitud.
+test('v4.3: en ningún estrato se cava despacio (viajes 1-40 de cada mundo, jugador normal y torpe)', async () => {
+  const { mide, falla } = await import('../tools/vel.mjs');
+  for (const tipo of ['normal', 'torpe']) {
+    const { zonas } = mide(tipo, 1);
+    const cuentan = zonas.filter((q) => q.n <= 40), mal = cuentan.filter(falla);
+    assert.ok(new Set(cuentan.map((q) => q.mundo)).size === 3, `${tipo}: se miden los tres mundos`);
+    // cada viaje se mira por separado y el bot tiene rachas: se admite uno de cada veinticinco algo más lento, nunca parado del todo
+    assert.ok(mal.length <= cuentan.length / 25, `${tipo}: ${mal.length} de ${cuentan.length}: ${mal.slice(0, 6).map((q) => `v${q.i} ${q.mundo} z${q.z} ${q.media.toFixed(1)} ${q.parado.toFixed(0)}%`).join(' · ')}`);
+    for (const q of cuentan) assert.ok(q.media >= 2 && q.parado <= 65, `${tipo} v${q.i} ${q.mundo} z${q.z}: ${q.media.toFixed(1)} casillas/s, ${q.parado.toFixed(0)}% parado`);
+    const por = {};
+    for (const q of cuentan) (por[q.mundo + q.z] ||= []).push(q);
+    for (const [k, l] of Object.entries(por)) {
+      const m = (c) => l.reduce((s, q) => s + q[c], 0) / l.length;
+      assert.ok(m('media') >= 4 && m('parado') <= 40, `${tipo} ${k}: media ${m('media').toFixed(1)}, ${m('parado').toFixed(0)}% parado`);
+    }
+  }
+});
+
+test('v4.3: entre estratos vecinos la dureza nunca salta más de 2,5 veces', () => {
+  for (const m of datos.MUNDOS.slice(0, 3)) m.estratos.forEach((e, k) => { if (k) assert.ok(e.hp / m.estratos[k - 1].hp <= 2.5, `${m.id} ${e.n}: x${(e.hp / m.estratos[k - 1].hp).toFixed(2)}`); });
+});

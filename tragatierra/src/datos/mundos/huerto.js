@@ -94,7 +94,7 @@ const nabo = {
 };
 
 export default {
-  id: 'huerto', nombre: 'El Huerto', recomienda: 70, elite: 'topo', profundo: 480, premioCorazon: 2000,
+  id: 'huerto', nombre: 'El Huerto', recomienda: 70, elite: 'topo', profundo: 1600, premioCorazon: 2000,
   lema: 'Las raíces elásticas te lanzan', musica: 'huerto', paleta: { cielo: ['#2b1d6e', '#e8679b', '#ffc56b'], colinas: ['#6b3b8f', '#3f8f52'], cesped: ['#6fdc3c', '#4bb52a'] },
   mineral: { id: 'ambar', nombre: 'Ámbar', color: '#ffb02e' },
   escenas: HUERTO,
@@ -104,10 +104,10 @@ export default {
     { id: 'huerto-atajo2', nombre: 'Pozo del tejón', r: 200, record: 260, coste: { gemas: 10000, ambar: 70 } },
   ],
   estratos: [
-    { d: 0, n: 'El Huerto', tierra: ['#c47a3e', '#b36b37', '#a86034'], dura: '#7c5a50', hondo: '#4a2720', gema: '#5dff8a', g2: '#ffe14d', val: 1, hp: 1.16, rocas: 2, raices: 1.4, topos: 0.2, mineral: 0.8 },
-    { d: 80, n: 'Raizal', tierra: ['#a8663a', '#94562f', '#874c2b'], dura: '#5c5a30', hondo: '#33291a', gema: '#d6ff4a', g2: '#fff1a8', val: 1.1, hp: 11.58, rocas: 2.5, raices: 3.4, topos: 0.4, mineral: 1.1 },
-    { d: 180, n: 'Pedregal', tierra: ['#d8693f', '#c65935', '#b84d33'], dura: '#8d3440', hondo: '#521a20', gema: '#ffd23a', g2: '#59f3ff', val: 1.25, hp: 56.54, rocas: 6.5, raices: 2, topos: 0.55, mineral: 1.3 },
-    { d: 300, n: 'La Despensa', tierra: ['#8a4a86', '#763c78', '#68356e'], dura: '#3d2350', hondo: '#2a1036', gema: '#ff8df0', g2: '#7dfff0', val: 1.4, hp: 231.84, rocas: 4.5, raices: 2.6, topos: 0.75, mineral: 1.6, vetas: 3.5 },
+    { d: 0, n: 'El Huerto', tierra: ['#c47a3e', '#b36b37', '#a86034'], dura: '#7c5a50', hondo: '#4a2720', gema: '#5dff8a', g2: '#ffe14d', val: 1, hp: 0.65, rocas: 2, raices: 1.4, topos: 0.2, mineral: 0.8 },
+    { d: 250, n: 'Raizal', tierra: ['#a8663a', '#94562f', '#874c2b'], dura: '#5c5a30', hondo: '#33291a', gema: '#d6ff4a', g2: '#fff1a8', val: 0.75, hp: 1.5, rocas: 2.5, raices: 3.4, topos: 0.4, mineral: 1.1 },
+    { d: 650, n: 'Pedregal', tierra: ['#d8693f', '#c65935', '#b84d33'], dura: '#8d3440', hondo: '#521a20', gema: '#ffd23a', g2: '#59f3ff', val: 0.55, hp: 2.2, rocas: 6.5, raices: 2, topos: 0.55, mineral: 1.3 },
+    { d: 1100, n: 'La Despensa', tierra: ['#8a4a86', '#763c78', '#68356e'], dura: '#3d2350', hondo: '#2a1036', gema: '#ff8df0', g2: '#7dfff0', val: 0.45, hp: 3.2, rocas: 4.5, raices: 2.6, topos: 0.75, mineral: 1.6, vetas: 3.5 },
   ],
   celdas: {
     raiz: {

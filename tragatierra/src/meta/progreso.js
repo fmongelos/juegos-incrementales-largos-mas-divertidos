@@ -190,6 +190,13 @@ export function ganaPieza(p, id) {
   return true;
 }
 // premio: {gemas, fichas, chatarra, <mineral>: n, huevo: idAliado, personaje: id, cofre: tipo, pieza: id, aspecto: id}
+// Un personaje ganado antes de su viaje mínimo no se pierde: llega en cuanto toca.
+function deudaDePersonajes(p, datos, informe) {
+  for (const m of datos.MISIONES) m.estrellas.forEach((e, i) => {
+    if (e.premio?.personaje && p.misiones[m.id]?.estrellas[i]) entregaPremio(p, datos, { personaje: e.premio.personaje }, informe.nuevos);
+  });
+}
+
 export function entregaPremio(p, datos, premio = {}, nuevos = []) {
   if (premio.cofre) { p.cofres[premio.cofre] = (p.cofres[premio.cofre] || 0) + 1; nuevos.push({ tipo: 'cofre', id: premio.cofre }); }
   if (premio.pieza && ganaPieza(p, premio.pieza)) nuevos.push({ tipo: 'pieza', id: premio.pieza });
@@ -253,6 +260,7 @@ export function aplicaViaje(p, datos, r) {
     cobraMeta(p, datos, x, informe);
     T.sigueMeta(p, datos, x, r.cuenta, true);
   }
+  deudaDePersonajes(p, datos, informe);
   if (vale && p.viajes >= COFRES_DESDE) despuesDelViaje(p, datos, r, rm, informe, { primerGuardian, yaDespierto });
   if (informe.abrir) {
     p.botin.porDefecto = 'chatarra';

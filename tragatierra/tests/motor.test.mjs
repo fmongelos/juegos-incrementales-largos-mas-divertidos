@@ -55,7 +55,7 @@ test('tras el primer viaje siempre se puede comprar algo', () => {
 test('cofres, piezas y bonos encajan sin tocar el motor', () => {
   const pieza = { id: 'x', ranura: 'dientes', mods: (st) => { st.iman += 2; } };
   const V = creaViaje({ ...cfg(), piezas: [{ def: pieza, nivel: 1 }], bonos: { velocidad: 0.1, iman: 0.5 } });
-  assert.equal(V.st.iman, 3.5); assert.ok(Math.abs(V.st.vel - 3.41) < 1e-9);
+  assert.equal(V.st.iman, 3.5); assert.ok(Math.abs(V.st.vel - 3.85) < 1e-9);
   let tipo = null; V.bus.on('cofre', (t) => { tipo = t; });
   V.apunta(7, 6); V.g.pon(7, 2, 'cofre_hierro'); assert.ok(V.rompe(7, 2));
   assert.equal(tipo, 'hierro'); assert.deepEqual(V.resumen().cofres, ['hierro']);
