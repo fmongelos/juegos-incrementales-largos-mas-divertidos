@@ -105,10 +105,10 @@ export default {
     { id: 'huerto-atajo2', nombre: 'Pozo del tejón', r: 200, record: 260, coste: { gemas: 10000, ambar: 70 } },
   ],
   estratos: [
-    { d: 0, n: 'El Huerto', tierra: ['#c47a3e', '#b36b37', '#a86034'], dura: '#7c5a50', hondo: '#4a2720', gema: '#5dff8a', g2: '#ffe14d', val: 1, hp: 1, gasto: 1, rocas: 2, raices: 1.4, topos: 0.2, mineral: 0.8 },
-    { d: 80, n: 'Raizal', tierra: ['#a8663a', '#94562f', '#874c2b'], dura: '#5c5a30', hondo: '#33291a', gema: '#d6ff4a', g2: '#fff1a8', val: 1.1, hp: 2, gasto: 1.9, rocas: 2.5, raices: 3.4, topos: 0.4, mineral: 1.1 },
-    { d: 180, n: 'Pedregal', tierra: ['#d8693f', '#c65935', '#b84d33'], dura: '#8d3440', hondo: '#521a20', gema: '#ffd23a', g2: '#59f3ff', val: 1.25, hp: 3.2, gasto: 3, rocas: 6.5, raices: 2, topos: 0.55, mineral: 1.3 },
-    { d: 300, n: 'La Despensa', tierra: ['#8a4a86', '#763c78', '#68356e'], dura: '#3d2350', hondo: '#2a1036', gema: '#ff8df0', g2: '#7dfff0', val: 1.4, hp: 4.6, gasto: 4.2, rocas: 4.5, raices: 2.6, topos: 0.75, mineral: 1.6, vetas: 3.5 },
+    { d: 0, n: 'El Huerto', tierra: ['#c47a3e', '#b36b37', '#a86034'], dura: '#7c5a50', hondo: '#4a2720', gema: '#5dff8a', g2: '#ffe14d', val: 1, hp: 1.16, gasto: 1.16, rocas: 2, raices: 1.4, topos: 0.2, mineral: 0.8 },
+    { d: 80, n: 'Raizal', tierra: ['#a8663a', '#94562f', '#874c2b'], dura: '#5c5a30', hondo: '#33291a', gema: '#d6ff4a', g2: '#fff1a8', val: 1.1, hp: 2.68, gasto: 2.55, rocas: 2.5, raices: 3.4, topos: 0.4, mineral: 1.1 },
+    { d: 180, n: 'Pedregal', tierra: ['#d8693f', '#c65935', '#b84d33'], dura: '#8d3440', hondo: '#521a20', gema: '#ffd23a', g2: '#59f3ff', val: 1.25, hp: 4.97, gasto: 4.66, rocas: 6.5, raices: 2, topos: 0.55, mineral: 1.3 },
+    { d: 300, n: 'La Despensa', tierra: ['#8a4a86', '#763c78', '#68356e'], dura: '#3d2350', hondo: '#2a1036', gema: '#ff8df0', g2: '#7dfff0', val: 1.4, hp: 8.28, gasto: 7.56, rocas: 4.5, raices: 2.6, topos: 0.75, mineral: 1.6, vetas: 3.5 },
   ],
   celdas: {
     raiz: {

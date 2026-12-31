@@ -105,6 +105,7 @@ export function mideEquipo(conjunto, { mundo = 'huerto', semillas = 40, puestas 
     for (let s = 1; s <= semillas; s++) {
       const p = P.nuevoPerfil(); p.huevos = []; p.aliados = { miga: { nivel: 3, formas: {} } }; p.equipo = ['miga'];
       p.mundos = { huerto: { record: 200, corazon: true, viajes: 1 }, cristal: { record: 80, corazon: true, viajes: 1 }, panal: { record: 80, corazon: false, viajes: 1 } };
+      p.cartas = { ...CARTAS_TIPO[mundo] };     // nadie llega a las grutas ni al panal sin tarjetas
       if (id) for (const h of HUECOS.slice(0, puestas)) { p.piezas[`${id}-${h}`] = { nivel, copias: 1 }; p.puesto[h] = `${id}-${h}`; }
       g += viajaEquipado(P.configViaje(p, DATOS, { semilla: s, mundo })).gemas;
     }
@@ -114,6 +115,11 @@ export function mideEquipo(conjunto, { mundo = 'huerto', semillas = 40, puestas 
   return 100 * suma(conjunto) / (BASES[clave] ??= suma(null)) - 100;
 }
 const BASES = {};
+const CARTAS_TIPO = {                // las tarjetas que se llevan a media estancia en cada mundo (medido con tools/v4.mjs)
+  huerto: {},
+  cristal: { boca: 6, iman: 6, rapidez: 7, energia: 9, valor: 8, miga: 7, furia: 5, taladro: 6, pelusa: 5, eco: 4, onda: 4, turbo: 4 },
+  panal: { boca: 6, iman: 7, rapidez: 8, energia: 10, valor: 10, miga: 8, furia: 6, taladro: 7, pelusa: 7, eco: 7, onda: 7, escudo: 4, turbo: 7, farol: 7, olfa: 7, llave: 6, mazo: 7 },
+};
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   if (process.argv.includes('--equipo')) {           // ~40 s con 40 semillas

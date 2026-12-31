@@ -106,10 +106,10 @@ export default {
     { id: 'panal-atajo2', nombre: 'Ascensor de zánganos', r: 230, record: 300, coste: { gemas: 1500000, jalea: 70 } },
   ],
   estratos: [
-    { d: 0, n: 'Cera tierna', tierra: ['#c8791a', '#b56c14', '#a86210'], dura: '#8a4a10', hondo: '#4a1d0c', gema: '#fff06a', g2: '#ff6fae', val: 9, hp: 7.5, gasto: 9, rocas: 0.8, vetas: 2.4, geoda: 0.5, mineral: 0.9, pozos: 1.8, abejas: 7 },
-    { d: 110, n: 'Las Celdillas', tierra: ['#b0600f', '#9e550c', '#924e0a'], dura: '#6e380a', hondo: '#3a1608', gema: '#ffd23a', g2: '#ff6fae', val: 10.5, hp: 10.5, gasto: 12.75, rocas: 1.6, vetas: 2.6, geoda: 0.5, mineral: 1.1, pozos: 2, abejas: 5 },
-    { d: 250, n: 'La Guardería', tierra: ['#a04a2a', '#8e4024', '#823a20'], dura: '#5c2410', hondo: '#2e1008', gema: '#ff9ad2', g2: '#fff06a', val: 12, hp: 13.5, gasto: 16.5, rocas: 2, vetas: 2.8, geoda: 0.6, mineral: 1.3, pozos: 2.2, abejas: 3 },
-    { d: 390, n: 'Sala del Trono', tierra: ['#7a2e4a', '#6c2840', '#622438'], dura: '#461428', hondo: '#220a14', gema: '#fff06a', g2: '#7dfff0', val: 14, hp: 16.5, gasto: 21, rocas: 2, vetas: 3, geoda: 0.6, mineral: 1.6, pozos: 2.4, abejas: 4 },
+    { d: 0, n: 'Cera tierna', tierra: ['#c8791a', '#b56c14', '#a86210'], dura: '#8a4a10', hondo: '#4a1d0c', gema: '#fff06a', g2: '#ff6fae', val: 9, hp: 17.55, gasto: 9.61, rocas: 0.8, vetas: 2.4, geoda: 0.5, mineral: 0.9, pozos: 1.8, abejas: 7 },
+    { d: 110, n: 'Las Celdillas', tierra: ['#b0600f', '#9e550c', '#924e0a'], dura: '#6e380a', hondo: '#3a1608', gema: '#ffd23a', g2: '#ff6fae', val: 10.5, hp: 57.51, gasto: 14.54, rocas: 1.6, vetas: 2.6, geoda: 0.5, mineral: 1.1, pozos: 2, abejas: 5 },
+    { d: 250, n: 'La Guardería', tierra: ['#a04a2a', '#8e4024', '#823a20'], dura: '#5c2410', hondo: '#2e1008', gema: '#ff9ad2', g2: '#fff06a', val: 12, hp: 173.05, gasto: 20.09, rocas: 2, vetas: 2.8, geoda: 0.6, mineral: 1.3, pozos: 2.2, abejas: 3 },
+    { d: 390, n: 'Sala del Trono', tierra: ['#7a2e4a', '#6c2840', '#622438'], dura: '#461428', hondo: '#220a14', gema: '#fff06a', g2: '#7dfff0', val: 14, hp: 495, gasto: 27.3, rocas: 2, vetas: 3, geoda: 0.6, mineral: 1.6, pozos: 2.4, abejas: 4 },
   ],
   celdas: {
     // colmena sellada: solo se abre si vas rebozada en miel

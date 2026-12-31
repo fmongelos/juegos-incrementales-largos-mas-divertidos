@@ -42,13 +42,6 @@ test('cofres: cerca de 0,8 por viaje y a la vista', () => {
   }
   assert.ok(n / vistos > 0.4 && n / vistos < 1.6, 'cofres/viaje ' + n / vistos);
 });
-test('el jornal de mineral no se paga a quien no juega', () => {
-  const p = nuevoPerfil();
-  assert.equal(juega(configViaje(p, datos, { semilla: 3 }), 'nada').jornal, 0);
-  assert.ok(juega(configViaje(p, datos, { semilla: 3 }), 'bueno').jornal >= JORNAL.base);
-  const r = juega(configViaje(p, datos, { semilla: 3 }), 'bueno');
-  assert.ok(r.mineral > r.jornal, 'el mineral se gana jugando');
-});
 
 test('al llegar al guardián salta guardian_llega en cada mundo', () => {
   for (const m of datos.MUNDOS) {

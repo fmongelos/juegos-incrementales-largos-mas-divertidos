@@ -3,7 +3,7 @@
 // id, material, motivo, color y formas los usa el arte (arte/equipo.js: registraConjuntos).
 import { delante, lado, dobleToque, libre, saltaRoca, empujaRoca, racimo, frenaTopos, cose, pagaMineral, casco } from './verbos.js';
 
-export const NOMBRE_BONO = { iman: 'Imán', suerte: 'Suerte', boca: 'Boca', giro: 'Giro', regla: 'Regla del mundo', racha: 'Racha', perforacion: 'Perforación', energia: 'Energía máxima', arranque: 'Arranque sin gasto', guardian: 'Avance ante guardianes', velocidad: 'Velocidad', agua: 'Agua y miel', golpe: 'Menos daño por golpes', ayuda: 'Ayuda de aliados' };
+export const NOMBRE_BONO = { iman: 'Imán', suerte: 'Suerte', boca: 'Boca', giro: 'Giro', regla: 'Impulsos', racha: 'Racha', perforacion: 'Perforación', energia: 'Energía máxima', arranque: 'Salida sin gastar', guardian: 'Avance ante guardianes', velocidad: 'Velocidad', agua: 'Agua y miel', golpe: 'Menos daño por golpes', ayuda: 'Ayuda de aliados' };
 const c = (id, nombre, rareza, mundo, fuente, tipo, valor, arte, dos, cuatro) => ({ id, nombre, rareza, mundo, fuente, bono: { tipo, valor }, ...arte, dos, cuatro });
 
 export const CONJUNTOS = [
@@ -29,7 +29,7 @@ export const CONJUNTOS = [
   c('despensa', 'Despensa de Barro', 'comun', 'cristal', 'cofre', 'energia', 0.03, { material: 'piedra', motivo: 'espiral', color: '#ff8a3d' },
     { desc: 'Una gema gorda se lleva de un bocado una gema pegada', ganchos: { alGema(ctx, yo, x, y, base) { if (base > 1) racimo(ctx, yo, x, y, 1); } } },
     { desc: 'Cada gema gorda se lleva de un bocado dos gemas pegadas', ganchos: { alGema(ctx, yo, x, y, base) { if (base > 1) racimo(ctx, yo, x, y, 2); } } }),
-  c('madriguero', 'Madriguero Novato', 'comun', 'huerto', 'mision', 'arranque', 1, { material: 'hueso', motivo: 'corazon', color: '#ff4fa8' },
+  c('madriguero', 'Madriguero Novato', 'comun', 'huerto', 'cofre', 'arranque', 1, { material: 'hueso', motivo: 'corazon', color: '#ff4fa8' },
     { desc: 'El primer segundo del viaje no gasta energía', ganchos: { porPaso(ctx, yo, dt) { if (ctx.V.dur < 1) ctx.J.e = Math.min(ctx.J.emax, ctx.J.e + dt); } } },
     { desc: 'Los primeros 2 s del viaje no gastan energía', ganchos: { porPaso(ctx, yo, dt) { if (ctx.V.dur < 2) ctx.J.e = Math.min(ctx.J.emax, ctx.J.e + dt); } } }),
   c('cazador', 'Cazador de Ladrones', 'raro', 'huerto', 'guardian', 'guardian', 0.045, { material: 'oro', motivo: 'ojo', color: '#ffe14d' },
@@ -74,7 +74,7 @@ export const CONJUNTOS = [
 ];
 
 // La mejora permanente, en palabras de quien juega.
-const PREMIO = {"topo": "Giras más rápido siempre", "raiz": "Las raíces rinden más", "hojalatero": "La racha dura más", "granjero": "Rompes piedra antes", "despensa": "Cada viaje dura más", "madriguero": "Empiezas sin gastar energía", "cazador": "Aguantas ante los guardianes", "cantor": "Los cristales rinden más", "costurera": "Excavas más rápido", "zangano": "La miel frena menos", "cerero": "Los golpes quitan menos", "corona": "Tus aliados muerden más"};
+const PREMIO = {"topo": "Giras más rápido siempre", "raiz": "Impulsos duran más", "hojalatero": "La racha dura más", "granjero": "Rompes piedra antes", "despensa": "Cada viaje dura más", "madriguero": "Empiezas sin gastar energía", "cazador": "Aguantas ante los guardianes", "cantor": "Impulsos duran más", "costurera": "Excavas más rápido", "zangano": "Más rápido en miel", "cerero": "Los golpes quitan menos", "corona": "Tus aliados muerden más"};
 for (const x of CONJUNTOS) x.premio = PREMIO[x.id];
 
 // Con las cuatro puestas, estos conjuntos se quedan sin las pegas de sus piezas.

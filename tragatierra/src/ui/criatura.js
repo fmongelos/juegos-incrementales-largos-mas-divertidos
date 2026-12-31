@@ -5,7 +5,7 @@ import { dibujaPieza, conjuntoDe, CONJUNTOS } from '../arte/equipo.js';
 import { halo } from '../arte/materiales.js';
 
 // lo que ocupa cada una con tam = 100: medio ancho (se da la vuelta), por arriba y por abajo
-const MEDIDA = { mordi: [188, 113, 70], bolo: [145, 140, 91], hilda: [97, 98, 80], zumbo: [104, 167, 94], perla: [137, 104, 91], brasa: [184, 182, 85], tictac: [103, 92, 91], nox: [92, 128, 91] };
+const MEDIDA = { mordi: [188, 113, 70], bolo: [188, 120, 70], hilda: [188, 113, 70], zumbo: [188, 118, 70], perla: [137, 104, 91], brasa: [184, 182, 85], tictac: [103, 92, 91], nox: [92, 128, 91] };
 const PIEZAS = { linterna: [0.88, 0.16], coraza: [0.1, 0.82], dientes: [0.9, 0.82], amuleto: [0.5, 0.92] };
 
 /** Dentro de la caja (x,y = centro). o: {id, equipo, estado} */

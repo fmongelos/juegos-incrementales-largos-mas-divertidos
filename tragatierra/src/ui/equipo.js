@@ -2,6 +2,7 @@
 import { el, boton, marco, pic, hoja, botonGrande, porque, llano } from './componentes.js';
 import { retrato, silueta, PERSONAJES as ARTE_P } from '../arte/personajes.js';
 import { atlas } from '../arte/pintados.js';
+import { HAY_PRIMO } from '../arte/primos.js';
 import { RECORTES } from '../arte/recortes-datos.js';
 import { dibujaEquipo, NOMBRE_HUECO } from '../arte/equipo.js';
 import { criaturaViva } from './criatura.js';
@@ -19,9 +20,9 @@ const como = (datos, id) => {
   return 'Llega pronto.';
 };
 
-/** La figura pintada de frente (Mordi no la tiene: va su retrato). tengo=false: en sombra. */
+/** La figura pintada de frente (Mordi y sus primos van con su retrato: el mismo bicho que se juega). tengo=false: en sombra. */
 function figura(g, w, h, id, tengo) {
-  const r = RECORTES[id]?.partes.cuerpo, img = r && atlas(id);
+  const r = !HAY_PRIMO[id] && RECORTES[id]?.partes.cuerpo, img = r && atlas(id);
   if (!img) return (tengo ? retrato : silueta)(g, w / 2, h * 0.55, w * (tengo ? 1.55 : 1.1), 1, { id });
   const k = Math.min(w / r[2], h / r[3]);
   if (!tengo) { g.filter = 'brightness(0) invert(.55) sepia(1) hue-rotate(220deg)'; g.globalAlpha = 0.55; }

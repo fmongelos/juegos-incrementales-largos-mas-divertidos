@@ -93,3 +93,23 @@ for (const v of ['05', '06']) for (const n of [0, 5, 20, 40]) {
     assert.equal(T.migrar(otra), null);
   });
 }
+
+test('la meta que se enseña nunca está ya cumplida ni por debajo del récord', () => {
+  const casos = [['nuevo', P.nuevoPerfil()]];
+  for (const v of ['05', '06']) for (const n of [0, 5, 20, 40]) {
+    const p = carga(v, n); T.migrar(p); casos.push([`${v}-${n}`, p]);
+  }
+  for (const [nombre, p] of casos) {
+    const m = T.meta(p);
+    assert.ok(m.hay < m.de, `${nombre}: ${m.texto} ${m.hay}/${m.de}`);
+    const x = T.metaActual(p);
+    if (x.s.cuenta === 'prof' && !x.s.total && !x.s.si && !x.s.como) assert.ok(x.s.meta > (p.mundos[x.m.mundo]?.record || 0), `${nombre}: ${m.texto}`);
+  }
+});
+
+test('tras el primer viaje siempre alcanza para una tarjeta, aunque no hayas jugado', () => {
+  for (const t of ['nada', 'torpe', 'bueno']) {
+    const p = P.nuevoPerfil(); P.aplicaViaje(p, datos, juega(P.configViaje(p, datos, { semilla: 2 }), t));
+    assert.ok(T.tarjetas(p).some((c) => c.estado === 'comprable'), t);
+  }
+});

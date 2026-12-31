@@ -2,6 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import datos from '../src/datos/index.js';
+import * as T from '../src/meta/tarjetas.js';
 import * as P from '../src/meta/progreso.js';
 import * as B from '../src/meta/botin.js';
 import * as Ru from '../src/meta/ruleta.js';
@@ -38,7 +39,9 @@ test(`${VIDAS} vidas al azar: cada acción sobrevive a guardar y cargar`, () => 
     };
     const tienda = () => { const l = P.catalogo(p, datos).filter((a) => a.estado === 'comprable'); if (l.length) { const a = uno(l); P.comprar(p, datos, a.tipo, a.id); usadas.add('compra:' + a.tipo); } };
     const mia = () => uno(Object.keys(p.piezas)) || uno(PIEZAS).id;
-    const acciones = [viaje, viaje, viaje, tienda, tienda,
+    const carta = () => { const l = T.tarjetas(p).filter((t) => t.estado === 'comprable'); if (l.length && T.comprar(p, uno(l).id).ok) usadas.add('carta'); };
+    const ponme = () => { if (T.ponerse(p, mia())?.ok) usadas.add('ponerse'); };
+    const acciones = [viaje, viaje, viaje, tienda, tienda, carta, carta, ponme,
       () => B.abrirCofre(p), () => B.abrirTodos(p), () => B.equipar(p, mia()), () => B.quitar(p, uno(HUECOS)), () => B.fundir(p, mia()), () => B.reciclar(p, mia()),
       () => B.reciclarRepetidas(p), () => B.marcar(p, mia()), () => B.porDefecto(p, uno(['preguntar', 'fundir', 'chatarra'])), () => B.fabricar(p, uno(PIEZAS).id), () => B.subir(p, mia()),
       () => B.fijarObjetivo(p, azar() < 0.2 ? null : uno(PIEZAS).id),

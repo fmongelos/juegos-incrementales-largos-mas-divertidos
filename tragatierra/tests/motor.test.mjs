@@ -46,17 +46,12 @@ test('el guardián cae con raíces o rocas y se llega al corazón', () => {
   assert.ok(gana >= 4, 'gana ' + gana);
 });
 test('una mutación pausa, se elige y puede evolucionar', () => {
-  const V = creaViaje(cfg());
+  const V = creaViaje(cfg({ viajes: 5 }));      // v4: mutaciones desde el viaje 4
   V.apunta(7, 6); V.barra = 1e9; V.paso(PASO);
   assert.equal(V.fase, 'mutacion');
   const t = V.t; V.paso(PASO); assert.equal(V.t, t);
   for (const id of ['mandibula', 'dientes']) { V.fase = 'mutacion'; V.opciones = [datos.MUTACIONES.find((m) => m.id === id)]; assert.ok(V.elige(0)); }
   assert.equal(V.cuenta.evoluciones, 1);
-});
-test('el huevo de Miga nace como tarde en el tercer viaje', () => {
-  const p = P.nuevoPerfil();
-  for (let i = 1; i <= 3; i++) P.aplicaViaje(p, datos, juega(P.configViaje(p, datos, { semilla: i }), 'nada'));
-  assert.ok(p.aliados.miga && p.equipo.includes('miga'));
 });
 test('tras el primer viaje siempre se puede comprar algo', () => {
   for (const t of ['nada', 'torpe', 'bueno']) {

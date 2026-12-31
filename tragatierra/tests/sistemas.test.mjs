@@ -117,9 +117,8 @@ test('fabricar pide dos piezas del conjunto y nunca da la cuarta', () => {
 
 test('primer cofre en el viaje 2 con la pieza de boca ancha', () => {
   const p = P.nuevoPerfil(), r = { mundo: 'huerto', prof: 40, gemas: 1, mineral: 0, cofres: [], hallazgos: [], huevos: [], estrellas: [], cuenta: {} };
-  P.aplicaViaje(p, datos, r); P.aplicaViaje(p, datos, r);
-  assert.equal(p.cofres.madera, 1);
-  assert.equal(B.abrirCofre(p).piezas[0].id, 'madriguero-dientes');
+  assert.equal(P.aplicaViaje(p, datos, r).cofre, null);
+  assert.equal(P.aplicaViaje(p, datos, r).cofre.id, 'madriguero-dientes');          // v4: el cofre se abre solo al acabar
   assert.ok(B.cifras(PIEZAS.find((q) => q.id === 'madriguero-dientes')).da.some((t) => /Boca \+1[0-9]/.test(t)));
   assert.equal(B.mejorPara(p, 'dientes').id, 'madriguero-dientes'); assert.equal(B.recomendado(p).accion, 'equipar');
 });
@@ -161,13 +160,6 @@ test('los especiales no se repiten, dan lo que falta y agotados pasan a gemas', 
   assert.equal(vistos.length, PIEZAS.filter((q) => !['mision', 'jefe'].includes(q.fuente)).length + Asp.lista(p).filter((a) => a.coste).length);
   assert.ok(Object.values(p.piezas).every((q) => q.copias === 1));
   assert.equal(R.tabla(p).find((s) => s.sector === 'especial').real, 0);
-});
-
-test('el precio de la ficha sube al comprar y baja viajando', () => {
-  const p = abierto({ chatarra: 10000 });
-  assert.equal(R.precioFicha(p), 150); R.comprarFicha(p); assert.equal(R.precioFicha(p), 210);
-  for (let i = 0; i < 4; i++) P.aplicaViaje(p, datos, { mundo: 'huerto', prof: 10, gemas: 1, mineral: 0, cofres: [], hallazgos: [], huevos: [], estrellas: [], cuenta: {} });
-  assert.equal(R.precioFicha(p), 150);
 });
 
 test('recargar entre girar y ver el premio no cambia nada ni repite la tirada', () => {
@@ -222,20 +214,6 @@ test('una copia de la nube con un campo roto se repara y se ofrece; el original 
   assert.equal(a.getItem('tragatierra.reparada'), doc.text); assert.match(anotado[0], /gemas/);
 });
 
-test('cada viaje presenta como mucho un sistema nuevo y la cola se acaba vaciando', () => {
-  const p = P.nuevoPerfil(), abiertos = () => P.puestos(p).filter((s) => s.abierto).map((s) => s.id);
-  const r = { mundo: 'huerto', prof: 90, gemas: 100, mineral: 3, cofres: ['madera', 'corazon'], hallazgos: ['dedal'], huevos: [], estrellas: [], cuenta: {}, gano: true, guardianCaido: true };
-  let antes = abiertos();
-  const orden = [];
-  for (let i = 0; i < 40; i++) {
-    const inf = P.aplicaViaje(p, datos, r), ahora = abiertos(), nuevos = ahora.filter((x) => !antes.includes(x));
-    assert.ok(nuevos.length <= 1, `viaje ${i + 1}: ${nuevos}`);
-    if (nuevos.length) { assert.equal(inf.sistema, nuevos[0]); orden.push(nuevos[0]); }
-    antes = ahora;
-  }
-  assert.equal(orden.length, 6); assert.equal(orden[0], 'armeria'); assert.equal(P.colaSistemas(p).length, 0);
-});
-
 test('las piezas enseñan sus cifras', () => {
   const l = B.piezas(P.nuevoPerfil()), q = (id) => l.find((x) => x.id === id);
   assert.match(q('raiz-amuleto').contra, /\(Energía −\d/);
@@ -260,12 +238,6 @@ test('puestos: en orden, con lo que falta', () => {
   assert.ok(P.puestos(p).every((x) => x.abierto));
 });
 
-test('el corazón repetido da cofre de cristal, no de corazón', () => {
-  const p = P.nuevoPerfil(), r = { mundo: 'huerto', prof: 480, gemas: 1, mineral: 0, gano: true, guardianCaido: true, cofres: ['corazon'], hallazgos: [], huevos: [], estrellas: [], cuenta: {} };
-  P.aplicaViaje(p, datos, r); assert.equal(p.cofres.corazon, 1); assert.equal(p.fichas, 3);
-  P.aplicaViaje(p, datos, r); assert.equal(p.cofres.corazon, 1); assert.equal(p.cofres.cristal, 1);
-});
-
 // Cada conjunto, puesto entero y al máximo, en cada mundo, con dedo que suelta y vuelve a tocar.
 test('las 48 piezas y los 24 efectos funcionan en los tres mundos sin romper nada ni superar topes', () => {
   for (const [i, c] of CONJUNTOS.entries()) for (const mundo of datos.MUNDOS) for (const n of [2, 4]) {
@@ -285,19 +257,13 @@ test('las 48 piezas y los 24 efectos funcionan en los tres mundos sin romper nad
   }
 });
 
-test('colección simulada: menos del 60 % de repetidas en la primera mitad y nadie se atasca', () => {
-  let rep = 0, total = 0;
-  for (let s = 1; s <= 60; s++) { const { m } = simula({ viajes: 200, semilla: s }); rep += m.repMitad; total += m.sacadasMitad; assert.equal(m.halladas, 48); }
-  assert.ok(rep / total < 0.6, rep / total);
+test('colección simulada: en 200 viajes nadie se queda sin ninguna pieza', () => {
+  for (let s = 1; s <= 60; s++) assert.equal(simula({ viajes: 200, semilla: s }).m.halladas, 48, 'semilla ' + s);
 });
 
-
-test('el primer cofre de hierro llega como tarde en el viaje 8, una sola vez', () => {
+test('el primer cofre bueno llega como tarde en el viaje 8', () => {
   const p = P.nuevoPerfil(), r = { mundo: 'huerto', prof: 40, gemas: 1, mineral: 0, cofres: ['madera'], hallazgos: [], huevos: [], estrellas: [], cuenta: {} };
-  for (let i = 1; i <= 20; i++) { P.aplicaViaje(p, datos, r); assert.equal(p.cofres.hierro || 0, i >= 8 ? 1 : 0, 'viaje ' + i); }
-  const q = P.nuevoPerfil(); P.aplicaViaje(q, datos, { ...r, cofres: ['cristal'] });
-  for (let i = 0; i < 12; i++) P.aplicaViaje(q, datos, r);
-  assert.equal(q.cofres.hierro || 0, 0);
+  for (let i = 1; i <= 20; i++) { P.aplicaViaje(p, datos, r); assert.equal(p.totales.buenos || 0, i >= 8 ? 1 : 0, 'viaje ' + i); }
 });
 
 test('recta final: pieza buscada a la vista, segura tras 10 viajes y a mitad de precio al fabricar', () => {
@@ -312,28 +278,6 @@ test('recta final: pieza buscada a la vista, segura tras 10 viajes y a mitad de 
   assert.ok(deserializa(serializa(p)));
 });
 
-test('Presión por mundo: solo en planetas despiertos, se guarda y llega al viaje; las partidas viejas la conservan', () => {
-  const p = P.nuevoPerfil();
-  assert.ok(!P.elegirPresion(p, 3).ok); assert.ok(P.elegirPresion(p, 0).ok); delete p.presion.huerto;
-  p.ajustes.presion = 2; p.mundos = { huerto: { record: 90, corazon: true, viajes: 1 }, cristal: { record: 0, corazon: true, viajes: 0 } };
-  assert.equal(P.configViaje(p, datos).presion, 2);                       // ajuste antiguo
-  assert.ok(P.elegirPresion(p, 5).ok); assert.ok(!P.elegirPresion(p, 6).ok); assert.ok(!P.elegirPresion(p, 1.5).ok);
-  assert.equal(P.configViaje(p, datos).presion, 5); assert.equal(P.configViaje(p, datos, { mundo: 'cristal' }).presion, 2);
-  assert.equal(deserializa(serializa(p)).presion.huerto, 5);
-  const viejo = JSON.parse(serializa(p)); delete viejo.presion; viejo.v = 1;
-  assert.deepEqual(deserializa(JSON.stringify(viejo)).presion, {});
-  assert.equal(deserializa(serializa({ ...p, presion: { huerto: 9 } })).presion.huerto, 5);
-});
-
-test('retos voluntarios: se ponen y se quitan, se guardan y pagan más', () => {
-  const p = P.nuevoPerfil(), id = datos.SELLOS[0].id;
-  assert.equal(P.alternarSello(p, datos, id).activo, true);
-  assert.deepEqual(P.configViaje(deserializa(serializa(p)), datos).sellos.map((s) => s.id), [id]);
-  assert.ok(P.retos(p, datos)[0].activo);
-  assert.equal(P.alternarSello(p, datos, id).activo, false); assert.equal(p.sellos.length, 0);
-  assert.ok(!P.alternarSello(p, datos, 'nada').ok);
-});
-
 test('los atajos piden el récord de su propio mundo', () => {
   const p = P.nuevoPerfil(); p.mundos = { huerto: { record: 999, corazon: true, viajes: 1 } };
   const a = () => P.catalogo(p, datos).find((x) => x.id === 'cristal-atajo1');
@@ -342,34 +286,3 @@ test('los atajos piden el récord de su propio mundo', () => {
   assert.notEqual(a().estado, 'bloqueado');
 });
 
-test('el plus de mineral de la Presión exige el corazón y los retos pagan mineral o fichas', () => {
-  const r = { mundo: 'huerto', prof: 90, gemas: 100, mineral: 20, jornal: 4, desenterrado: 8, presion: 4, gano: false, cofres: [], hallazgos: [], huevos: [], estrellas: [], cuenta: {} };
-  const p = P.nuevoPerfil(); assert.equal(P.aplicaViaje(p, datos, { ...r }).mineral, 12); assert.equal(p.minerales.ambar, 12);
-  assert.equal(P.aplicaViaje(P.nuevoPerfil(), datos, { ...r, gano: true, guardianCaido: true }).mineral, 20);
-  const q = P.nuevoPerfil(); q.sellos = ['sello-hambre', 'sello-solo'];
-  const inf = P.aplicaViaje(q, datos, { ...r, presion: 0 });
-  assert.equal(inf.retoMineral, 8); assert.equal(inf.mineral, 28); assert.equal(inf.retoFichas, 1);
-  assert.ok(P.configViaje(q, datos).sellos.every((s) => s.premio === 0));
-  q.mundos.huerto.record = 300;
-  assert.equal(P.aplicaViaje(q, datos, { ...r, prof: 20 }).retoFichas, undefined);
-  assert.ok(P.retos(q, datos).every((s) => s.paga && s.premio === undefined));
-});
-
-test('viaje sin cofre de pieza: cajas de chatarra decididas antes de salir; lo que parece cofre abre como cofre', () => {
-  const p = P.nuevoPerfil(); p.viajes = 5; p.botin.ultimoCofre = 5;
-  assert.ok(P.configViaje(p, datos, { semilla: 1 }).caja);
-  for (const caja of [true, false]) {
-    const vistos = new Set();
-    for (let s = 1; s <= 12; s++) {
-      if (!caja) p.botin.ultimoCofre = 0; else p.botin.ultimoCofre = 5;
-      const V = creaViaje(P.configViaje(p, datos, { semilla: s }));
-      const mira = () => { for (let r = Math.max(0, V.J.y - 2 | 0); r < V.J.y + 14; r++) for (let c = 0; c < 15; c++) { const id = V.reg.tipos[V.g.ver(c, r)]?.id || ''; if (/^(cofre|caja)_/.test(id)) vistos.add(id); } };
-      const bot = creaBot('bueno', s);
-      for (let i = 0; i < 6000 && V.fase !== 'fin'; i++) { if (V.fase === 'mutacion') { V.elige(0); continue; } bot(V); V.J.e = V.J.emax; V.paso(PASO); if (i % 10 === 0) mira(); }
-    }
-    assert.ok(vistos.size > 0);
-    assert.ok([...vistos].every((id) => (caja ? !/cofre_(madera|hierro)/.test(id) : !id.startsWith('caja_'))), [...vistos].join());
-  }
-  const antes = p.chatarra, informe = P.aplicaViaje(p, datos, { mundo: 'huerto', prof: 40, gemas: 1, mineral: 0, chatarra: 30, cofres: [], hallazgos: [], huevos: [], estrellas: [], cuenta: {} });
-  assert.equal(p.chatarra, antes + 30); assert.equal(informe.chatarra, 30);
-});

@@ -22,14 +22,11 @@ test('la Fragua traga gemas sin fin, cada vez más cara, y nunca deja saldo nega
   assert.equal(P.fragua(p, datos).find((x) => x.id === 'prisma').abierto, false);
 });
 
-test('las mutaciones y días especiales se abren con los viajes', async () => {
+test('las mutaciones se abren con los viajes: ninguna al principio, dos como mucho', async () => {
   const datos = (await import('../src/datos/index.js')).default, P = await import('../src/meta/progreso.js');
   const p = P.nuevoPerfil();
-  assert.equal(P.configViaje(p, datos, { semilla: 1 }).evento, null);
-  const antes = P.configViaje(p, datos, { semilla: 1 }).mutaciones.length;
-  const { DESDE } = await import('../src/datos/calendario.js');     // el calendario manda sobre cuándo se abre cada día
-  p.viajes = DESDE.evento.cadena;
-  const c = P.configViaje(p, datos, { semilla: 1 });
-  assert.equal(c.evento.id, 'cadena');
-  assert.ok(c.mutaciones.length > antes);
+  const mira = (viajes) => { p.viajes = viajes; return P.configViaje(p, datos, { semilla: 1 }); };
+  assert.equal(mira(0).mutaciones.length, 0);
+  const c = mira(10);
+  assert.ok(c.mutaciones.length > 0); assert.equal(c.maxMutaciones, 2);
 });
