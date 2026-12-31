@@ -39,3 +39,13 @@ La nota baja con cada pata. Decisión: cabeza grande y un solo cuerpo rechoncho 
 | Bolo | 5 | 4 |
 
 Decisión: salen como «Pronto» (umbral: 7 con los dos jueces). Última idea, sin prisa: la cadena larga de Mordi con la cara y los colores de cada uno. Aviso: los jueces miran fotogramas quietos; la opinión del usuario en su iPhone manda.
+
+## Quinta ronda (jueces nuevos, «primos» de Mordi)
+| | Animación | Ocasional |
+| --- | --- | --- |
+| Mordi | 7 | 7 |
+| Bolo | 7 | 6 |
+| Hilda | 6 | 4 |
+| Zumbo | 6 | 5 |
+
+Decisión: salen los tres, aunque no llegan al 7 con los dos jueces. Motivo del cambio de criterio: usan el movimiento de Mordi, que es el que el usuario aprobó jugando; los fallos comunes también se le achacan a Mordi, y los propios (cuerno, dientes de sierra, alas) se corrigen. Decide el usuario en su iPhone; `src/datos/pronto.js` los retira al momento.
