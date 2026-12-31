@@ -108,7 +108,7 @@ export function creaRender(cv) {
     enViaje = equipo?.linterna ? { linterna: equipo.linterna } : null;
     M.configura({ escala: vista.dpr });
     precarga([`fondo_${V.mundo.id}`, `pj_${V.cfg.personaje.id}`]); // pedidas al empezar: llegan antes de verse
-    const suyo = `guardian_${V.mundo.id}`; setTimeout(() => precarga([suyo]), 6000); // el guardián espera al fondo: que no pese al arrancar
+    const suyo = `guardian_${V.mundo.id}`; setTimeout(() => precarga([suyo]), 1200); // el guardián entra justo detrás del fondo, antes de que se le pueda ver
     fx.limpia(); camara.centra(V, vista); preparaTodo(); camara.centra(V, vista); golpe = 0; pet.x = V.J.x - 2; pet.y = V.J.y - 1;
     fx.conecta(V.bus, () => gemas);
     V.bus.on('sucia', terreno.repinta);
@@ -209,7 +209,7 @@ export function creaRender(cv) {
       const x = X(e.x), y = Y(e.y), r = e.r * C;
       if (y < -r * 2 || y > vista.H + r * 2) continue;
       if (PELIGRO.has(e.def.id)) marca(g, x, y, r * 1.35);
-      if (e.tipo === 'guardian') W.guardian(g, x, y, r * 2.5, t, { mundo: V.mundo.base || id, estado: e.inv > 0 ? 'herido' : e.vida === 1 && e.vidaMax > 1 ? 'furioso' : 'activo', vida: e.vida, vidaMax: e.vidaMax });
+      if (e.tipo === 'guardian') W.guardian(g, x, y, r * 2.5, t, { mundo: V.mundo.base || id, estado: e.inv > 0 ? 'herido' : e.vida === 1 && e.vidaMax > 1 ? 'furioso' : 'activo', aviso: e.pegada > 0 ? 0 : Math.max(0, 1 - Math.min(e.cdRoca ?? 9, e.cdCae ?? 9, e.cdCria ?? 9) / 0.45) });
       else if (W.ENEMIGOS.some((q) => q.id === e.def.id)) W.enemigo(g, x, y, r * 2.3, t, { id: e.def.id, vx: e.vx, botin: e.botin });
       else e.def.dibuja?.(g, x, y, r * 2, t, e);
     }

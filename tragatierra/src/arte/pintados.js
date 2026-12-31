@@ -336,22 +336,22 @@ export function pintaJuego(g, img, H, p, k) {
     g.save(); g.translate(x, y); g.rotate(Math.atan2(m.dy, m.dx)); g.scale(lg, an); g.rotate(-Math.atan2(m.dy, m.dx)); pon(g, sp); g.restore();
   }
   const s = aplana(m.s), volteo = -s; // la portada mira a la izquierda
-  const inclina = va ? m.s * Math.atan2(m.dy, abs(m.dx) + 0.12) * 0.34 + m.dx * 0.16 : 0, lanza = va && muerde ? ab * 5 : 0;
+  const inclina = va ? m.s * Math.atan2(m.dy, abs(m.dx) + 0.12) * 0.34 * min(1, abs(m.dx) * 1.6) + m.dx * 0.16 : 0, lanza = va && muerde ? ab * 5 : 0; // recto abajo o arriba: la cara, derecha
   const gx = entre(Math.round(p.mx * 1.4), -1, 1), gy = entre(Math.round(p.my * 1.4), -1, 1);
   const ojos = e === 'dolor' || roca?.duele ? 'dolor' : e === 'feliz' ? 'feliz' : parp ? 'parp' : e === 'furia' ? 'furia' : casa ? `${Math.round(sen(t * 0.9))},${G > 0.5 ? -1 : 0}` : `${volteo < 0 ? -gx : gx},${gy}`;
   if (roca) { g.save(); g.translate(m.dx * roca.d, m.dy * roca.d); }
   if (casa) { g.save(); g.translate(0, sen(t * 2.4) * 2.5 - G * 9); g.rotate(sen(t * 0.55) * 0.16); }
   const rumbo = Math.atan2(m.dy, m.dx), vuelta = t - m.vuelta < 0.07 && t >= m.vuelta, edad = t - m.dolor;
   g.save();
-  if (cava) { g.translate(m.dx * b.d, m.dy * b.d); g.rotate(rumbo); g.scale(b.s, 1 / Math.sqrt(b.s)); g.rotate(-rumbo); }
+  if (cava) { const sube = 1 + max(0, -m.dy) * 0.6, est = 1 + (b.s - 1) * sube; g.translate(m.dx * b.d * sube, m.dy * b.d * sube); g.rotate(rumbo); g.scale(est, 1 / Math.sqrt(est)); g.rotate(-rumbo); } // hacia arriba, más marcado
   if (e === 'dolor') { const r = max(0, 1 - edad / 0.3); g.translate(-m.dx * 16 * r, -m.dy * 16 * r); }
   if (vuelta) g.scale(0.92, 1.12);
-  g.translate(m.dx * lanza, m.dy * lanza); g.rotate(inclina); g.scale(volteo * d.escala, d.escala);
+  g.translate(m.dx * lanza, m.dy * lanza); g.rotate(inclina + (cava ? [-0.22, 0.12, 0.24, 0][b.k] * (b.k === 3 ? 0 : 1) * s : 0)); g.scale(volteo * d.escala, d.escala); // la cabeza cabecea con el compás
   pon(g, h.base[(((t * 4) | 0) % 2)]);
-  const [bx, by] = d.boca, hx = (volteo < 0 ? -m.dx : m.dx) * 9, hy = m.dy * 6; // cara hacia donde va
+  const [bx, by] = d.boca, hx = (volteo < 0 ? -m.dx : m.dx) * 9, hy = m.dy * (m.dy > 0 ? 14 : 12); // la cara entera mira por donde va
   if (e === 'dolor') linea(g, [bx - 42, by + 42, bx - 10, by + 30, bx + 22, by + 44, bx + 52, by + 26], d.linea, 7);
   else { g.save(); g.translate(bx + hx, by + 6 + hy); g.scale(1, 0.28 + (e === 'habilidad' ? 1.2 : casa ? 0.1 + G * 1.3 : cava ? [0.5, 1.2, 0.12, 0.35][b.k] : ab) * 0.72); g.translate(-bx, -by - 6); pon(g, h.boca); g.restore(); }
-  pon(g, h.gesto(ojos), hx * 0.7, hy * 0.7);
+  pon(g, h.gesto(ojos), hx * 0.7, hy * 0.8);
   g.restore();
   if (casa) g.restore();
   if (roca) { g.restore(); chispazo(g, m.dx * 50, m.dy * 50 + 6, m.dx, m.dy, roca.chispa); }

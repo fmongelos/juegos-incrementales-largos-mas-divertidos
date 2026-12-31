@@ -304,11 +304,27 @@ function tenida(img, color) {
   return c;
 }
 /** Guardián centrado; tam = ancho aproximado en px (~4 celdas). o: {estado:'activo'|'duerme'|'herido'|'furioso'|'vencido'} */
+const GESTOS = new Map(); // por mundo: cuándo atacó y cuándo recibió
+/** Encogerse antes de atacar (o.aviso 0..1), saltar al soltar el golpe y recular al recibirlo. */
+function gestoGuardian(g, t, mundo, e, aviso) {
+  let m = GESTOS.get(mundo);
+  if (!m || t < m.t || t - m.t > 0.3) m = { t, aviso: 0, ataca: -9, herido: -9, e };
+  if (m.aviso > 0.6 && !aviso) m.ataca = t;
+  if (e === 'herido' && m.e !== 'herido') m.herido = t;
+  m.t = t; m.aviso = aviso || 0; m.e = e; GESTOS.set(mundo, m);
+  const h = (t - m.herido) / 0.35, s = (t - m.ataca) / 0.3;
+  let ex = 1, ey = 1, dy = 0, giro = 0;
+  if (h >= 0 && h < 1) { const k = 1 - h; ex = 1 + 0.22 * k; ey = 1 - 0.2 * k; dy = -10 * sen(h * Math.PI); giro = 0.22 * k * sen(h * 14); }
+  else if (s >= 0 && s < 1) { const k = sen(s * Math.PI); ex = 1 - 0.1 * k; ey = 1 + 0.2 * k; dy = -16 * k; }
+  else if (aviso) { ex = 1 + 0.14 * aviso; ey = 1 - 0.16 * aviso; giro = sen(t * 40) * 0.03 * aviso; }
+  g.translate(0, 46 + dy); g.rotate(giro); g.scale(ex, ey); g.translate(0, -46);
+}
 export function guardian(g, x, y, tam, t = 0, o = NADA) {
   const f = GUARDIAN[o.mundo] || GUARDIAN.huerto, e = o.estado || (o.herido ? 'herido' : 'activo');
   const pintada = imagen(`guardian_${o.mundo}`);
   g.save(); g.translate(x, y); g.scale(tam / 100, tam / 100); g.lineJoin = g.lineCap = 'round';
   sombraSuave(g, 6, 12, 58, 52, 0.45);
+  if (e !== 'duerme' && e !== 'vencido') { gestoGuardian(g, t, o.mundo, e, o.aviso); if (o.aviso) halo(g, 0, 0, 74, '#ffd23a', 0.75 * o.aviso); }
   if (e === 'herido') { g.translate(sen(t * 55) * 3, 0); halo(g, 0, 0, 66, '#ffffff', (t * 12) % 2 < 1 ? 0.9 : 0.2); }
   if (e === 'vencido') { g.rotate(sen(t * 2) * 0.12); g.scale(1, 0.92); }
   if (pintada) {
@@ -327,7 +343,7 @@ export function guardian(g, x, y, tam, t = 0, o = NADA) {
   } else f(g, t, e === 'furioso' ? 'activo' : e);
   if (e === 'duerme') zzz(g, 30, -30, 8, t);
   if (e === 'vencido') for (let i = 0; i < 3; i++) { const a = t * 4 + (i * TAU) / 3; vol(g, estrella(cos(a) * 24, -44 + sen(a) * 7, 7), '#ffe04a', '#6a3404', 2); }
-  if (o.vida !== undefined && e !== 'duerme') for (let i = 0; i < (o.vidaMax || 3); i++) { g.save(); g.translate((i - ((o.vidaMax || 3) - 1) / 2) * 17, -63); vol(g, pCorazon(7), i < o.vida ? '#ff3b78' : '#3a2440', '#1d0926', 2); g.restore(); }
+  // la vida no va sobre el guardián (tapaba al jugador): es la barra fija del marcador
   g.restore();
 }
 

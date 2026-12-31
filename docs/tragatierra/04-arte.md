@@ -42,5 +42,4 @@ Recorte: 390x844 y 430x932 van entre barra y botón (se pierde ≤1,5 %). 320x56
 - Título 27 ms, plaza 8 ms. Caché ~28 MB; imágenes 2,8 MB en disco (perezosas), tope 40 MB decodificadas.
 
 ## Animación por piezas
-
-Mordi sale de la portada y los otros siete de C3/C4 (`tools/recortar-personajes.py`). `esqueleto.js`: cabeza pintada (y cuerno de Bolo aparte) sobre cuerpo y extremidades dibujados; cada uno cava, anda, embiste, sufre, celebra y descansa. `articulado.js`: aliados y guardianes, extremidades recortadas por polígono. Como mucho 14 `drawImage` por personaje, sin lienzos nuevos. Retratos de menú: lámina entera. Pasar siempre el mismo objeto de opciones. Comprobación: `node tools/comprobar-animacion.mjs mordi bolo …`. Caja de chatarra: `chatarra.js`. Fondos de menú: `tools/calmar.py`.
+`esqueleto.js`: marionetas cortadas de la pintura (`tools/recortar-personajes.py`, tabla `TITERE`; el costado de Bolo lo pinta `pinta_bolo`). La cabeza va al frente del rumbo; Bolo y Brasa giran enteros (±90°); el resto ladea la cabeza y gira el cuerpo detrás. `golpe(t)`: atrás, estirón, aplastado, recogida (0,5 s; furia 0,4). Cambiar de lado nunca aplasta. Guardianes: `o.aviso` 0..1 los encoge antes de atacar; reculan al recibir. Una pieza pintada nueva sustituye a la recortada con el mismo nombre.

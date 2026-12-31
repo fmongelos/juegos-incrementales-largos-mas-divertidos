@@ -155,7 +155,7 @@ const MARIONETAS = {
   // polilla: cabeza por delante, las grandes alas detrás
   nox: {
     escala: 0.94, talla: { pata: 1.25 }, angulo: comun,
-    guia: { centro: fig([137, 150], 137, 205), cabeza: fig([137, 150], 137, 128), eje: -PI / 2, cuello: 104, tope: 0.55, giro: [-9, 9] },
+    guia: { centro: fig([137, 150], 137, 205), cabeza: fig([137, 150], 137, 128), eje: -PI / 2, cuello: 78, tope: 0.55, giro: [-9, 9] },
   },
 };
 export const ESQUELETOS = MARIONETAS;
@@ -181,6 +181,7 @@ export function hojaEsqueleto(img, d, id, q) {
     if (g === 'furia') { cejas(o, d.ojos, d.linea); tenir(o, 'rgba(255,80,30,.08)'); }
   }));
   for (const g of EXPRESIONES) H.cara(g);
+  for (const s of [...Object.values(H.piezas), H.cara('dolor')]) blanca(H, s); // el destello del golpe, ya hecho: en partida no se crea ningún lienzo
   return H;
 }
 /** La misma estampa en blanco, para el destello del golpe (se hace una vez). */

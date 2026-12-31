@@ -95,3 +95,22 @@ Uso: CSS `url(../../img/calma_tablon.webp) center/cover` (sin más degradado enc
   - Pantallas: estallido corto al oír `caja`, y «+N chatarra» en el resultado si hay `informe.chatarra`.
   - **Arte: falta el dibujo «caja de chatarra»** (cajón de listones abierto con tuercas y muelles; sin tapa abombada, candado ni brillo dorado, para que no se confunda con un cofre), dos variantes: madera y hierro. Ahora hay un provisional en `motor/celdas.js` (`pintaCaja`).
 - Las repetidas se funden solas por defecto; si aún no suben, `o.progreso = {tienes, piden}` («1 de 2»).
+
+## Arte → Pantallas: barra del guardián y botón de habilidad (`src/arte/marcador.js`)
+- `barraGuardian(g, w, h, {nombre, vida, vidaMax, golpe})`: en un canvas fijo bajo el HUD (≈300×44) en lugar de los iconos de `.jefe`. El guardián ya no lleva corazones encima.
+- `botonHabilidad(g, tam, {id, carga, t})`: canvas de 88×88 que llena `.habilidad` (sin fondo, borde ni `<i>` propios); repintar al cambiar `carga`, y cada cuadro si está llena.
+- Lienzos a `tam × devicePixelRatio` y `g.scale` antes de llamar.
+
+## Arte → usuario: piezas sueltas que pedir a Gemini
+Cada pieza, aparte y entera (también lo que hoy tapa otra), mismo trazo y color que la lámina, fondo blanco liso, sin sombra en el suelo. «Lado» = visto de costado mirando a la derecha.
+
+| Personaje | Piezas |
+| --- | --- |
+| Mordi | cabeza sin boca ni ojos; boca abierta; par de ojos; un anillo del cuerpo con sus dos patitas |
+| Bolo (lado) | cabeza sin cuerno; cuerno; caparazón con vientre; brazo; antebrazo con garra; muslo; pierna con pie |
+| Hilda (desde arriba) | cabeza; cuerpo (tórax y abdomen) sin patas; las 4 patas de un lado, separadas y rectas |
+| Zumbo | cabeza con antenas; abdomen; 2 alas; brazo con mano; pata trasera |
+| Perla | cabeza con branquias; cuerpo; cola; brazo; pata trasera |
+| Brasa (lado) | cabeza; cuerpo; cola con llama; pata delantera; pata trasera |
+| Tictac | caja con ojo y llave; brazo con pinza; pierna con pie |
+| Nox | cabeza con antenas; cuerpo con bracitos; ala superior e inferior juntas (una); pata |
