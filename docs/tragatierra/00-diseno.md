@@ -236,3 +236,16 @@ Al abrir una partida anterior: ámbar, chatarra, fichas y lo gastado en cosas re
 
 ### Movimiento
 El patrón es Mordi: una cabeza que manda y un cuerpo que recorre el mismo camino detrás. Se prueban varias versiones de cada criatura con patas y gana la que mejor se lea en movimiento, no en una lámina.
+
+## v4.1: la partida también se poda (loop 4: piloto 8/9/7, nueva 4/3/6 en claridad, simplicidad y ganas)
+Un dedo, cero decisiones con texto a mitad de viaje. Lo que no se entiende sin leer, fuera.
+
+**En pantalla durante el viaje, solo:** energía · gemas · profundidad con el corazón y sus metros · pausa. Con guardián, su barra. Nada más.
+**Se quitan del viaje:** mutaciones (tarjetas, iconos, aro y puntos), carteles SEGURO/RIESGO, botón de habilidad, barra de la boca, números sobre los topos, ámbar y minerales en el suelo, avisos de logros. Un solo mensaje a la vez; números flotantes sumados, no uno por gema.
+**La habilidad de cada personaje salta sola:** al llenar la racha empieza ¡FRENESÍ! con el efecto propio del personaje (Mordi, boca gigante; Bolo, atraviesa la roca; Hilda, atrae todo; Zumbo, vuela rápido). Un botón menos y más fiesta.
+**«ARRASTRA» y la mano:** solo hasta que arrastra por primera vez en su vida. Un anillo suave bajo el dedo, sin línea de puntos.
+**Cada compra se ve:** cartel «¡Imán! Atrae las gemas» un segundo; el imán enseña su anillo al atraer; Bocaza agranda la cabeza y el túnel; Rapidez deja estela.
+**Números pequeños:** todo entre 10. Primeros precios de 30 a 80. En los viajes 1 a 6 siempre alcanza para algo; si no alcanza, la tarjeta dice «faltan 12» con su barra.
+**Cuentas claras:** el total es exactamente lo que se ve sumar; la barra de energía empieza en la cifra de la tarjeta.
+**Primera hora por pasos:** viaje 1-3, solo rejilla y botón. Desde el 4, cofres y Equipo. Desde el 6, la línea de meta. Mapa, al abrirse Grutas. Las tarjetas de otro mundo no se ven hasta llegar.
+**La rejilla no se mueve nunca** cuando aparece algo encima; caben las nueve sin desplazar a 440x868 y 390x844.
