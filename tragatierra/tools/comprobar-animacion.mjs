@@ -19,7 +19,7 @@ try {
   for (const id of ids) {
     const res = await p.evaluate(async (id) => {
       const { personaje } = await import('/src/arte/personajes.js'), { precarga } = await import('/src/arte/imagenes.js');
-      await precarga(['pj_' + id]);
+      await precarga(['pj_' + id, 'pj_mordi']);
       const T = 72, cuadro = (o, t) => { const c = document.createElement('canvas'); c.width = c.height = 3 * T; const g = c.getContext('2d', { willReadFrequently: true }); personaje(g, 1.5 * T, 1.5 * T, 56, t, o); return c; };
       // c girado y corrido respecto al centro
       const mueve = (c, a, dx, dy) => { const d = document.createElement('canvas'); d.width = d.height = c.width; const g = d.getContext('2d', { willReadFrequently: true }); g.translate(c.width / 2 + dx, c.height / 2 + dy); g.rotate(a); g.drawImage(c, -c.width / 2, -c.height / 2); return g.getImageData(0, 0, d.width, d.height).data; };

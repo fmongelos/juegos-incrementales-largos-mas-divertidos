@@ -546,6 +546,9 @@ def main(argv=None):
             cfg = CONFIG[i]
             partes, centro, d, px_por_unidad = figura(i, cfg, Path(propias.get(i, FUENTES / LAMINAS[cfg["lamina"]])))
             d["escala"] = round(1 / px_por_unidad, 4)
+        if i in ("bolo", "hilda", "zumbo"):  # primos de Mordi (src/arte/primos.js): solo la cabeza, el cuerno y el ala
+            partes = {n: p for n, p in partes.items() if n in ("r_cabeza", "r_cuerno", "ala")}
+            d["anim"] = []
         atlas, d["partes"] = empaqueta(partes, centro)
         buf = io.BytesIO()
         atlas.save(buf, "WEBP", quality=84, method=6, alpha_quality=85)

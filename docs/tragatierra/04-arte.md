@@ -42,4 +42,4 @@ Recorte: 390x844 y 430x932 van entre barra y botón (se pierde ≤1,5 %). 320x56
 - Título 27 ms, plaza 8 ms. Caché ~28 MB; imágenes 2,8 MB en disco (perezosas), tope 40 MB decodificadas.
 
 ## Animación por piezas
-En partida, Bolo, Hilda y Zumbo (`primos.js`) usan literalmente el movimiento de Mordi (cabeza, cuatro anillos sobre el rastro, patitas, cola, bocado) con otra piel; cara y emblemas salen de su pintura. Separación mínima entre anillos en medias vueltas; ojos cerrados, dos cuadros. La versión compacta (`arriba.js`) solo con `?mov=compacto#debug`.
+En partida, Bolo, Hilda y Zumbo (`primos.js`) usan literalmente el movimiento de Mordi (cabeza, cuatro anillos sobre el rastro, patitas, cola, bocado) con otra piel; cara y emblemas salen de su pintura. Separación mínima entre anillos en medias vueltas; ojos cerrados, dos cuadros. Anillos con separación mínima y máxima; la cara gira en cuatro cuadros. En menús, el mismo bicho.

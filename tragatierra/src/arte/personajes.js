@@ -4,7 +4,7 @@
 // Unidades del títere: cabeza de radio 34 centrada en (0,0).
 import { imagen, cabe, alCargar } from './imagenes.js';
 import { atlas, pintaJuego, pintaSilueta, encuadre, anclasPintadas } from './pintados.js';
-import { VISTA_ARRIBA, COMPACTO } from './arriba.js';
+import { HAY_PRIMO } from './primos.js';
 import { TAU, TINTA, mezcla, alfa, sombra, luz, pieza, disco, linea, sombraSuave, halo, sprite, escala, lienzo, pCirculo, pElipse, pPoli, pBlando } from './materiales.js';
 
 const sen = Math.sin, cos = Math.cos, abs = Math.abs, min = Math.min, max = Math.max, hyp = Math.hypot;
@@ -421,10 +421,12 @@ const AYUDA = { capa, ruta: (p) => ponRuta(p.o, p.dx, p.dy, p.t, p.S), punto: en
 const TRASERA = { bolo: [30, 76], hilda: [18, 80], zumbo: [36, 92], perla: [62, 100], brasa: [66, 104], tictac: [10, 90], nox: [22, 92] };
 const CAJA_CARA = { hilda: [-60, -58, 120, 104], tictac: [-52, -36, 104, 80], otra: [-54, -36, 108, 84] };
 const AURA = { furia: ['#ffd23a', 96, 0.65], habilidad: [null, 80, 0.55] };
+/** ¿Está ya la pintura? Los primos de Mordi necesitan también la suya. */
+const listo = (id) => !!atlas(id) && (!HAY_PRIMO[id] || !!atlas('mordi'));
 /** Estampa el títere con la cabeza en el origen de g (ya en unidades del títere). */
 function muneco(g, id, t, p, k) {
   const img = atlas(id, PERSONAJES[id].color); // los píxeles de la ilustración; si aún no llegaron, el títere por código
-  if (img) { p.color = PERSONAJES[id].color; pintaJuego(g, img, AYUDA, p, k); return; }
+  if (img && listo(id)) { p.color = PERSONAJES[id].color; pintaJuego(g, img, AYUDA, p, k); return; }
   const T = TITERE[id], { P, col, e } = p, vivo = p.vel > 0.5 ? 12 : 8;
   const yaw = Math.round(p.yaw * 2) / 2, vy = Math.round(p.dy), lean = yaw * 0.13, animo = e === 'dolor' || e === 'feliz' || e === 'furia' || e === 'habilidad' ? e : '';
   const q2 = ((t * vivo * 0.6) | 0) & 1, f3 = ((t * 6) | 0) % 3;
@@ -507,7 +509,6 @@ export function personaje(g, x, y, tam, t, o = NADA) {
     if (o.sombra !== false) { g.fillStyle = 'rgba(20,4,30,.26)'; g.beginPath(); g.ellipse(-cos(ang) * 10 + 4, -sen(ang) * 10 + 12, 46, 40, 0, 0, TAU); g.fill(); }
     if (A) { const color = A[0] || P.claro, r = g.createRadialGradient(0, 0, 0, 0, 0, A[1]); r.addColorStop(0.3, alfa(color, A[2])); r.addColorStop(1, alfa(color, 0)); g.fillStyle = r; g.beginPath(); g.arc(0, 0, A[1], 0, TAU); g.fill(); }
     if (e === 'dolor') g.translate(sen(t * 40) * 2.5, 0);
-    else if (COMPACTO && VISTA_ARRIBA[id] && o.cola) { /* vista cenital: se mueve sola, sin vaivén */ }
     else g.translate(0, e === 'feliz' ? -abs(sen(t * 9)) * 5 : sen(t * (e === 'muerde' ? 9 : 2.6)) * 1.2);
   } else {
     if (o.sombra !== false) capa(g, k, 'sombra', -54, -50, 108, 100, -cos(ang) * 12 + 5, -sen(ang) * 12 + 9, (q) => sombraSuave(q, 0, 0, 52, 48, 0.32));
@@ -528,7 +529,7 @@ const POSE = {
 };
 const RASTRO = [{ x: 0, y: 0 }, { x: 0, y: 0 }, { x: 0, y: 0 }];
 function pintaRetrato(g, id, t, o) {
-  const [sv, xv, yv, ang, ruta] = POSE[id], [s, x, y] = atlas(id) ? encuadre(id) : [sv, xv, yv], e = o.estado || 'reposo', P = PERSONAJES[id];
+  const [sv, xv, yv, ang, ruta] = POSE[HAY_PRIMO[id] && listo(id) ? 'mordi' : id], [s, x, y] = atlas(id) ? encuadre(id) : [sv, xv, yv], e = o.estado || 'reposo', P = PERSONAJES[id];
   const cola = ruta.map((q, i) => { RASTRO[i].x = q[0] + sen(t * 2 + i) * 2 * i; RASTRO[i].y = q[1]; return RASTRO[i]; });
   const m = g.getTransform(), dens = hyp(m.a, m.b) || 1, kk = Math.max(0.25, Math.round(s * dens * 16) / 16), u = kk / dens;
   g.save(); g.translate(x, y); g.scale(u, u);
@@ -548,14 +549,14 @@ function repintaAlLlegar(g, id, tam, pinta) {
 }
 alCargar((llego) => {
   for (let i = pendientes.length - 1; i >= 0; i--) {
-    const q = pendientes[i]; if (llego !== `pj_${q.id}`) continue;
+    const q = pendientes[i]; if ((llego !== `pj_${q.id}` && !(HAY_PRIMO[q.id] && llego === 'pj_mordi')) || !listo(q.id)) continue;
     pendientes.splice(i, 1);
     q.g.save(); q.g.setTransform(1, 0, 0, 1, 0, 0); q.g.clearRect(0, 0, q.g.canvas.width, q.g.canvas.height); q.g.setTransform(q.m); q.pinta(); q.g.restore();
   }
 });
 export function retrato(g, x, y, tam, t, o = NADA) {
   const id = TITERE[o.id] ? o.id : 'mordi', P = PERSONAJES[id], col = { color: P.color, claro: P.claro };
-  if (!atlas(id)) repintaAlLlegar(g, id, tam, () => { const c = { color: P.color, claro: P.claro }; Object.assign(P, col); retrato(g, x, y, tam, t, o); Object.assign(P, c); });
+  if (!listo(id)) repintaAlLlegar(g, id, tam, () => { const c = { color: P.color, claro: P.claro }; Object.assign(P, col); retrato(g, x, y, tam, t, o); Object.assign(P, c); });
   g.save(); g.translate(x, y); g.scale(tam / 100, tam / 100);
   if (o.fondo) {
     const s = sprite('retfondo' + id + Math.round(tam), tam, tam, (q) => {
@@ -574,10 +575,10 @@ export function retrato(g, x, y, tam, t, o = NADA) {
 export function silueta(g, x, y, tam, t, o = NADA) {
   const id = TITERE[o.id] ? o.id : 'mordi', P = PERSONAJES[id];
   const pintada = imagen(`silueta_${id}`);
-  if (!atlas(id)) repintaAlLlegar(g, id, tam, () => silueta(g, x, y, tam, t, o));
+  if (!listo(id)) repintaAlLlegar(g, id, tam, () => silueta(g, x, y, tam, t, o));
   halo(g, x, y, tam * 0.62, mezcla(P.color, '#ffffff', 0.45), 0.7); // la despega de fondos oscuros
   const img = atlas(id);
-  if (img) {
+  if (img && listo(id)) {
     const [s, ex, ey] = encuadre(id), m = g.getTransform(), dens = Math.hypot(m.a, m.b) || 1, u = s * tam / 100, k = Math.max(0.25, Math.round(u * dens * 16) / 16);
     g.save(); g.translate(x + (ex * tam) / 100, y + (ey * tam) / 100); g.scale(k / dens, k / dens);
     pintaSilueta(g, img, AYUDA, id, k, mezcla(P.color, '#ffffff', 0.55)); g.restore(); return;

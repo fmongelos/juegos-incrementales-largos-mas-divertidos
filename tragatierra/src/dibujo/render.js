@@ -107,7 +107,7 @@ export function creaRender(cv) {
     // en la partida solo va el farolillo, que flota aparte: el resto taparía la cara
     enViaje = equipo?.linterna ? { linterna: equipo.linterna } : null;
     M.configura({ escala: vista.dpr });
-    precarga([`fondo_${V.mundo.id}`, `pj_${V.cfg.personaje.id}`]); // pedidas al empezar: llegan antes de verse
+    precarga([`fondo_${V.mundo.id}`, `pj_${V.cfg.personaje.id}`, 'pj_mordi']); // pj_mordi: sus primos usan su dibujo; pedidas al empezar, llegan antes de verse
     const suyo = `guardian_${V.mundo.id}`; setTimeout(() => precarga([suyo]), 1200); // el guardián entra justo detrás del fondo, antes de que se le pueda ver
     fx.limpia(); camara.centra(V, vista); preparaTodo(); camara.centra(V, vista); golpe = 0; pet.x = V.J.x - 2; pet.y = V.J.y - 1;
     fx.conecta(V.bus, () => gemas);

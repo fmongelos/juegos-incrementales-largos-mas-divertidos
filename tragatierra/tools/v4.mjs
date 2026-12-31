@@ -28,7 +28,13 @@ export function simula(tipo, semilla, horas = 8) {
     const r = juega(cfg, tipo), inf = P.aplicaViaje(p, datos, r);
     seg += r.dur + MENU;
     const compras = [];
-    for (;;) {
+    if (process.env.LIBRE) {                 // calibrar: niveles regalados a ritmo fijo, para medir dureza e ingresos sin precios
+      for (let deuda = Math.floor(i * process.env.LIBRE) - Math.floor((i - 1) * process.env.LIBRE); deuda > 0; deuda--) {
+        const c = T.tarjetas(p).filter((t) => t.estado === 'comprable' || t.estado === 'cara').sort((a, b) => a.nivel / a.max - b.nivel / b.max)[0];
+        if (!c) break;
+        const g = p.gemas; p.gemas = c.precio; T.comprar(p, c.id); p.gemas = g; compras.push(c.id);
+      }
+    } else for (;;) {
       const c = T.tarjetas(p).filter((t) => t.estado === 'comprable').sort((a, b) => a.precio - b.precio)[0];
       if (!c || !T.comprar(p, c.id).ok) break;
       compras.push(c.id);

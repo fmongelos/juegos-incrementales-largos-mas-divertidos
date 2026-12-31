@@ -2,18 +2,18 @@
 // afinan sobre el rastro, patitas, cola y bocado; la rama de Mordi en pintados.js) con otra piel. La cara, los ojos
 // y los emblemas salen de la pintura de Gemini de cada uno. Devuelve una hoja con la misma forma que la de Mordi.
 import { TAU } from './materiales.js';
-import { hornea, parpado, cejas } from './pintados.js';
+import { hornea, parpado, cejas, tenir, tono } from './pintados.js';
 
 const sen = Math.sin, cos = Math.cos, min = Math.min, max = Math.max, PI = Math.PI;
 const RADIOS = [27.5, 24, 20.5, 16.5]; // los anillos de Mordi
 
 // k: unidades del títere por píxel de su pintura; centro: el de la cabeza; espejo: la cara mira como la de Mordi (a la izquierda)
 const PRIMOS = {
-  bolo: { k: 0.37, centro: [22, -84], espejo: -1, piel: '#4792cb', linea: '#1a1440', boca: [30, -55], tapaBoca: [38, -46, 50, 22], cuerpo: '#3f8cc6', claro: '#a9dcf2',
+  bolo: { propio: '#2f9fdc', k: 0.37, centro: [22, -84], espejo: -1, piel: '#4792cb', linea: '#1a1440', boca: [30, -55], tapaBoca: [38, -46, 50, 22], cuerpo: '#3f8cc6', claro: '#a9dcf2',
     // de frente como Mordi: el ojo grande, dos veces (el del fondo de la pintura no se leía)
     ojos: [[-23, -105, 25.5, 28.4, 0], [76, -103, 22, 25, 0]], tapaOjo: [102.6, -99.9, 15, 25] },
-  hilda: { k: 0.48, centro: [-5, -72], espejo: 1, piel: '#9a6cc4', parpado: '#a774a9', linea: '#2a0f36', boca: [-5.4, -56], tapaBoca: [-5, -52, 22, 9], cuerpo: '#8a57b8', claro: '#c9a0ea' },
-  zumbo: { k: 0.355, centro: [-19, -72], espejo: 1, piel: '#f8cf5c', linea: '#2a1408', boca: [-32.4, -34], tapaBoca: [-32, -26, 34, 20], cuerpo: '#f8c63a', claro: '#ffe68a' },
+  hilda: { propio: '#9563d8', k: 0.48, centro: [-5, -72], espejo: 1, piel: '#9a6cc4', parpado: '#b892d2', linea: '#2a0f36', boca: [-5.4, -59], tapaBoca: [-5, -52, 22, 9], cuerpo: '#74429f', claro: '#b183d8', luz: 'rgba(255,232,255,.26)' },
+  zumbo: { propio: '#ffc52e', k: 0.355, centro: [-19, -72], espejo: 1, piel: '#f8cf5c', linea: '#2a1408', boca: [-32.4, -34], tapaBoca: [-32, -26, 34, 20], cuerpo: '#f8c63a', claro: '#ffe68a' },
 };
 export const HAY_PRIMO = PRIMOS;
 
@@ -47,14 +47,8 @@ function volumen(g, r) { // la luz de arriba a la izquierda, como en Mordi
 }
 function anillo(g, img, d, id, P, i, r, paso, pies) {
   if (pies) patitas(g, id, P, r, paso);
-  if (id === 'zumbo' && i === 0) for (const l of [-1, 1]) { // alitas en el primer anillo; las dos posturas del paso las baten
-    const a = d.partes.ala;
-    g.save(); g.translate(l * r * 0.55, -r * 0.6); g.scale(l, 1); g.rotate(paso > 0 ? -0.22 : 0.12); g.globalAlpha = 0.92; const k = (r * 1.3) / a[3];
-    g.drawImage(img, a[0], a[1], a[2], a[3], -a[2] * k * 0.12, -a[3] * k * 0.9, a[2] * k, a[3] * k); g.restore();
-  }
   const forma = () => {
-    if (id === 'hilda') { g.beginPath(); const n = 18; for (let j = 0; j <= n * 2; j++) { const a = (j / (n * 2)) * TAU, q = r * (j % 2 ? 1.1 : 0.96); g[j ? 'lineTo' : 'moveTo'](cos(a) * q, sen(a) * q); } g.closePath(); }
-    else if (id === 'bolo' && i === 0) { g.beginPath(); g.moveTo(0, -r * 1.14); g.bezierCurveTo(r * 0.8, -r * 1.14, r * 1.24, -r * 0.5, r * 1.14, r * 0.2); g.bezierCurveTo(r * 1.02, r * 0.86, r * 0.55, r, 0, r); g.bezierCurveTo(-r * 0.55, r, -r * 1.02, r * 0.86, -r * 1.14, r * 0.2); g.bezierCurveTo(-r * 1.24, -r * 0.5, -r * 0.8, -r * 1.14, 0, -r * 1.14); g.closePath(); }
+    if (id === 'bolo' && i === 0) { g.beginPath(); g.moveTo(0, -r * 1.14); g.bezierCurveTo(r * 0.8, -r * 1.14, r * 1.24, -r * 0.5, r * 1.14, r * 0.2); g.bezierCurveTo(r * 1.02, r * 0.86, r * 0.55, r, 0, r); g.bezierCurveTo(-r * 0.55, r, -r * 1.02, r * 0.86, -r * 1.14, r * 0.2); g.bezierCurveTo(-r * 1.24, -r * 0.5, -r * 0.8, -r * 1.14, 0, -r * 1.14); g.closePath(); }
     else ovalo(g, 0, 0, r, r * 0.97);
   };
   const oscuro = id === 'zumbo' && i % 2 === 1;
@@ -68,10 +62,21 @@ function anillo(g, img, d, id, P, i, r, paso, pies) {
     g.beginPath(); g.moveTo(0, -r * 0.75); g.quadraticCurveTo(r * 0.16, -r * 0.2, r * 0.52, -r * 0.08); g.quadraticCurveTo(r * 0.14, 0, 0, r * 0.3); g.quadraticCurveTo(-r * 0.14, 0, -r * 0.52, -r * 0.08); g.quadraticCurveTo(-r * 0.16, -r * 0.2, 0, -r * 0.75); g.fill();
     ovalo(g, 0, r * 1.12, r * 1.1, r * 0.62); relleno(g, P.claro, '#6a3c94', r * 0.08);
   } else if (!oscuro) { ovalo(g, 0, r * 1.12, r * 1.15, r * 0.66); relleno(g, P.claro, '#b97d14', r * 0.08); g.fillStyle = '#55321f'; g.fillRect(-r * 0.16, -r * 1.2, r * 0.32, r * 1.75); }
-  else { g.fillStyle = '#f8c63a'; g.fillRect(-r * 0.14, -r * 1.2, r * 0.28, r * 1.6); ovalo(g, 0, r * 1.12, r * 1.15, r * 0.66); relleno(g, '#7a5236', P.linea, r * 0.06); }
+  else { g.fillStyle = P.cuerpo; g.fillRect(-r * 0.14, -r * 1.2, r * 0.28, r * 1.6); ovalo(g, 0, r * 1.12, r * 1.15, r * 0.66); relleno(g, '#7a5236', P.linea, r * 0.06); }
   volumen(g, r);
   g.restore();
   forma(); g.lineWidth = r * 0.14; g.lineJoin = 'round'; g.strokeStyle = P.linea; g.stroke();
+  if (id === 'zumbo' && i === 0) for (const l of [-1, 1]) { // las dos posturas del paso las baten
+    const a = d.partes.ala, k = (r * 0.82) / a[3];
+    g.save(); g.translate(l * r * 0.3, -r * 0.62); g.scale(l, 1); g.rotate(paso > 0 ? -0.2 : 0.14); g.globalAlpha = 0.95;
+    g.drawImage(img, a[0], a[1], a[2], a[3], -a[2] * k * 0.12, -a[3] * k * 0.92, a[2] * k, a[3] * k); g.restore();
+    ovalo(g, l * r * 0.3, -r * 0.62, r * 0.09, r * 0.09); relleno(g, '#5a3a28', P.linea, r * 0.06);
+  }
+  if (id === 'hilda') { // pelusa clara por el borde de arriba
+    g.lineCap = 'round'; g.strokeStyle = 'rgba(214,182,244,.75)'; g.lineWidth = r * 0.06; g.beginPath();
+    for (let j = 0; j <= 7; j++) { const a = PI * (1.08 + j * 0.12); g.moveTo(cos(a) * r * 0.84, sen(a) * r * 0.82); g.quadraticCurveTo(cos(a + 0.1) * r * 0.95, sen(a + 0.1) * r * 0.93, cos(a + 0.05) * r * 0.98, sen(a + 0.05) * r * 0.96); }
+    g.stroke();
+  }
 }
 /** La punta de la cola (apunta a +x; la rama de Mordi la orienta hacia atrás). */
 function cola(g, id, P) {
@@ -80,7 +85,7 @@ function cola(g, id, P) {
     g.beginPath(); g.moveTo(8, 0); g.quadraticCurveTo(17, -4, 24, 1); g.lineWidth = 2; g.strokeStyle = '#f4ecff'; g.stroke();
     ovalo(g, 0, 0, 11, 11); relleno(g, P.cuerpo, P.linea, 3.4); ovalo(g, 2.5, 0, 5.6, 5.6); relleno(g, P.claro, P.linea, 1.8); ovalo(g, 3, 0, 1.8, 1.8); g.fillStyle = P.linea; g.fill();
   } else if (id === 'zumbo') { // aguijón
-    g.beginPath(); g.moveTo(-6, -10); g.quadraticCurveTo(8, -9, 22, 0); g.quadraticCurveTo(8, 9, -6, 10); g.closePath(); relleno(g, '#f8c63a', P.linea, 3.4);
+    g.beginPath(); g.moveTo(-6, -10); g.quadraticCurveTo(8, -9, 22, 0); g.quadraticCurveTo(8, 9, -6, 10); g.closePath(); relleno(g, P.cuerpo, P.linea, 3.4);
     g.beginPath(); g.moveTo(8, -5); g.quadraticCurveTo(16, -3, 22, 0); g.quadraticCurveTo(16, 3, 8, 5); g.closePath(); relleno(g, '#3a2318', P.linea, 2);
   } else {
     g.beginPath(); g.moveTo(-6, -10); g.quadraticCurveTo(12, -9, 17, 0); g.quadraticCurveTo(12, 9, -6, 10); g.closePath(); relleno(g, P.cuerpo, P.linea, 3.4);
@@ -89,8 +94,10 @@ function cola(g, id, P) {
 }
 
 /** img/d: atlas del primo; boca: {img, d} de Mordi. qa: píxeles por unidad. Misma forma que hojaMordi. */
-export function hojaPrimo(img, d, id, mordi, q) {
-  const P = PRIMOS[id], e = mordi.d.escala, a = q * e, k = P.k / e, m = P.espejo, [cx, cy] = P.centro;
+export function hojaPrimo(img, d, id, mordi, q, col) {
+  let P = PRIMOS[id];
+  if (col && col !== P.propio) { P = { ...P }; for (const c of ['piel', 'parpado', 'cuerpo', 'claro']) if (P[c]) P[c] = tono(P[c], P.propio, col); }
+  const e = mordi.d.escala, a = q * e, k = P.k / e, m = P.espejo, [cx, cy] = P.centro;
   const aqui = (g) => { g.scale(m * k, k); g.translate(-cx, -cy); }; // de píxeles de su pintura a los de Mordi
   const punto = (x, y) => [m * k * (x - cx), k * (y - cy)];
   const ojos = P.ojos || d.ojos, [sx, sy, srx] = d.ojos[0];
@@ -105,13 +112,24 @@ export function hojaPrimo(img, d, id, mordi, q) {
   H.bola = hornea(q, -28, -28, 56, 56, (g) => cola(g, id, P)); H.punta = true;
   const base = hornea(a, -82 / e, -84 / e, 160 / e, 136 / e, (g) => {
     aqui(g);
-    trozo(g, img, d, 'r_cabeza');
+    if (id === 'hilda') { // cabeza redonda: sin las garras pintadas sobre la boca
+      g.save(); ovalo(g, -5, -82, 74, 63); g.clip(); trozo(g, img, d, 'r_cabeza'); tapa(g, -5, -40, 62, 25, P.piel); g.restore();
+    } else trozo(g, img, d, 'r_cabeza');
     for (const [x, y, rx, ry] of d.ojos) tapa(g, x, y, rx * 1.12, ry * 1.1, P.piel);
     if (P.tapaOjo) tapa(g, ...P.tapaOjo, P.piel);
     tapa(g, ...P.tapaBoca, P.piel);
     if (id === 'bolo') { // un cuerno corto y centrado en la frente
       const [hx, hy] = d.rig.cuerno;
-      g.save(); g.translate(22, -120); g.rotate(-0.16); g.scale(0.56, 0.56); g.translate(-hx, -hy); trozo(g, img, d, 'r_cuerno'); g.restore();
+      g.save(); g.translate(20, -147); g.rotate(-0.16); g.scale(0.39, 0.39); g.translate(-hx, -hy); trozo(g, img, d, 'r_cuerno'); g.restore();
+    }
+    if (id === 'hilda') { // más clara que el cuerpo, con su borde, mejillas y las garritas debajo de la boca
+      g.globalCompositeOperation = 'source-atop'; g.fillStyle = P.luz; g.fillRect(-90, -160, 180, 180); g.globalCompositeOperation = 'source-over';
+      ovalo(g, -5, -82, 74, 63); g.lineWidth = 7; g.strokeStyle = P.linea; g.stroke();
+      for (const l of [-1, 1]) { ovalo(g, -5 + l * 48, -56, 11, 7); g.fillStyle = 'rgba(240,170,80,.85)'; g.fill(); }
+      for (const l of [-1, 1]) {
+        g.save(); g.translate(-5 + l * 27, -18); g.scale(l, 1);
+        g.beginPath(); g.moveTo(-7, -7); g.bezierCurveTo(14, -12, 22, 8, 4, 22); g.bezierCurveTo(6, 9, -2, 8, -11, 5); g.closePath(); g.lineJoin = 'round'; relleno(g, P.claro, P.linea, 5.5); g.restore();
+      }
     }
   });
   H.base = [base, base];
