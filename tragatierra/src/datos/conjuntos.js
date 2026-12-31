@@ -73,6 +73,10 @@ export const CONJUNTOS = [
     } } }),
 ];
 
+// La mejora permanente, en palabras de quien juega.
+const PREMIO = {"topo": "Giras más rápido siempre", "raiz": "Las raíces rinden más", "hojalatero": "La racha dura más", "granjero": "Rompes piedra antes", "despensa": "Cada viaje dura más", "madriguero": "Empiezas sin gastar energía", "cazador": "Aguantas ante los guardianes", "cantor": "Los cristales rinden más", "costurera": "Excavas más rápido", "zangano": "La miel frena menos", "cerero": "Los golpes quitan menos", "corona": "Tus aliados muerden más"};
+for (const x of CONJUNTOS) x.premio = PREMIO[x.id];
+
 // Con las cuatro puestas, estos conjuntos se quedan sin las pegas de sus piezas.
 const porId = (id) => CONJUNTOS.find((c) => c.id === id);
 for (const id of ['topo', 'raiz', 'hojalatero', 'granjero', 'cazador']) { porId(id).sinPegas = true; porId(id).cuatro.desc += '. Sus piezas pierden las pegas'; }

@@ -19,6 +19,21 @@ const senal = (cada, radio, sirve, marca, color) => paso((ctx, yo, dt) => {
 });
 
 const p = (nombre, desc, contra, mods, ganchos) => ({ nombre, desc, contra, mods: mods || undefined, ganchos });
+// el efecto en cuatro palabras como mucho, para la tarjeta del cofre
+const CORTO = {
+  topo: ["Giras, muerdes doble", "Tu túnel te impulsa", "Ves cuevas cercanas", "Doble toque: saltas"],
+  raiz: ["Tu estela frena enemigos", "La raíz te cubre", "Ves la raíz cercana", "Un último aliento"],
+  hojalatero: ["Cortas raíces al lado", "Rebotas en los bordes", "Señala los hallazgos", "Atrae las gemas"],
+  granjero: ["Arrastras las rocas", "Girando apartas enemigos", "Las luces dan más", "Bifurcación da energía"],
+  despensa: ["Gema gorda arrastra vecinas", "En recto, más rápido", "Recoge luz cercana", "Mutas antes"],
+  madriguero: ["Bocado más ancho", "Primer golpe gratis", "Cada estrato da energía", "Poca energía, gastas menos"],
+  cazador: ["Topo cazado da energía", "Los topos roban menos", "Ves a los topos", "Parado, atraes topos"],
+  cantor: ["La roca abre lados", "Cada golpe deja energía", "Ves las gemas gordas", "Cuarta gema quiebra otra"],
+  costurera: ["Vas más rápido", "Las rocas duelen menos", "Parado, ves gemas ocultas", "La racha aguanta golpes"],
+  zangano: ["La miel da energía", "Enemigos te ven tarde", "Ves cuevas cerradas", "Quieto recuperas energía"],
+  cerero: ["Muerdes más ancho", "La piedra se ablanda", "Las luces dan más", "Sellas tu túnel"],
+  corona: ["Quinto bocado, doble gema", "Aliados muerden más", "Aliados llegan más lejos", "Tu habilidad anima aliados"],
+};
 const TABLA = {
   topo: [
     p('Palas', 'Al girar muerdes el doble de ancho', 'En recto vas algo más lento', M((st) => { st.vel *= 0.99; }), paso((ctx, yo, dt) => { if (giroDe(ctx, yo) > 0.04) { const [x, y] = delante(ctx, 0.5); ctx.muerde(x, y, ctx.J.rad * 1.1, dt * 0.3 * k(yo)); } })),
@@ -142,5 +157,5 @@ const TABLA = {
 };
 
 export const PIEZAS = CONJUNTOS.flatMap((c) => TABLA[c.id].map((q, i) => ({
-  id: c.id + '-' + HUECOS[i], conjunto: c.id, hueco: HUECOS[i], ranura: HUECOS[i], rareza: c.rareza, mundo: c.mundo, fuente: c.id === 'corona' && HUECOS[i] === 'amuleto' ? 'jefe' : c.fuente, ...q,
+  id: c.id + '-' + HUECOS[i], corto: CORTO[c.id][i], conjunto: c.id, hueco: HUECOS[i], ranura: HUECOS[i], rareza: c.rareza, mundo: c.mundo, fuente: c.id === 'corona' && HUECOS[i] === 'amuleto' ? 'jefe' : c.fuente, ...q,
 })));

@@ -249,8 +249,8 @@ export function aplicaViaje(p, datos, r) {
   T.sigueMeta(p, datos, hecha, r.cuenta, lograda);
   // si la meta que sale ahora ya la cumplió este viaje, se cobra aquí mismo (nunca «0/60» después de bajar 87 m)
   for (let k = 0; vale && k < 3; k++) {
-    const x = T.metaActual(p, datos);
-    if (!x || x.m.mundo !== mundo.id || !T.yaCumplida(x, r.cuenta, r.prof - salida)) break;
+    const x = T.metaActual(p, datos, true);
+    if (!x || x.m.mundo !== mundo.id || !T.yaCumplida(x, r.cuenta, Math.max(r.prof - salida, x.s.como || x.s.si ? 0 : rm.record))) break;
     registroMision(p, x.m.id).estrellas[x.i] = true;
     cobraMeta(p, datos, x, informe);
     T.sigueMeta(p, datos, x, r.cuenta, true);

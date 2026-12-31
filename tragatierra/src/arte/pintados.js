@@ -2,7 +2,7 @@
 // personajes.js dibuja la versión por código.
 import { RECORTES } from './recortes-datos.js';
 import { imagen } from './imagenes.js';
-import { ESQUELETOS, hojaEsqueleto, pintaEsqueleto, golpe, terrones, rebote, chispazo } from './esqueleto.js';
+import { ESQUELETOS, hojaEsqueleto, pintaEsqueleto, golpe, rebote, chispazo } from './esqueleto.js';
 import { VISTA_ARRIBA, pintaArriba } from './arriba.js';
 import { TAU, TINTA, mezcla, disco, linea, halo, pElipse } from './materiales.js';
 
@@ -285,6 +285,19 @@ export function cabezazo(g, b, dx, dy) {
   g.translate(dx * b.d * sube, dy * b.d * sube); g.rotate(rumbo); g.scale(est, 1 / Math.sqrt(est)); g.rotate(-rumbo);
 }
 
+/** Los terrones del bocado (tramos 7 a 13 del compás): saltan por los lados del rumbo, sin pasar sobre la cara. */
+export function terronesLados(g, dx, dy, f) {
+  if (f < 7 || f >= 13) return;
+  const v = (f - 7) / 6;
+  g.lineJoin = 'round'; g.lineWidth = 2; g.strokeStyle = TINTA;
+  for (const [l, mas, r] of [[1, 0, 6.5], [-1, 4, 6], [1, 12, 4], [-1, 14, 3.6]]) {
+    const lado = l * (43 + v * 18 + mas * 0.4), del = 26 - v * 18 - mas, x = dx * del - dy * lado, y = dy * del + dx * lado, rr = r * (1 - v * 0.45);
+    g.fillStyle = r > 4 ? '#8a5634' : '#d39a5c'; g.beginPath();
+    for (let i = 0; i < 5; i++) { const an = v * 5 + mas + (i / 5) * TAU, q = rr * (i % 2 ? 0.7 : 1.15); g[i ? 'lineTo' : 'moveTo'](x + cos(an) * q, y + sen(an) * q); }
+    g.closePath(); g.stroke(); g.fill();
+  }
+}
+
 /**
  * Personaje en juego. g ya está en unidades del títere con el origen en la cabeza. H: {ruta, punto}.
  * p: pose de personajes.js; k: píxeles por unidad. Como mucho 14 drawImage y ningún lienzo nuevo tras la primera vez.
@@ -356,6 +369,7 @@ export function pintaJuego(g, img, H, p, k) {
   if (roca) { g.save(); g.translate(m.dx * roca.d, m.dy * roca.d); }
   if (casa) { g.save(); g.translate(0, sen(t * 2.4) * 2.5 - G * 9); g.rotate(sen(t * 0.55) * 0.16); }
   const rumbo = Math.atan2(m.dy, m.dx), vuelta = t - m.vuelta < 0.07 && t >= m.vuelta, edad = t - m.dolor;
+  if (cava && !roca) terronesLados(g, m.dx, m.dy, b.f); // debajo de la cabeza y a los lados: nunca sobre la cara
   g.save();
   if (cava) cabezazo(g, b, m.dx, m.dy);
   if (e === 'dolor') { const r = max(0, 1 - edad / 0.3); g.translate(-m.dx * 16 * r, -m.dy * 16 * r); }
@@ -369,7 +383,6 @@ export function pintaJuego(g, img, H, p, k) {
   g.restore();
   if (casa) g.restore();
   if (roca) { g.restore(); chispazo(g, m.dx * 50, m.dy * 50 + 6, m.dx, m.dy, roca.chispa); }
-  else if (cava && b.f >= 7 && b.f < 13) terrones(g, m.dx * 46, m.dy * 46 + 8, m.dx, m.dy, (b.f - 7) / 6);
   if (e === 'dolor' && edad >= 0 && edad < 0.07) { g.save(); g.globalAlpha = 0.75; g.fillStyle = '#fff'; g.beginPath(); g.arc(-m.dx * 16, -m.dy * 16, 44, 0, TAU); g.fill(); g.restore(); }
 }
 

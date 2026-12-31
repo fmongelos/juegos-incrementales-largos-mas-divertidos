@@ -29,3 +29,13 @@ Dirección clara y sin saltos, pero «una pegatina que gira». Decisión: todos 
 | Bolo | 4 | 3 |
 
 La nota baja con cada pata. Decisión: cabeza grande y un solo cuerpo rechoncho pegado a ella, patitas mínimas que asoman, nada de piezas sueltas.
+
+## Cuarta ronda (jueces nuevos, un solo cuerpo rechoncho)
+| | Animación | Ocasional |
+| --- | --- | --- |
+| Mordi | 8 | 8 |
+| Zumbo | 7 | 5 |
+| Hilda | 6 | 3 |
+| Bolo | 5 | 4 |
+
+Decisión: salen como «Pronto» (umbral: 7 con los dos jueces). Última idea, sin prisa: la cadena larga de Mordi con la cara y los colores de cada uno. Aviso: los jueces miran fotogramas quietos; la opinión del usuario en su iPhone manda.

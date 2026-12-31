@@ -59,6 +59,14 @@ function mira() {
   const raro = texto.match(/\b(null|undefined|NaN)\b|\[object/); if (raro) r.push('texto roto: ' + raro[0]);
   const viejo = texto.match(/\b(mineral|fichas?|chatarra|ámbar|plaza|ruleta|bazar|misiones|mascotas?)\b/i); if (viejo && !hoja) r.push('nombra algo retirado: ' + viejo[0]);
   for (const n of raiz.querySelectorAll('.p-medio *, .p-barra *, .p-cab *, .p-hallazgo *, .hoja *')) { const b = n.getBoundingClientRect(); if (b.width && (b.right > W + 1 || b.left < -1)) { r.push('se sale de ancho: ' + nombre(n)); break; } }
+  // con cofre: siguen los metros y las gemas, la pieza cabe en una fila y se ven seis tarjetas
+  const h = raiz.querySelector('.p-hallazgo');
+  if (h && !hoja) {
+    if (h.offsetHeight > 84 || h.scrollHeight > h.clientHeight + 1) r.push(`la tarjeta del cofre mide ${h.scrollHeight}px`);
+    if (!/\d+ m/.test(raiz.querySelector('.p-corto')?.textContent || '')) r.push('el cofre tapa los metros');
+    const pie = raiz.querySelector('.p-pie').getBoundingClientRect().top, seis = [...raiz.querySelectorAll('.p-carta')].slice(0, 6).filter((n) => n.getBoundingClientRect().bottom <= pie + 2).length;
+    if (seis < 6) r.push(`con cofre solo se ven ${seis} tarjetas`);
+  }
   return { r };
 }
 

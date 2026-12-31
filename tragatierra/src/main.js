@@ -16,6 +16,7 @@ import * as ajustes from './ui/ajustes.js';
 import { confirmaSalida, NO_CUENTA } from './ui/salir.js';
 import { datosDeViaje, visteAspectos } from './ui/aspecto.js';
 import { migrar } from './meta/tarjetas.js';
+import { PRONTO } from './datos/pronto.js';
 import { configura } from './arte/materiales.js';
 import { icono } from './arte/iconos.js';
 
@@ -63,7 +64,10 @@ let subida = 0, subX = 0, subY = 0;
 
 // una partida de antes de la v4 pasa a una sola moneda, con un único aviso
 let avisoV4 = null;
-function migra() { const m = migrar(perfil, datos); if (m) { guardado.guarda(perfil); avisoV4 = m.aviso; } }
+function migra() {
+  const m = migrar(perfil, datos); if (m) { guardado.guarda(perfil); avisoV4 = m.aviso; }
+  if (PRONTO.includes(perfil.personaje)) perfil.personaje = 'mordi';   // sigue siendo suyo: solo se guarda para más adelante
+}
 function persiste(forzar = false) {
   guardado.guarda(perfil);
   guardado.sincroniza(perfil, forzar).then(adopta);

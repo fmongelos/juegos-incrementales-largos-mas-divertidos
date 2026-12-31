@@ -8,7 +8,8 @@ import { corazon } from '../arte/criaturas-mundo.js';
 import { icono } from '../arte/iconos.js';
 import * as T from '../meta/tarjetas.js';
 import * as B from '../meta/botin.js';
-import { icoPieza, rareza } from './armeria.js';
+import { icoPieza } from './armeria.js';
+import { PIEZAS } from '../datos/sistemas.js';
 import { monta as historia } from './historia.js';
 
 function casita(g, w, h) {   // engranaje
@@ -76,7 +77,8 @@ export function monta(raiz, app, extra) {
   const bolsa = el('div', { class: 'p-bolsa' }, ic('gema', 24, 'gemas'), el('b', {}, fmt(p.gemas)));
 
   const ancho = Math.floor((W - 16 - 14) / 3), alto = Math.max(108, Math.min(154, Math.round((innerHeight - (baja ? 262 : 392)) / 3)));
-  const arte = Math.max(44, alto - 66);
+  const prieta = baja && !!i?.cofre && !i.cofreVisto;
+  const arte = prieta ? 34 : Math.max(44, alto - 66);
   const carta = (t) => {
     const cerrada = t.estado === 'cerrada', llena = t.estado === 'llena';
     const dibujo = pic(ancho - 8, llena ? 34 : arte, (g, w, h) => ilustra(g, w, h, t, p.personaje, datos));
@@ -90,7 +92,7 @@ export function monta(raiz, app, extra) {
       app.avisa(cerrada ? `Se abre: ${t.cierre}` : llena ? 'Ya está al máximo' : `Te faltan ${fmt(t.precio - p.gemas)} gemas`);
     }, 'p-carta p-' + t.estado);
     b.dataset.t = t.id;
-    if (!llena) b.style.height = alto + 'px';
+    if (!llena) b.style.height = (prieta ? 98 : alto) + 'px';
     return b;
   };
   const medio = el('div', { class: 'p-medio' }, mapa, el('div', { class: 'p-fila' }, linea, bolsa), el('div', { class: 'p-cartas' }, lista.map(carta)));
@@ -98,10 +100,12 @@ export function monta(raiz, app, extra) {
   // el cofre del viaje ya está abierto: la pieza se enseña encima del resultado, sin estorbar a «OTRA VEZ»
   const c = i?.cofre && !i.cofreVisto ? i.cofre : null, q = c && B.piezas(p).find((x) => x.id === c.id);
   const cierraCofre = () => { i.cofreVisto = true; monta(raiz, app); };
-  const hallazgo = q ? el('div', { class: 'p-hallazgo' }, icoPieza(q, baja ? 54 : 76), el('div', { class: 'datos' }, el('strong', {}, q.nombre), rareza(q.rareza),
-    el('small', {}, c.mejor ? 'Mejor que la tuya' : c.nueva ? 'Guardada en Equipo' : i.vendido ? `Repetida: vendida +${fmt(i.vendido)}` : 'Repetida: guardada')),
-    c.mejor && p.puesto[c.hueco] !== c.id ? boton('PONÉRMELO', () => { if (app.haz(T.ponerse(p, c.id), 'premio')) cierraCofre(); }, 'p-pon') : boton('VALE', cierraCofre, 'p-pon')) : null;
-  pon(raiz, el('section', { class: 'pantalla principal-p' + (baja ? ' baja' : '') }, barra, hallazgo || cab, medio, el('div', { class: 'p-pie' }, otra)));
+  // una sola fila: dibujo, nombre, efecto en pocas palabras y el botón; arriba, los metros y las gemas del viaje
+  const efecto = () => PIEZAS.find((x) => x.id === c.id)?.corto || (c.mejor ? 'Mejor que la tuya' : c.nueva ? 'Guardada en Equipo' : i.vendido ? `Vendida: +${fmt(i.vendido)}` : 'Repetida: guardada');
+  const hallazgo = q ? [el('div', { class: 'p-corto' }, el('b', {}, `${i.prof} m`), ' · ', el('span', {}, `+${fmt(i.gemas)}`), ic('gema', 18, 'gemas')),
+    el('div', { class: 'p-hallazgo' }, icoPieza(q, 48), el('div', { class: 'datos' }, el('strong', {}, q.nombre), el('small', {}, efecto())),
+      c.mejor && p.puesto[c.hueco] !== c.id ? boton('PONÉRMELO', () => { if (app.haz(T.ponerse(p, c.id), 'premio')) cierraCofre(); }, 'p-pon') : boton('VALE', cierraCofre, 'p-pon'))] : null;
+  pon(raiz, el('section', { class: 'pantalla principal-p' + (baja ? ' baja' : '') + (q ? ' con-cofre' : '') }, barra, hallazgo || cab, medio, el('div', { class: 'p-pie' }, otra)));
   medio.scrollTop = antes;
 
   // las cifras suben contando

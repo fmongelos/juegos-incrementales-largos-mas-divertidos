@@ -98,16 +98,18 @@ export const inicioDe = (p, record) => { const n = p.cartas?.canon || 0; return 
 const FUERA = /ámbar|prisma|jalea|chatarra|ficha|aliado|Presión|huevo|sello|reto/i;
 const METAS_PACIENCIA = 8;          // viajes sin lograrla: pasa a la cola y sale otra
 const sirve = (s) => !FUERA.test(s.texto) && !s.como?.presion && s.como?.aliados === undefined;
-function candidatas(p, datos) {
+// «Baja 60 m» con 140 de récord no se enseña (salvo al liquidar, que se cobra).
+const yaPasada = (p, m, s) => s.cuenta === 'prof' && !s.total && !s.si && !s.como && (p.mundos[m.mundo]?.record || 0) >= s.meta;
+function candidatas(p, datos, conPasadas) {
   const l = [];
   for (const [w, mundo] of datos.MUNDOS.entries()) {
     if (!visitado(p, datos, mundo.id)) continue;
-    for (const m of datos.MISIONES) if (m.mundo === mundo.id) m.estrellas.forEach((s, i) => { if (!p.misiones[m.id]?.estrellas[i] && sirve(s)) l.push({ m, s, i, orden: i * 10 + w * 8 }); });
+    for (const m of datos.MISIONES) if (m.mundo === mundo.id) m.estrellas.forEach((s, i) => { if (!p.misiones[m.id]?.estrellas[i] && sirve(s) && (conPasadas || !yaPasada(p, m, s))) l.push({ m, s, i, orden: i * 10 + w * 8 }); });
   }
   return l.sort((a, b) => a.orden - b.orden);
 }
-export function metaActual(p, datos = DATOS) {
-  const l = candidatas(p, datos);
+export function metaActual(p, datos = DATOS, conPasadas = false) {
+  const l = candidatas(p, datos, conPasadas);
   if (!l.length) return null;
   const saltadas = p.meta?.saltadas || [];
   const veces = (x) => saltadas.filter((r) => r === x.m.id + x.i).length;
