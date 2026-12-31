@@ -13,6 +13,7 @@ import * as B from '../meta/botin.js';
 import { icoPieza } from './armeria.js';
 import * as P from '../meta/progreso.js';
 import { monta as historia } from './historia.js';
+import { PERSONAJES as ARTE_P } from '../arte/personajes.js';
 import { mundoAbierto } from '../meta/progreso.js';
 
 function casita(g, w, h) {   // engranaje
@@ -22,7 +23,7 @@ function casita(g, w, h) {   // engranaje
 }
 
 /** Corte del planeta tumbado, hasta el corazón. */
-function mapaZonas(g, w, h, mundo, record, despierto, visto = record) {
+function mapaZonas(g, w, h, mundo, record, despierto) {
   const x0 = 6, L = w - 52, y = h - 40, fin = mundo.profundo;
   if (despierto) record = fin;   // corazón ya despierto: camino entero hecho, sea cual sea su récord en metros
   const X = (d) => x0 + (L * Math.min(d, fin)) / fin;
@@ -41,19 +42,21 @@ function mapaZonas(g, w, h, mundo, record, despierto, visto = record) {
   g.font = '900 13px Rubik,system-ui'; g.textBaseline = 'bottom'; g.lineWidth = 4; g.strokeStyle = '#1d0926'; g.lineJoin = 'round';
   const rot = (s, x, al, c) => { g.textAlign = al; g.strokeText(s, x, h - 1); g.fillStyle = c; g.fillText(s, x, h - 1); };
   const sig = est.find((e) => e.d > record);
-  rot(despierto ? '¡Despierto!' : sig ? `Zona nueva: ${sig.d} m` : `Faltan ${Math.max(0, fin - visto)} m`, x0, 'left', '#fff');
+  rot(despierto ? '¡Despierto!' : sig ? `Zona nueva: ${sig.d} m` : `Faltan ${Math.max(0, fin - record)} m`, x0, 'left', '#fff');
   if (!despierto) rot(`Corazón ${fin} m`, w - 2, 'right', '#ff9ab8');
 }
 
-/** Mantener pulsado (sin comprar) una mejora sin estrenar: su frase, dos segundos, sobre la tarjeta. */
+/** Mantener pulsado nunca compra: enseña para qué sirve, dos segundos. Tampoco compra si el dedo se va. */
 function frase(b, texto) {
-  let reloj = 0, visto = false, x = 0, y = 0;
+  let reloj = 0, nocompra = false, x = 0, y = 0;
   const suelta = () => clearTimeout(reloj);
-  b.addEventListener('pointerdown', (e) => { visto = false; x = e.clientX; y = e.clientY; suelta(); reloj = setTimeout(() => { visto = true; const q = el('em', { class: 'p-que' }, texto); b.append(q); setTimeout(() => q.remove(), 2000); }, 420); });
-  b.addEventListener('pointerup', suelta); b.addEventListener('pointercancel', suelta);
-  b.addEventListener('pointermove', (e) => { if (Math.hypot(e.clientX - x, e.clientY - y) > 12) suelta(); });
+  const lejos = (e) => { const r = b.getBoundingClientRect(); return Math.hypot(e.clientX - x, e.clientY - y) > 12 || e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom; };
+  b.addEventListener('pointerdown', (e) => { nocompra = false; x = e.clientX; y = e.clientY; suelta(); reloj = setTimeout(() => { nocompra = true; if (!texto || !b.isConnected) return; const q = el('em', { class: 'p-que' }, texto); b.append(q); setTimeout(() => q.remove(), 2000); }, 420); });
+  b.addEventListener('pointerup', (e) => { suelta(); if (lejos(e)) nocompra = true; });
+  b.addEventListener('pointercancel', suelta);
+  b.addEventListener('pointermove', (e) => { if (e.buttons && lejos(e)) { nocompra = true; suelta(); } });
   b.addEventListener('contextmenu', (e) => e.preventDefault());
-  return () => { const si = visto; visto = false; return si; };   // ¿este toque fue para leer?
+  return (e) => { const si = nocompra && e?.detail !== 0; nocompra = false; return si; };   // ¿este toque no era para comprar?
 }
 /** La tarjeta recién comprada enseña su «antes ▸ después» donde está, sin tapar su nombre ni nada más. */
 function salto(c, baja, antes, despues, espera = 0) {
@@ -91,6 +94,17 @@ function celebra(raiz, app, despierta, sigue) {
       nuevo ? [el('h2', {}, `Nuevo mundo: ${ARTE[nuevo].nombre}`), pic(lado * 0.8, lado * 0.8, (g, w, h, t) => planeta(g, w / 2, h / 2, w * 0.4, t, nuevo), { vivo: true })] : null),
     el('div', { class: 'p-pie' }, boton1)));
 }
+/** Personaje ganado: fiesta corta. «¡Pruébalo!» lo elige y juega; cerrar deja el de ahora. */
+function presenta(raiz, app, id, sigue) {
+  bloquea(); raiz.dataset.pantalla = 'celebra';
+  const baja = innerHeight < 640, lado = baja ? 190 : 260, visto = () => app.cambia((q) => { q.ajustes['fiesta_' + id] = true; });
+  const cierra = boton(ic('est_cerrar', 26), () => { visto(); sigue(); }, 'p-redondo p-cierra'); cierra.setAttribute('aria-label', 'Cerrar');
+  app.suena('premio');
+  pon(raiz, el('section', { class: 'pantalla principal-p p-fiesta' + (baja ? ' baja' : '') }, cierra,
+    el('div', { class: 'p-medio' }, el('h1', {}, '¡Nuevo personaje!'),
+      criaturaViva(lado, lado, { id, estado: 'feliz' }), el('h2', {}, ARTE_P[id].nombre)),
+    el('div', { class: 'p-pie' }, boton(el('span', {}, '¡Pruébalo!'), () => { visto(); app.cambia((q) => { q.personaje = id; }); app.viajar(); }, 'p-otra principal'))));
+}
 // en móvil bajo la escena queda en una rendija: cada tarjeta enseña solo su símbolo
 const SIMBOLO = { boca: 'mandibula', iman: 'iman', rapidez: 'ritmo', energia: 'energia', valor: 'gema', furia: 'explosivo', taladro: 'taladro', canon: 'estrellafugaz', eco: 'eco', onda: 'explosivo', escudo: 'est_escudo', turbo: 'rayo', farol: 'brujula', olfa: 'olfato', llave: 'mision_cofre', veta: 'gema', aguijon: 'dientes', surco: 'patas', flor: 'doble_boca', sorbo: 'estomago', gigante: 'gigante', ariete: 'trituradora', alas: 'estrellafugaz', racha: 'estrellaPremio', brote: 'mini', festin: 'cuchara' };
 function simbolo(g, w, h, t) {
@@ -106,10 +120,12 @@ export function monta(raiz, app, extra) {
   // la fiesta queda guardada en la partida hasta que se toca su botón: recargar no se la come
   const fiesta = p.porCelebrar || (i && !i.celebrado && i.despierta);
   if (fiesta) return celebra(raiz, app, fiesta, () => { if (i) i.celebrado = true; P.celebrado?.(p); app.persiste(); monta(raiz, app); });
+  const ganadoYa = (p.sinVer || []).find((x) => x.tipo === 'personaje' && !p.ajustes['fiesta_' + x.id]);
+  if (ganadoYa) return presenta(raiz, app, ganadoYa.id, () => monta(raiz, app));
   // al despertar el tercer corazón (y el octavo) se ve su lámina una sola vez
   const lamina = P.historiaPendiente(p);
   if (lamina) return historia(raiz, app, () => { app.cambia((q) => { q.ajustes[lamina.marca] = true; }); monta(raiz, app); }, 0, lamina.serie);
-  const baja = innerHeight < 640, W = Math.min(innerWidth, 480);
+  const baja = innerHeight < 700, W = Math.min(innerWidth, 480);   // hasta 667 de alto, símbolo al lado: la ilustración no cabe
   const antes = raiz.dataset.pantalla === 'principal' ? raiz.querySelector('.p-medio')?.scrollTop || 0 : 0;
   if (raiz.dataset.pantalla !== 'principal' || extra !== undefined) bloquea();   // el dedo que venía del viaje no compra
   raiz.dataset.pantalla = 'principal';
@@ -126,24 +142,26 @@ export function monta(raiz, app, extra) {
   const logro = p.viajes >= 6 ? i?.meta : null;   // antes del viaje 6 no hay línea de meta: su premio va en lo ganado
   const ganado = i ? i.ganadas ?? i.gemas : 0;
   // de dónde salen: las dos partes mayores y «otros»; al tocar la cifra, la lista entera
-  const partes = i?.partes || [], orden = [...partes].sort((a, b) => b.gemas - a.gemas), mayores = partes.filter((x) => orden.indexOf(x) < 2);
-  const resto = ganado - mayores.reduce((n, x) => n + x.gemas, 0);
-  const trozos = partes.length > 1 ? [...mayores.map((x) => `${x.texto} ${cifra(x.gemas)}`), resto > 0 && `otros ${cifra(resto)}`].filter(Boolean) : [];
-  const desglose = () => hoja(app.capa(), [el('h2', {}, `+${cifra(ganado)} gemas`), el('div', { class: 'p-cuentas' }, partes.map((x) => el('p', {}, el('span', {}, x.texto), el('b', {}, `+${cifra(x.gemas)}`))))]);
+  const partes = i?.partes || [], regalo = partes.find((x) => x.aparte && x.gemas > 0), otras = partes.filter((x) => !x.aparte);   // el regalo va en su propia pastilla
+  const orden = [...otras].sort((a, b) => b.gemas - a.gemas), mayores = otras.filter((x) => orden.indexOf(x) < 2);
+  const resto = ganado - (regalo?.gemas || 0) - mayores.reduce((n, x) => n + x.gemas, 0);
+  const trozos = otras.length > 1 ? [...mayores.map((x) => `${x.texto} ${cifra(x.gemas)}`), resto > 0 && `otros ${cifra(resto)}`].filter(Boolean) : [];
+  const desglose = () => hoja(app.capa(), [el('h2', {}, `+${cifra(ganado)} gemas`), el('div', { class: 'p-cuentas' }, partes.map((x) => el('p', {}, el('span', {}, x.texto, x.razon ? el('small', {}, x.razon) : null), el('b', {}, `+${cifra(x.gemas)}`))))]);
   const metros = el('b', {}, String(i ? i.prof : rm.record || 0)), gemas = el('span', {}, i ? cifra(ganado) : '');
   const cuatro = (i ? i.prof : rm.record || 0) >= 1000;   // cuatro cifras: criatura y números ceden sitio
   const nena = criaturaViva(baja ? (cuatro ? 60 : 72) : cuatro ? 104 : 150, baja ? 46 : 128, { id: p.personaje, estado: i?.record ? 'feliz' : 'reposo' });
   const cifras = el('div', { class: 'p-cifra' + (trozos.length ? ' toca' : ''), onclick: trozos.length ? desglose : null }, el('h1', {}, titulo),
     el('div', { class: 'p-metros' }, metros, el('small', {}, 'm')),
-    trozos.length ? el('div', { class: 'p-partes' }, trozos.join(' · ')) : null,
-    i ? el('div', { class: 'p-mas' }, '+', gemas, ic('gema', 20, 'gemas'), el('i', {}, ' ganadas')) : el('div', { class: 'p-mas' }, el('i', {}, rm.record ? 'tu récord' : 'arrastra y baja')));
+    trozos.length && !regalo ? el('div', { class: 'p-partes' }, trozos.join(' · ')) : null,   // con regalo, su pastilla ocupa ese renglón (el detalle, al tocar)
+    i ? el('div', { class: 'p-mas' }, '+', gemas, ic('gema', 20, 'gemas'), el('i', {}, ' ganadas')) : el('div', { class: 'p-mas' }, el('i', {}, rm.record ? 'tu récord' : 'arrastra y baja')),
+    regalo ? el('div', { class: 'p-regalo' }, `¡Regalo +${cifra(regalo.gemas)}!`) : null);
+  if (regalo) cifras.onclick = desglose;
   const cab = el('div', { class: 'p-cab' + (cuatro ? ' cuatro' : '') }, nena, cifras);
 
-  const mapa = pic(W - 20, baja ? 46 : 66, (g, w, h) => mapaZonas(g, w, h, mundo, rm.record || 0, !!rm.corazon, i ? i.prof : rm.record || 0), { clase: 'p-mapa' });
+  const mapa = pic(W - 20, baja ? 46 : 66, (g, w, h) => mapaZonas(g, w, h, mundo, rm.record || 0, !!rm.corazon), { clase: 'p-mapa' });
   // una sola meta: estrella, texto y cuánto va; si se acaba de cumplir, se dice (ya está cobrada)
   const m = p.viajes >= 6 ? T.meta(p, datos) : null;
   const linea = logro ? el('div', { class: 'p-meta lograda' }, ic('estrellaPremio', 22), el('span', {}, el('strong', {}, '¡Meta cumplida!'), ` ${logro.texto || ''}`), el('em', {}, `+${cifra(logro.premio)}`, ic('gema', 16, 'gemas')))
-    : i?.ayuda ? el('div', { class: 'p-meta lograda' }, ic('gema', 22, 'gemas'), el('span', {}, i.ayuda.texto), el('em', {}, `+${cifra(i.ayuda.gemas)}`, ic('gema', 16, 'gemas')))
     : m ? el('div', { class: 'p-meta' }, ic('estrellaPremio', 22), el('span', {}, m.texto), el('b', {}, m.suma === false ? el('small', {}, 'mejor') : null, `${cifra(Math.floor(m.hay))}/${cifra(m.de)}`)) : el('span', { class: 'p-meta vacia' });
   const total = el('b', {}, cifra(p.gemas)), bolsa = el('div', { class: 'p-bolsa' }, ic('gema', 24, 'gemas'), total);
 
@@ -154,28 +172,30 @@ export function monta(raiz, app, extra) {
     const lado = baja && !p.ajustes.grande;   // móvil bajo: símbolo grande a la izquierda y las cifras a su lado
     const dibujo = pic(lado ? 36 : ancho - 8, lado ? 34 : llena ? (baja ? arte : 34) : arte, (g, w, h) => (baja ? simbolo(g, w, h, t) : ilustra(g, w, h, t, p.personaje, datos)));
     // «750 ▸ 900 m»: la unidad, una vez; y en móvil estrecho la «k» pegada
-    const corta = (s) => (baja ? String(s).replace(/ (?=[kMBT]\b)/, '') : String(s)), antes = String(t.antes), despues = llena ? '' : String(nuevo(t));
+    const corta = (s) => (baja || p.ajustes.grande ? String(s).replace(/ (?=[kMBT]\b)/, '') : String(s)), antes = String(t.antes), despues = llena ? '' : String(nuevo(t));
     const unidad = / (m|s|gemas)$/.exec(antes)?.[0], sinUnidad = unidad && despues.endsWith(unidad) ? antes.slice(0, -unidad.length) : antes;
-    let leyo = null;
+    let noCompra = null;
     const b = boton([dibujo, cerrada ? el('i', { class: 'p-candado' }, ic('est_candado', 30)) : null, cerrada ? null : rayas(t),
       el('strong', {}, t.nombre),
       el('span', { class: 'p-cambio' }, llena ? el('b', {}, t.antes) : t.id === 'miga' && !t.nivel ? el('b', { class: 'p-texto' }, 'ayuda a excavar') : [`${junto(corta(sinUnidad))} ▸ `, el('b', {}, junto(corta(despues)))]),
       cara ? el('span', { class: 'p-precio p-faltan' }, `faltan ${corta(cifra(t.faltan ?? t.precio - p.gemas))}`, el('i', { style: `--p:${Math.round(100 * Math.min(1, p.gemas / t.precio))}%` }))
         : el('span', { class: 'p-precio' }, cerrada ? String(t.cierre).replace(/^viaje (\d+)$/, 'en el viaje $1') : llena ? 'Máximo' : [ic('gema', 16, 'gemas'), corta(cifra(t.precio))])],
-    () => {
-      if (leyo?.()) return;
+    (e) => {
+      if (noCompra?.(e)) return;
       if (t.estado === 'comprable') { if (app.haz(T.comprar(p, t.id), 'compra')) { if (i) i.totalAntes = undefined; monta(raiz, app); estrena(app, t.id); const c = raiz.querySelector(`[data-t="${t.id}"]`); if (c) salto(c, baja, t.antes, nuevo(t)); } return; }
       app.suena('no'); b.classList.add('p-no'); setTimeout(() => b.classList.remove('p-no'), 400);
       app.avisa(cerrada ? `Se abre: ${t.cierre}` : llena ? 'Ya está al máximo' : `Te faltan ${cifra(t.precio - p.gemas)} gemas`);
     }, 'p-carta p-' + t.estado);
     b.dataset.t = t.id;
-    leyo = !t.nivel && t.que ? frase(b, t.que) : null;
+    noCompra = frase(b, t.que);
     if (!llena) b.style[p.ajustes.grande ? 'minHeight' : 'height'] = alto + 'px';   // con letra grande crecen: nada se corta
     return b;
   };
   // solo con diez o más compras al alcance: un toque las hace todas
   const previo = T.previoTodo(p, datos);
-  const todo = previo.n > 0 ? boton([el('span', {}, `Comprar ${previo.n}`), el('span', {}, ic('gema', 16, 'gemas'), cifra(previo.coste))], () => {
+  let guardaTodo = null;
+  const todo = previo.n > 0 ? boton([el('span', {}, `Comprar ${previo.n}`), el('span', {}, ic('gema', 16, 'gemas'), cifra(previo.coste))], (e) => {
+    if (guardaTodo?.(e)) return;
     const antesDe = { ...p.cartas }, { n } = T.comprarTodo(p, datos);
     if (!n) return;
     const hechas = lista.filter((t) => p.cartas[t.id] > (antesDe[t.id] || 0));
@@ -190,6 +210,7 @@ export function monta(raiz, app, extra) {
       if (c) salto(c, baja, t.antes, x ? x.antes : t.despues, k * 180);
     });
   }, 'p-todo') : null;
+  if (todo) guardaTodo = frase(todo);
   // no caben enteros los dos (pasa poco: diez compras de golpe): primero se lee la meta y luego se encoge a estrella y cuenta junto al botón
   let turno = 0;
   if (todo && !p.ajustes.grande && !linea.classList.contains('vacia')) {
@@ -216,6 +237,13 @@ export function monta(raiz, app, extra) {
   const queda = i?.linea ? i.linea.hasta - performance.now() : 0, pieza = queda > 0 && B.piezas(p).find((x) => x.id === i.linea.id);
   const aviso = queda > 0 ? el('span', { class: 'p-linea', role: 'status' }, pieza ? icoPieza(pieza, 16) : null, el('strong', {}, i.linea.texto)) : null;
   pon(raiz, el('section', { class: 'pantalla principal-p' + (baja ? ' baja' : '') }, barra, el('div', { class: 'p-arriba' }, cab), medio, el('div', { class: 'p-pie' }, otra)));
+  // el desglose cabe siempre: primero «otros N» se queda en «+N»; si aún no, en dos renglones
+  const linea1 = cifras.querySelector('.p-partes');
+  if (linea1) {
+    const fuera = () => { const r = linea1.getBoundingClientRect(); return r.left < 4 || r.right > W - 4 || linea1.scrollWidth > linea1.clientWidth + 1; };
+    if (fuera()) linea1.textContent = linea1.textContent.replace('otros ', '+');
+    if (fuera()) linea1.classList.add('dos');
+  }
   // tres filas en el hueco que queda (con letra grande se puede desplazar, pero nada se corta)
   const libre = medio.getBoundingClientRect().bottom - rejilla.getBoundingClientRect().top;
   alto = Math.max(baja ? 80 : 104, Math.min(150, Math.floor((libre - 14 - 6) / 3)));
@@ -227,6 +255,7 @@ export function monta(raiz, app, extra) {
     const menos = Math.ceil(sobra / 3), dib = n.querySelector('canvas');
     n.style.height = alto - menos + 'px'; if (dib && !baja) { dib.style.height = Math.max(14, arte - menos) + 'px'; dib.style.objectFit = 'contain'; }   // cede el dibujo, no el texto
   }
+  for (const n of rejilla.querySelectorAll('.p-precio')) for (let px = parseFloat(getComputedStyle(n).fontSize); px > 10 && n.scrollWidth > n.clientWidth + 1; px--) n.style.fontSize = px - 1 + 'px';
   medio.scrollTop = antes;
   // la pastilla ocupa 1,5 s el renglón de la cuenta (o el hueco bajo los metros): encima, sin mover nada
   if (aviso) {
@@ -235,11 +264,16 @@ export function monta(raiz, app, extra) {
     // cuelga de la pantalla, no de lo de arriba: así no le añade alto
     const pantalla = cab.closest('section');
     pantalla.append(aviso);
-    const hueco = deja?.getBoundingClientRect(), alto1 = aviso.offsetHeight;
+    // con letra grande la pastilla es más alta que un renglón: ocupa el del desglose y el de «ganadas»
+    const dejan = (p.ajustes.grande ? [cab.querySelector('.p-partes'), mas.getBoundingClientRect().top >= metrosBajo - 4 ? mas : null] : [deja]).filter(Boolean);
+    const cajas = dejan.map((n) => n.getBoundingClientRect()), alto1 = aviso.offsetHeight;
+    const hueco = cajas.length ? { top: Math.min(...cajas.map((r) => r.top)), height: Math.max(...cajas.map((r) => r.bottom)) - Math.min(...cajas.map((r) => r.top)) } : null;
     aviso.style.top = (hueco ? hueco.top + (hueco.height - alto1) / 2 : metrosBajo - 1) - pantalla.getBoundingClientRect().top + 'px';
+    const bajo = cab.querySelector('.p-bolsa');   // con letra grande la bolsa va debajo: no se pisa
+    if (bajo) { const tope = bajo.getBoundingClientRect().top - pantalla.getBoundingClientRect().top - alto1 - 1; aviso.style.top = Math.min(parseFloat(aviso.style.top), tope) + 'px'; }
     for (let px = parseFloat(getComputedStyle(aviso).fontSize); px > 11 && aviso.scrollWidth > aviso.clientWidth; px--) aviso.style.fontSize = px - 1 + 'px';
-    if (deja) deja.style.visibility = 'hidden';
-    setTimeout(() => { aviso.remove(); if (deja) deja.style.visibility = ''; }, queda);
+    dejan.forEach((n) => { n.style.visibility = 'hidden'; });
+    setTimeout(() => { aviso.remove(); dejan.forEach((n) => { n.style.visibility = ''; }); }, queda);
   }
   // lo que se ha puesto solo vuela hasta «Equipo»: se ve dónde ha ido
   const dibujo1 = pieza && i.linea.vuela && !estaQuieto() && aviso.querySelector('canvas'), destino = barra.querySelector('.p-redondo');
@@ -259,7 +293,15 @@ export function monta(raiz, app, extra) {
   // las cifras suben contando: el total, desde lo que había antes
   if (extra?.informe && !estaQuieto()) {
     const t0 = performance.now();
-    const cuenta = () => { if (!metros.isConnected) return; const k = Math.min(1, (performance.now() - t0) / 900), s = 1 - (1 - k) ** 3; metros.textContent = Math.round(i.prof * s); gemas.textContent = cifra(Math.round(ganado * s)); if (i.totalAntes !== undefined) total.textContent = cifra(Math.round(i.totalAntes + (p.gemas - i.totalAntes) * s)); if (k < 1) requestAnimationFrame(cuenta); };
+    // las tarjetas se activan al acabar la cuenta; tocar la salta (y ese toque en una tarjeta no compra)
+    const sec = cab.closest('section'); let salta = false, traga = false;
+    sec.classList.add('p-contando');
+    sec.addEventListener('pointerdown', (e) => {
+      traga = sec.classList.contains('p-contando') && !!e.target.closest('.p-cartas, .p-todo');
+      if (sec.classList.contains('p-contando')) { salta = true; cuenta(); }
+    }, true);
+    sec.addEventListener('click', (e) => { if (traga) { traga = false; e.stopPropagation(); } }, true);
+    const cuenta = () => { if (!metros.isConnected || !sec.classList.contains('p-contando')) return; const k = salta ? 1 : Math.min(1, (performance.now() - t0) / 900), s = 1 - (1 - k) ** 3; metros.textContent = Math.round(i.prof * s); gemas.textContent = cifra(Math.round(ganado * s)); if (i.totalAntes !== undefined) total.textContent = cifra(Math.round(i.totalAntes + (p.gemas - i.totalAntes) * s)); if (k < 1) requestAnimationFrame(cuenta); else sec.classList.remove('p-contando'); };
     cuenta();
   }
 }

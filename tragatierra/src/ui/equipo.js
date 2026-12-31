@@ -1,5 +1,5 @@
 // Equipo, todo en una pantalla: tu criatura, sus 4 piezas, los personajes y las insignias de conjunto.
-import { el, boton, marco, pic, hoja, botonGrande, porque, llano } from './componentes.js';
+import { cifra, el, boton, marco, pic, hoja, botonGrande, porque, llano } from './componentes.js';
 import { retrato, PERSONAJES as ARTE_P } from '../arte/personajes.js';
 import { atlas } from '../arte/pintados.js';
 import { HAY_PRIMO } from '../arte/primos.js';
@@ -16,10 +16,13 @@ import * as T from '../meta/tarjetas.js';
 
 const HUECOS = ['dientes', 'coraza', 'linterna', 'amuleto'];
 const PLURAL = { dientes: 'dientes', coraza: 'corazas', linterna: 'linternas', amuleto: 'amuletos' };
-const como = (datos, id) => {
-  for (const m of datos.MISIONES) { const s = m.estrellas.find((e) => e.premio?.personaje === id); if (s) return 'Meta: ' + s.texto; }
-  return 'Llega pronto.';
+/** La única condición que falta, con su barra: «Llega a 600 m · 482/600». */
+const como = (p, id) => {
+  const c = P.condicion?.(p, id);
+  if (!c) return 'Próximamente';
+  return el('span', { class: 'e-como' }, `${c.texto} · ${cifra(Math.floor(Math.min(c.hay, c.de)))}/${cifra(c.de)}`, barra(c));
 };
+const barra = (c) => el('i', { class: 'e-barra' }, el('i', { style: `width:${Math.round(100 * Math.min(1, c.hay / c.de))}%` }));
 
 /** El retrato entero dentro de la casilla: se pinta aparte, se mide lo que ocupa y se ajusta sin recortar. */
 function encaja(g, w, h, pinta) {
@@ -79,17 +82,17 @@ export function monta(raiz, app) {
   };
 
   // la mejora de un conjunto, en palabras de jugador
-  const premio = (c) => CONJUNTOS.find((x) => x.id === c.id).premio || llano(c.bono);
+  const premio = (c) => (CONJUNTOS.find((x) => x.id === c.id).premio || llano(c.bono)).replace(/ %/g, '\u00a0%');
 
   // cualquier personaje, abierto o no, cuenta lo mismo en la hoja de abajo: quién es, qué hace y cómo se consigue
   const elige = (id) => {
     const pronto = PRONTO.includes(id), tengo = !pronto && !!p.personajes[id], per = datos.PERSONAJES.find((x) => x.id === id);
     porque(raiz, app, { dibujo: pic(130, 150, (g, w, h) => figura(g, w, h, id, tengo)), titulo: ARTE_P[id].nombre,
-      texto: [per?.pasivo ? [per.pasivo, el('br')] : null, el('strong', {}, tengo ? (p.personaje === id ? 'Excava contigo.' : 'Ya es tuyo.') : pronto ? 'Llega pronto.' : como(datos, id))].flat().filter(Boolean),
+      texto: [per?.pasivo ? [per.pasivo, el('br')] : null, el('strong', {}, tengo ? (p.personaje === id ? 'Excava contigo.' : 'Ya es tuyo.') : pronto ? 'Próximamente' : como(p, id))].flat().filter(Boolean),
       accion: tengo && p.personaje !== id ? { texto: 'ELEGIR', onclick: () => { app.cambia((q) => P.elegirPersonaje(q, id)); app.suena('premio'); raiz.querySelector('.velo')?.remove(); rehaz(); } } : undefined });
   };
   const gente = Object.keys(ARTE_P).map((id) => {
-    const pronto = PRONTO.includes(id), tengo = !pronto && !!p.personajes[id], b = boton([pic(58, baja ? 58 : 74, (g, w, h) => figura(g, w, h, id, tengo)), pronto ? el('small', {}, 'Pronto') : null], () => elige(id), 'e-quien' + (p.personaje === id ? ' puesto' : '') + (tengo ? '' : ' no') + brilla(id));
+    const pronto = PRONTO.includes(id), tengo = !pronto && !!p.personajes[id], b = boton([pic(58, baja ? 58 : 74, (g, w, h) => figura(g, w, h, id, tengo)), pronto ? el('small', {}, 'Pronto') : !tengo && P.condicion?.(p, id) ? barra(P.condicion(p, id)) : null], () => elige(id), 'e-quien' + (p.personaje === id ? ' puesto' : '') + (tengo ? '' : ' no') + brilla(id));
     b.setAttribute('aria-label', ARTE_P[id].nombre);
     return b;
   });
@@ -101,7 +104,7 @@ export function monta(raiz, app) {
   const cuatro = (c, lado) => c.piezas.map((id) => { const q = todas.find((x) => x.id === id); return icoPieza(q, lado, { bloqueada: !q.hallada }); });
   const verConjunto = (c) => hoja(raiz, [el('h2', {}, c.nombre), el('div', { class: 'fila' }, cuatro(c, 56)),
     el('p', { class: c.completo ? 'bueno' : 'e-falta' }, `Con 4 piezas: ${premio(c)}.`), el('p', {}, c.completo ? '¡Completo!' : `Llevas ${c.tengo} de 4`)]);
-  const verTodos = () => hoja(raiz, [el('h2', {}, 'Conjuntos'), ...[...conj].sort((a, b) => b.tengo - a.tengo).map((c) => boton([el('strong', {}, c.nombre), el('span', {}, `${c.tengo}/4`)], () => verConjunto(c), 'e-insignia'))]);
+  const verTodos = () => hoja(raiz, [el('h2', {}, 'Conjuntos'), ...[...conj].sort((a, b) => b.tengo - a.tengo).map((c) => boton([el('strong', {}, c.nombre), el('span', { class: 'e-cuatro' }, cuatro(c, 40)), el('b', {}, `${c.tengo}/4`)], () => verConjunto(c), 'e-insignia'))]);
   const cerca = conj.filter((c) => !c.completo && c.tengo > 0).sort((a, b) => b.tengo - a.tengo)[0] || conj.find((c) => c.completo) || conj[0];
   const boton1 = boton([...cuatro(cerca, baja ? 26 : 36), el('span', {}, `${cerca.tengo}/4`)], () => verConjunto(cerca), 'e-cerca');
   boton1.setAttribute('aria-label', `${cerca.nombre} ${cerca.tengo} de 4`);

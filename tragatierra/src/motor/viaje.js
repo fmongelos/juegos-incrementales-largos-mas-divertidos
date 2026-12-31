@@ -56,6 +56,7 @@ export function prepara(cfg) {
   return { permanentes, aliados, st, fuente };
 }
 
+export const SIESTA = 2.5, DORMIDO = 3;
 export const TOPE_VEL = 55;   // casillas por segundo
 const GOLPES = { gas: 'Gas', esquirla: 'Esquirla', guardian: 'Guardián', cristal_negro: 'Cristal negro', abeja: 'Abeja', erizo: 'Erizo', medusa: 'Medusa' };
 const nombreGolpe = (f) => GOLPES[f] || 'Roca';     // lo demás que quita tiempo son cosas que caen
@@ -83,7 +84,7 @@ export function creaViaje(cfg) {
   Object.assign(V, {
     gan: 0, comido: 0, comidoAliado: 0, dur: 0, lento: 0, gano: false, mutaciones: [],
     impulsos: [], cola: [{ x: J.x, y: 0.9 }, { x: J.x, y: 0.9 }, { x: J.x, y: 0.9 }], ents: [], aliados: aliados.map((a) => a.yo),
-    rastro: [{ x: J.x, y: J.y }], hallazgos: [], cofres: [], estrellas: [], guardian: null, guardianCaido: !!cfg.guardianCaido, sinDedo: 0, sinMover: 0, tActivo: 0, ultimaBoca: null,
+    rastro: [{ x: J.x, y: J.y }], hallazgos: [], cofres: [], estrellas: [], guardian: null, guardianCaido: !!cfg.guardianCaido, sinDedo: 0, dormido: false, sinMover: 0, tActivo: 0, ultimaBoca: null,
     cuenta: { prof: 0, golpes: 0, gemas: 0, topos: 0, impulsos: 0, cadena: 0, combo: 0, frenesis: 0, ambar: 0, riesgo: 0, seguro: 0, guardian: 0, corazon: 0, rocas: 0, habilidades: 0, mutaciones: 0, evoluciones: 0, huevos: 0, raros: 0, energia: 0, cofres: 0, subidas: 0, resonancia: 0, elites: 0, miel: 0, atrapadas: 0, esquivadas: 0, esquirlas: 0, escenas: 0, geodas: 0, colmenas: 0, ayudas: 0, escala: 0, porAbajo: 0 },
   });
   const impulso = (clave) => ({ clave, t: 0, vel: 1, rad: 0, fuerza: 1, fijo: null });
@@ -479,6 +480,7 @@ export function creaViaje(cfg) {
       if (d > 0.25) { quiere = Math.atan2(dy, dx); marcha = Math.min(1, 0.35 + d / 3); } else marcha = 0.15;
     }
     if (st.cuelga && !dedo.activo) marcha = 0;        // colgada de su hilo
+    if (V.sinDedo > SIESTA && !V.guardian) quiere = Math.PI / 2 + 2.4 * Math.sin(V.t * 0.9);   // sin dedo nadie lleva el rumbo (ni en frenesí): va de lado a lado y casi no baja
     if (fijo !== null) quiere = fijo;
     if (vel > 1) marcha = 1;
     let da = quiere - J.ang; da = Math.atan2(Math.sin(da), Math.cos(da)); J.ang += da * Math.min(1, dt * (vel > 1 ? st.giro * 0.5 : st.giro));
@@ -488,8 +490,11 @@ export function creaViaje(cfg) {
     v *= J.mult; J.mult = 1;
     if (cy < -0.3) v *= st.subir;
     if (st.hilo !== 1 && !reg.tipos[g.ver(Math.floor(J.x + cx), Math.floor(J.y + cy))].hp) v *= st.hilo;
-    const freno = muerde(J.x + cx * 0.45, J.y + cy * 0.45, rad, dt * extraF);
+    // sin ningún dedo, se adormila: va y excava a un tercio (no en el frenesí ni ante el guardián; el tiempo sigue)
+    V.dormido = V.sinDedo > SIESTA && J.furia <= 0 && !V.guardian;
+    const freno = muerde(J.x + cx * 0.45, J.y + cy * 0.45, rad, dt * extraF / (V.dormido ? DORMIDO : 1));
     if (freno > 0) v *= 0.16; else if (J.muerde) v *= 0.6;
+    if (V.dormido) v /= DORMIDO;
     v = Math.min(v, TOPE_VEL);     // nadie pasa de una casilla por fotograma, sume lo que sume
     const ax = J.x, ay = J.y;
     const nx = limite(J.x + cx * v * dt, 0.6, COLS - 0.6);
@@ -505,7 +510,7 @@ export function creaViaje(cfg) {
     if ((J.x - u.x) ** 2 + (J.y - u.y) ** 2 > 0.36) { V.rastro.push({ x: J.x, y: J.y }); if (V.rastro.length > 160) V.rastro.shift(); }
     cofres();
     revisaEscenas();
-    if (!V.pico && !V.guardian && cfg.recordPrevio >= 60 && J.y > inicio + (cfg.recordPrevio - inicio) * 0.7 && J.y < g.fondo - 70) { V.pico = true; vetaMadre(); }
+    if (!V.pico && V.sinDedo <= SIESTA && !V.guardian && cfg.recordPrevio >= 60 && J.y > inicio + (cfg.recordPrevio - inicio) * 0.7 && J.y < g.fondo - 70) { V.pico = true; vetaMadre(); }
     if (st.iman) atrae(J.x, J.y, st.iman, dt * 9);
     for (let k = 0; k < V.aliados.length; k++) V.aliados[k].def.porPaso(ctx, V.aliados[k], dt, k);
     entidades(dt);

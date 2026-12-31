@@ -14,7 +14,7 @@ export default [
   ] },
   { id: 'h-topos', mundo: 'huerto', tipo: 'secundaria', nombre: 'Al ladrón', dificultad: 2, estrellas: [
     e('Caza un topo', 'topos', 1, { gemas: 75 }),
-    e('Caza 8 topos en total', 'topos', 8, { personaje: 'bolo' }, { total: true }),
+    e('Caza 8 topos en total', 'topos', 8, { gemas: 500 }, { total: true }),
     e('Aplasta un topo soltándole una roca', 'aplastados', 1, { ambar: 8, fichas: 1 }),
   ] },
   { id: 'h-ambar', mundo: 'huerto', tipo: 'secundaria', nombre: 'Coleccionista de ámbar', dificultad: 2, estrellas: [

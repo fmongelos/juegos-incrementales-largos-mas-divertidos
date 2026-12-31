@@ -51,3 +51,15 @@ export default {
     ['p-reina', 1, 'Toca el corazón del Panal', 1250, 'corazon', 1],
   ],
 };
+// Tras el tercer corazón: metas de cualquier mundo (el texto dice cuál). [cuenta, cuánto, texto, extra]
+export const DESPUES = {
+  huerto: [['combo', 100, '100 gemas seguidas'], ['rocas', 12, 'rompe 12 rocas'], ['cadena', 4, '4 raíces seguidas'], ['topos', 25, 'atrapa 25 topos', seSuman],
+    ['frenesis', 3, '¡FRENESÍ! 3 veces'], ['cofres', 2, 'abre 2 cofres'], ['gemas', 600, 'come 600 gemas'], ['aplastados', 2, 'aplasta 2 topos', seSuman],
+    ['impulsos', 8, 'rebota en 8 raíces'], ['raros', 6, 'encuentra 6 objetos', seSuman]],
+  cristal: [['resonancia', 25, 'rompe 25 cristales juntos'], ['combo', 180, '180 gemas seguidas'], ['rocas', 12, 'rompe 12 rocas'], ['frenesis', 3, '¡FRENESÍ! 3 veces'],
+    ['esquirlas', 10, 'deshaz 10 esquirlas', seSuman], ['gemas', 700, 'come 700 gemas'], ['cofres', 5, 'abre 5 cofres', seSuman], ['raros', 2, 'encuentra 2 objetos'],
+    ['resonancia', 40, 'rompe 40 cristales juntos']],
+  panal: [['combo', 200, '200 gemas seguidas'], ['miel', 30, '30 charcos de miel', seSuman], ['frenesis', 3, '¡FRENESÍ! 3 veces'], ['atrapadas', 12, 'pega 12 abejas', seSuman],
+    ['gemas', 800, 'come 800 gemas'], ['cofres', 5, 'abre 5 cofres', seSuman], ['esquivadas', 3, 'despista 3 abejas', seSuman], ['raros', 2, 'encuentra 2 objetos'],
+    ['combo', 260, '260 gemas seguidas']],
+};

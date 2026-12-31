@@ -92,7 +92,7 @@ const app = {
   abrir, viajar, avisa, persiste, icono, pregunta,
   get sinGuardar() { return guardado.estado().fallo; },
   // partida pegada desde Ajustes
-  importa(otra) { perfil = { ...otra, enCurso: null }; migra(); aplicaAjustes(); persiste(true); avisa('Partida cargada.'); abrir('mejoras'); },
+  importa(otra) { perfil = { ...otra, enCurso: null }; migra(); aplicaAjustes(); persiste(true); abrir('mejoras'); avisa('Partida cargada.'); },
   mundo: () => P.mundoDe(datos, perfil.mundo) || datos.MUNDOS[0],
   cambia(fn) { const r = fn(perfil); aplicaAjustes(); persiste(); return r; },
   suena(n) { sonido.audio(); sonido.toca(n); },
@@ -132,6 +132,7 @@ function pausa() {
 }
 
 function abrir(nombre, extra) {
+  avisoN?.remove();   // el aviso es de la pantalla en la que salió
   if (nombre === 'juego') return viajar();
   if (nombre === 'resultado') { extra = { informe: extra }; nombre = 'mejoras'; }
   else if (nombre === 'mejoras' && extra === undefined) extra = {};
@@ -192,6 +193,7 @@ cv.addEventListener('pointermove', (e) => { if (dedo.activo && e.pointerId === d
 const suelta = (e) => { if (e.pointerId === dedo.id) { dedo.activo = false; subida = performance.now(); subX = dedo.x; subY = dedo.y; V?.suelta(); } };
 cv.addEventListener('pointerup', suelta); cv.addEventListener('pointercancel', suelta);
 cv.addEventListener('contextmenu', (e) => e.preventDefault());
+ui.addEventListener('contextmenu', (e) => { if (!e.target.closest('textarea')) e.preventDefault(); });   // mantener pulsado no saca el menú del móvil
 
 // La criatura apunta algo por encima del dedo para que no la tape. Con timón relativo, el dedo es una palanca.
 // el destino es donde está el dedo, como en el prototipo. Al alcanzar un dedo quieto no da vueltas a su

@@ -8,7 +8,7 @@ export default [
     e('Baja 240 m sin recibir golpes', 'prof', 240, { gemas: 1666 }, si((c) => !c.golpes)),
   ]),
   m('c-hilda', M, 'historia', 'La tejedora atrapada', 2, [
-    e('Baja 380 m', 'prof', 380, { personaje: 'hilda' }),
+    e('Baja 380 m', 'prof', 380, { gemas: 500 }),
     e('Sube 40 m en un viaje', 'subidas', 40, { prisma: 5 }),
     e('Llega a 550 m', 'prof', 550, { gemas: 5000 }),
   ]),

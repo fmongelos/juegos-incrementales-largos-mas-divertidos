@@ -24,7 +24,14 @@ function sale(p, q, tipo) {
 }
 const fondoEntero = (p, tipo) => R.map((r) => PIEZAS.filter((q) => q.rareza === r && sale(p, q, tipo)));
 // Sin cupo de colección (y sin sequía), el cofre solo trae repetidas: así las probabilidades anunciadas siguen siendo las reales.
-export const hayCupo = (p) => p.botin.cupo >= C.RITMO || p.botin.sinNueva >= C.SEQUIA[0];
+// Ritmo más pausado donde las piezas se acabarían antes que el camino: en las Grutas y en El Panal.
+function pausado(p) {
+  if (p.mundos.panal?.viajes) return p.mundos.panal.corazon ? null : C.PANAL;
+  const g = p.mundos.cristal;
+  return g?.viajes && !g.corazon ? C.GRUTAS : null;
+}
+export const ritmo = (p) => pausado(p)?.ritmo ?? C.RITMO;
+export const hayCupo = (p) => p.botin.cupo >= ritmo(p) || p.botin.sinNueva >= (pausado(p)?.sequia ?? C.SEQUIA[0]);
 function fondo(p, tipo) {
   const todo = fondoEntero(p, tipo);
   if (hayCupo(p)) return todo;
@@ -53,7 +60,7 @@ const faltan = (p, l) => l.filter((q) => !p.piezas[q.id]);
 // Piezas que faltan y pueden salir hoy de algún cofre.
 const alAlcance = (p) => faltan(p, PIEZAS.filter((q) => sale(p, q, 'corazon')));
 const enRectaFinal = (p, n = C.FINAL.faltan) => { const l = alAlcance(p).length; return l > 0 && l <= n; };
-const sequiaDe = (p, bajo) => (enRectaFinal(p) ? Math.min(C.FINAL.sequia, C.SEQUIA[bajo]) : C.SEQUIA[bajo]);
+const sequiaDe = (p, bajo) => pausado(p)?.sequia ?? (enRectaFinal(p) ? Math.min(C.FINAL.sequia, C.SEQUIA[bajo]) : C.SEQUIA[bajo]);
 // La pieza buscada: la que hayas fijado o, si no, la que más cerca está de cerrar un conjunto (y la más común).
 function buscada(p) {
   const l = alAlcance(p);

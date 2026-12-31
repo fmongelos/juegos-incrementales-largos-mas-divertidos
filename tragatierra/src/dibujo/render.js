@@ -367,6 +367,11 @@ export function creaRender(cv) {
     else fx.dibuja(g, C, yc, COLS, 'encima', J);
     senales(X, Y, juego);
     cabeza = juego || vuelo ? { x: ox + hx, y: jy, r: tam * medio } : null;
+    // dormido: tres zetas subiendo de la cabeza
+    if (juego && V.dormido) for (let k = 0; k < 3; k++) {
+      const u = vistos?.quieto ? k / 3 : (t * 0.55 + k / 3) % 1, lado = hx > (COLS * C) / 2 ? -1 : 1;
+      fx.rotulo(g, 'z', ox + hx + lado * (tam * 0.3 + u * 26), jy - tam * medio - 6 - u * 44, 16 + u * 14, '#cfe3ff', Math.min(1, (1 - u) * 2.5));
+    }
     g.restore();
     // la viñeta de cada mundo va en CSS (gratis); solo el mundo a oscuras necesita luz en el lienzo
     if (W.MUNDOS[id].oscuro) W.ambiente(g, id, { w: ancho, h: H, jx: ox + X(J.x), jy: Y(J.y), t });

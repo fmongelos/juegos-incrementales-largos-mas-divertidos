@@ -1,5 +1,5 @@
 // Las reglas de claridad, comprobadas en cada pantalla a 440, 390 y 320 con partida nueva, a medias y llena.
-//   node tools/reglas.mjs [440|390|320|todo] [nuevo|medio|lleno|todo] [carpetaCapturas]
+//   node tools/reglas.mjs [440|390|375|360|320|todo] [nuevo|medio|lleno|todo] [carpetaCapturas]
 import http from 'node:http';
 import { readFile, mkdir } from 'node:fs/promises';
 import { createRequire } from 'node:module';
@@ -35,7 +35,7 @@ const PARTIDAS = {
 };
 PARTIDAS.grande = () => { const q = window.__tt.estado.perfil; q.viajes = 40; q.gemas = 90; q.ajustes.grande = true; document.documentElement.classList.add('grande'); q.cartas = { boca: 3, iman: 4, energia: 4 }; q.piezas['topo-dientes'] = { nivel: 1, copias: 1 }; };
 PARTIDAS.hondo = () => { const q = window.__tt.estado.perfil; q.viajes = 40; q.gemas = 9000000; q.ajustes.grande = true; document.documentElement.classList.add('grande'); q.mundos.huerto = { record: 1480, viajes: 20 }; q.mundos.cristal = { record: 480, corazon: true, viajes: 9 }; q.cartas = { boca: 3, energia: 9 }; };
-const informe = (cofre) => ({ gemas: 435, mineral: 0, prof: 87, record: true, antes: 60, gano: false, estrellas: [], nuevos: [], meta: null, vendido: 0, cofre });
+const informe = (cofre) => ({ partes: [{ clave: 'comidas', texto: 'Comidas', gemas: 1548 }, { clave: 'hondura', texto: 'Hondura', gemas: 304 }, { clave: 'meta', texto: 'Meta', gemas: 15 }], ganadas: 1867, gemas: 435, mineral: 0, prof: 87, record: true, antes: 60, gano: false, estrellas: [], nuevos: [], meta: null, vendido: 0, cofre });
 // [nombre, pantalla, extra, botón que se toca después]
 const PANTALLAS = [
   ['mejoras', 'mejoras', {}], ['acabado', 'resultado', informe(null)], ['cofre', 'resultado', informe({ id: 'topo-dientes', hueco: 'dientes', nombre: 'Palas', nueva: true, da: 'Giras, muerdes doble' })],
@@ -61,6 +61,7 @@ function mira() {
   const raro = texto.match(/\b(null|undefined|NaN)\b|\[object/); if (raro) r.push('texto roto: ' + raro[0]);
   const viejo = texto.match(/\b(mineral|fichas?|chatarra|ámbar|plaza|ruleta|bazar|misiones|mascotas?)\b/i); if (viejo && !hoja) r.push('nombra algo retirado: ' + viejo[0]);
   for (const n of raiz.querySelectorAll('.p-medio *, .p-barra *, .p-cab *, .p-hallazgo *, .hoja *')) { const b = n.getBoundingClientRect(); if (b.width && (b.right > W + 1 || b.left < -1)) { r.push('se sale de ancho: ' + nombre(n)); break; } }
+  for (const n of raiz.querySelectorAll('.p-partes')) { const b = n.getBoundingClientRect(); if (b.width && getComputedStyle(n).visibility !== 'hidden' && (b.left < 1 || b.right > W - 1 || n.scrollWidth > n.clientWidth + 1)) r.push('desglose cortado: ' + n.textContent); }
   // las nueve primeras tarjetas caben sin desplazar (440 y 390) y la rejilla no se mueve
   const cartas = [...raiz.querySelectorAll('.p-carta')], grande = document.documentElement.classList.contains('grande');
   // nada cortado: ni las tarjetas, ni lo de arriba, ni la línea de meta
@@ -99,7 +100,7 @@ function mira() {
 /** Actos: toques entre viaje y viaje, pantallas que existen y que un doble toque no haga dos cosas. */
 async function actos(p) {
   const mal = [], espera = (ms) => p.waitForTimeout(ms);
-  const abre = async (a, b) => { await p.evaluate(([x, y]) => { document.querySelector('.velo')?.remove(); window.__tt.abrir(x, y); }, [a, b]); await espera(420); };
+  const abre = async (a, b) => { await p.evaluate(([x, y]) => { document.querySelector('.velo')?.remove(); window.__tt.abrir(x, y); }, [a, b]); await espera(a === 'resultado' ? 1100 : 420); };   // tras un viaje, las tarjetas se activan al acabar la cuenta
   const donde = () => p.evaluate(() => window.__tt.estado.pantalla);
   const toca = async (sel, veces = 1, ms = 0) => { if (!(await p.locator(sel).count())) return false; const c = await p.locator(sel).first().boundingBox(); if (!c) return false; for (let i = 0; i < veces; i++) { if (i) await espera(ms); await p.touchscreen.tap(c.x + c.width / 2, c.y + c.height / 2); } return true; };
   const perfil = () => p.evaluate(() => { const q = window.__tt.estado.perfil; return { g: q.gemas, n: Object.values(q.cartas).reduce((a, b) => a + b, 0) }; });
@@ -151,6 +152,24 @@ async function actos(p) {
   await p.locator('.p-todo').first().waitFor({ timeout: 3500 }).catch(() => {});   // en móvil bajo sale tras la meta
   if (!(await toca('.p-todo'))) mal.push('no sale «Comprar todo» con todo al alcance');
   else { await espera(200); if (await p.locator('.p-todo').count() || await p.locator('.p-carta.p-comprable').count()) mal.push('«Comprar todo» deja cosas al alcance'); if (await donde() === 'juego') mal.push('«Comprar todo» arranca un viaje'); }
+  // mantener pulsado no compra nunca (ni con nivel), y enseña para qué sirve; irse con el dedo tampoco
+  const cdp = await p.context().newCDPSession(p), dedo = async (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
+  for (const [ms, fuera] of [[1200, false], [3000, false], [150, true], [900, true]]) {
+    await p.evaluate(() => { const q = window.__tt.estado.perfil; q.gemas = 5000; q.cartas = { boca: 1, iman: 2, miga: 1 }; q.viajes = Math.max(q.viajes, 8); });
+    await abre('mejoras', {}); const a = await perfil(), c = await p.locator('.p-carta.p-comprable').first().boundingBox();
+    const x = c.x + c.width / 2, y = c.y + c.height / 2;
+    await dedo('touchStart', x, y); await espera(ms);
+    if (fuera) await dedo('touchMove', x, c.y + c.height + 30);
+    await dedo('touchEnd'); await espera(250);
+    if ((await perfil()).n !== a.n) mal.push(`mantener ${ms} ms${fuera ? ' y salir' : ''} compra`);
+    if (await donde() === 'juego') mal.push('mantener pulsado arranca un viaje');
+  }
+  // personaje ganado: fiesta con «¡Pruébalo!» y cerrar
+  await p.evaluate(() => { const q = window.__tt.estado.perfil; delete q.ajustes.fiesta_bolo; q.personajes.bolo ||= { nivel: 1, talentos: [] }; q.sinVer = [{ tipo: 'personaje', id: 'bolo' }]; q.personaje = 'mordi'; });
+  await abre('mejoras', {});
+  if (!(await p.locator('.p-fiesta .p-cierra').count())) mal.push('no sale la fiesta del personaje');
+  await toca('.p-cierra'); await espera(450);
+  if (!(await p.locator('.p-cartas').count()) || await p.evaluate(() => window.__tt.estado.perfil.personaje) !== 'mordi') mal.push('cerrar la fiesta cambia algo o no vuelve');
   // antes del primer viaje, EXCAVAR
   const v = await p.evaluate(() => { const q = window.__tt.estado.perfil, n = q.viajes; q.viajes = 0; return n; });
   await abre('mejoras', {}); if (!(await p.locator('.p-otra').textContent()).includes('EXCAVAR')) mal.push('antes del primer viaje no dice EXCAVAR');
@@ -182,7 +201,7 @@ async function actos(p) {
   return mal;
 }
 
-for (const [w, h] of [[440, 868], [390, 844], [320, 568]].filter(([w]) => ANCHO === 'todo' || ANCHO === String(w))) {
+for (const [w, h] of [[440, 868], [390, 844], [375, 667], [360, 780], [320, 568]].filter(([w]) => ANCHO === 'todo' || ANCHO === String(w))) {
   for (const partida of Object.keys(PARTIDAS).filter((k) => PARTIDA === 'todo' || PARTIDA === k)) {
     const ctx = await nav.newContext({ viewport: { width: w, height: h }, isMobile: true, hasTouch: true, deviceScaleFactor: 1 });
     // TT_FUENTES=carpeta con f.css y 1.ttf, 2.ttf… para medir con la letra de verdad (sin ella, la del sistema)
@@ -197,7 +216,7 @@ for (const [w, h] of [[440, 868], [390, 844], [320, 568]].filter(([w]) => ANCHO 
     p.on('pageerror', (e) => fallos.push(`${quien}: ${e.message}`));
     await p.goto(`http://localhost:${srv.address().port}/index.html#debug`); await p.waitForFunction(() => window.__tt);
     await p.evaluate(PARTIDAS[partida]);
-    await p.evaluate(() => { window.__tt.estado.perfil.ajustes.historia = true; });
+    await p.evaluate(() => { const a = window.__tt.estado.perfil.ajustes; a.historia = true; for (const id of ['bolo', 'hilda', 'zumbo']) a['fiesta_' + id] = true; });
     const revisa = async (nombre) => {
       const { r } = await p.evaluate(mira);
       for (const x of r) fallos.push(`${quien} ${nombre}: ${x}`);

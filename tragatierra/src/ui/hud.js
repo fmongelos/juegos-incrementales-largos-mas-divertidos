@@ -41,8 +41,11 @@ export function creaHud(raiz, app) {
     const r = app.perfil.mundos[V.mundo.id]?.record || 0;
     record.hidden = !r || r >= fondo; record.style.top = (r / fondo) * 100 + '%';
     // la mano y «ARRASTRA», solo hasta que arrastra por primera vez en su vida
-    const l = V.fase === 'listo' && !app.perfil.ajustes.arrastrado;
-    tutorial.replaceChildren(...(l ? [pic(120, 110, (g, w, h, t) => mano(g, w, h, t), { vivo: true, clase: 'mano' }), el('span', {}, 'ARRASTRA', el('small', {}, 'y llega al corazón'))] : []));
+    guia(V.fase === 'listo' && !app.perfil.ajustes.arrastrado, 'y llega al corazón');
+  }
+  let dormido = false;
+  function guia(l, debajo) {
+    tutorial.replaceChildren(...(l ? [pic(120, 110, (g, w, h, t) => mano(g, w, h, t), { vivo: true, clase: 'mano' }), el('span', {}, 'ARRASTRA', el('small', {}, debajo))] : []));
     tutorial.hidden = !l;
   }
   function mano(g, w, h, t) {
@@ -105,7 +108,10 @@ export function creaHud(raiz, app) {
         const golpe = tGolpe && !estaQuieto() ? Math.max(0, 1 - (ahora - tGolpe) / 250) : 0;
         pon('vida', `${gu.vida}/${gu.vidaMax}/${golpe.toFixed(1)}`, () => { barraG.pinta((g, w, h) => barraGuardian(g, w, h, { nombre: V.mundo.guardian.nombre, vida: gu.vida, vidaMax: gu.vidaMax, golpe })); jefe.setAttribute('aria-label', `${V.mundo.guardian.nombre}: ${gu.vida} de ${gu.vidaMax}`); });
       }
-      if (V.fase !== 'listo' && !tutorial.hidden) tutorial.hidden = true;
+      // se ha dormido (nadie toca): el dedo vuelve a salir
+      const d = !!V.dormido && V.fase === 'juego';
+      if (d !== dormido) { dormido = d; guia(d, 'que se duerme'); }
+      else if (!d && V.fase !== 'listo' && !tutorial.hidden) tutorial.hidden = true;
     },
   };
 }

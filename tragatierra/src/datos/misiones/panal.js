@@ -8,7 +8,7 @@ export default [
     e('Baja 250 m sin pisar más de 5 de miel', 'prof', 250, { gemas: 6250 }, si((c) => c.miel <= 5)),
   ]),
   m('p-zumbo', M, 'historia', 'El abejorro cautivo', 2, [
-    e('Baja 410 m', 'prof', 410, { personaje: 'zumbo' }),
+    e('Baja 410 m', 'prof', 410, { gemas: 500 }),
     e('Deja 3 abejas pegadas en un viaje', 'atrapadas', 3, { jalea: 6 }),
     e('Llega a 580 m', 'prof', 580, { gemas: 15000 }),
   ]),

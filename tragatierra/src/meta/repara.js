@@ -45,7 +45,7 @@ const mision = ficha({
   total: [mapa(num), dic],
 }, dic);
 // sinAvance y heridas faltan en las partidas de antes: sin valor por defecto aquí, cargan limpias (registroMundo los pone)
-const mundo = ficha({ record: [num, cero], sinAvance: [entero(0, 999)], heridas: [entero(0, 3)] }, dic);
+const mundo = ficha({ record: [num, cero], primero: [cuenta], sinAvance: [entero(0, 999)], heridas: [entero(0, 3)] }, dic);
 const vuelta = (v) => { if (!Array.isArray(v)) return undefined; const l = v.filter((x) => esObj(x) && typeof x.icono === 'string' && typeof x.texto === 'string'); return l.length === v.length ? v : l; };
 const nombrado = (m) => esObj(m) && typeof m.id === 'string' && typeof m.nombre === 'string';
 const fiesta = (v) => (v === null || (esObj(v) && nombrado(v.mundo) && (v.siguiente === null || nombrado(v.siguiente))) ? v : undefined);
@@ -66,7 +66,7 @@ function reglas(base) {
   return {
     viajes: [cuenta, cero], estelar: [num, cero], ganado: [num, cero], gemas: [num, cero], fichas: [num, cero], chatarra: [num, cero], planeta: [num, cero],
     semilla: [(v) => (Number.isInteger(v) && v >= 0 && v < 2 ** 32 ? v : undefined), cero], tiradas: [cuenta, cero],
-    cartas: [mapa(entero(0, 40)), dic], huecos: [textos, lista], meta: [objeto, () => base.meta], ayuda: [objeto, () => base.ayuda], minerales: [mapa(num), dic], cofres: [mapa(cuenta), dic], constelacion: [mapa(num), dic], arbol: [mapa(num), dic], fragua: [mapa(num), dic], totales: [mapa(num), dic], cola: [textos, lista],
+    cartas: [mapa(entero(0, 40)), dic], huecos: [textos, lista], vistas: [textos, lista], cambioEn: [cuenta], meta: [objeto, () => base.meta], ayuda: [objeto, () => base.ayuda], minerales: [mapa(num), dic], cofres: [mapa(cuenta), dic], constelacion: [mapa(num), dic], arbol: [mapa(num), dic], fragua: [mapa(num), dic], totales: [mapa(num), dic], cola: [textos, lista],
     atajos: [mapa(bool), dic], presion: [mapa(entero(0, 5)), dic], puesto: [mapa(texto), dic], aMano: [mapa(entero(0, 4)), dic], avisoVuelta: [vuelta, lista], porCelebrar: [fiesta, () => null], sinVer: [sinVer, lista], metaConv: [cuenta, cero], piezas: [mapa(pieza), dic], mascotas: [mapa(mascota), dic],
     personajes: [mapa(personaje), de('personajes')], aliados: [mapa(aliado), dic], misiones: [mapa(mision), dic], mundos: [mapa(mundo), dic],
     equipo: [textos, lista], fijadas: [textos, lista], album: [textos, lista], logros: [textos, lista], sellos: [textos, lista], museo: [textos, lista],

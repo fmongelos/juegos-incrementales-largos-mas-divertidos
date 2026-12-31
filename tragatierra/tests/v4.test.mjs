@@ -164,14 +164,14 @@ test('v4.1: cifras, resultado y puertas', () => {
   }
 });
 
-test('v4.3: la barra de energía arranca con lo que dice la tarjeta, y en el Huerto son los segundos de siempre', async () => {
+test('v4.3: la barra de energía arranca al menos con lo que dice la tarjeta, y en el Huerto son los segundos de siempre', async () => {
   const { creaViaje, prepara } = await import('../src/motor/viaje.js');
   for (const v of ['05', '06']) for (const n of [0, 20, 40]) {
     const p = carga(v, n); T.migrar(p); p.mundo = 'huerto';
     const cfg = P.configViaje(p, datos, { semilla: 1 }), V = creaViaje(cfg), st = prepara(cfg).st;
     assert.ok(Math.abs(V.J.e - st.energia / (1.16 * st.gastoMult * 1.25)) < 1e-9, `${v}-${n}: con el divisor de antes`);
     const c = T.tarjetas(p).find((x) => x.id === 'energia');
-    if (c) assert.equal(Math.ceil(V.J.e), Math.ceil(parseFloat(c.antes.replace(',', '.'))), `${v}-${n}`);
+    if (c) assert.ok(Math.ceil(V.J.e) >= Math.ceil(parseFloat(c.antes.replace(',', '.'))), `${v}-${n}: el equipo solo añade`);
   }
 });
 
@@ -384,13 +384,6 @@ test('v4.3: quien se cuela en una geoda sellada no se queda encerrado', async ()
   for (let y = -2; y <= 2; y++) for (let x = -2; x <= 2; x++) V.ctx.pon(7 + x, 60 + y, Math.max(Math.abs(x), Math.abs(y)) === 2 && !(x === 0 && y === -2) ? 'sello' : 'vacio');
   for (let i = 0; i < 90; i++) { V.J.x = 7.5; V.J.y = 60.5; V.apunta(7.5, 64); V.paso(PASO); }
   assert.equal(V.ctx.leer(7, 62), 'vacio');
-});
-
-test('v4.3: un personaje ganado antes de tiempo llega cuando toca, no se pierde', () => {
-  const m = datos.MISIONES.find((x) => x.id === 'p-zumbo'), p = P.nuevoPerfil(); p.viajes = 200;
-  p.misiones['p-zumbo'] = { estrellas: m.estrellas.map(() => true), total: {} };
-  P.aplicaViaje(p, datos, juega(P.configViaje(p, datos, { semilla: 3 }), 'bueno'));
-  assert.ok(p.personajes.zumbo);
 });
 
 // Excavar tiene que sentirse rápido siempre: la largura la pone la distancia, no la lentitud.
@@ -640,4 +633,103 @@ test('v4.6: el avance de las metas de 0.7 no se pierde ni se paga dos veces', ()
   const q = repara(JSON.parse(JSON.stringify(p)), { 1: (x) => ({ ...x, v: 2 }) }); T.migrar(q);
   assert.equal(q.misiones['h-yoyo'].total['cofres:2'], 2); assert.equal(q.misiones['h-concha'].total['rocas:0'], 9);
   q.misiones['h-yoyo'].total['cofres:2'] = 0; T.migrar(q); assert.equal(q.misiones['h-yoyo'].total['cofres:2'], 0, 'una sola vez');
+});
+
+test('v4.7: cada personaje tiene una condición a la vista y llega justo al cumplirla (también al cargar)', () => {
+  const casos = [['bolo', (p, v) => { p.mundos.huerto = { record: v ? 600 : 599 }; }],
+    ['hilda', (p, v) => { p.mundos.huerto = { record: 1599, corazon: v }; }], ['zumbo', (p, v) => { p.mundos.cristal = { record: 2099, corazon: v }; }]];
+  for (const [id, pon] of casos) {
+    const p = P.nuevoPerfil(); pon(p, false);
+    const c = P.condicion(p, id); assert.ok(c.texto.split(' ').length <= 6 && c.hay < c.de, id);
+    P.daPersonajes(p, datos); assert.ok(!p.personajes[id], id);
+    pon(p, true); const q = repara(JSON.parse(JSON.stringify(p)), { 1: (x) => ({ ...x, v: 2 }) }); T.migrar(q);
+    assert.ok(q.personajes[id] && q.sinVer.some((x) => x.id === id) && P.condicion(q, id).hay === c.de, id);
+  }
+  assert.equal(P.condicion(P.nuevoPerfil(), 'mordi'), null);
+  for (const m of datos.MISIONES) for (const e of m.estrellas) assert.ok(!e.premio?.personaje, m.id);
+});
+
+test('v4.7: ningún requisito escondido: cartas y mundos abren justo cuando dicen', () => {
+  let vistos = 0;
+  for (const visitas of [['cristal'], ['cristal', 'panal']]) {
+    const p = P.nuevoPerfil(); p.viajes = 40; p.mundos.huerto = { record: 1600, corazon: true, viajes: 30 };
+    for (const w of visitas) p.mundos[w] = { record: 300, corazon: true, viajes: 1, primero: 39 };
+    for (const t of T.TARJETAS) {
+      p.huecos = [t.id];
+      const x = T.tarjetas(p, datos).find((c) => c.id === t.id), n = /^viaje (\d+)$/.exec(x?.cierre || '')?.[1];
+      if (!n) continue;
+      vistos++;
+      const q = structuredClone(p); q.huecos = [t.id];
+      q.viajes = n - 1; assert.equal(T.tarjetas(q, datos).find((c) => c.id === t.id).estado, 'cerrada', `${t.id} antes`);
+      q.viajes = +n; assert.ok(!T.tarjetas(q, datos).find((c) => c.id === t.id).cierre, `${t.id} en el ${n}, jugando donde sea`);
+    }
+  }
+  assert.ok(vistos > 3, String(vistos));
+  for (const m of datos.MUNDOS) if (m.requiere && m.activo !== false) {
+    const p = P.nuevoPerfil(); assert.ok(!P.mundoAbierto(p, datos, m.id));
+    p.mundos[m.requiere.corazon] = { record: 1, corazon: true }; assert.ok(P.mundoAbierto(p, datos, m.id), m.id);
+  }
+});
+
+test('v4.7: la cifra de una carta no depende del equipo', () => {
+  const p = P.nuevoPerfil(); p.viajes = 20;
+  const lee = () => T.tarjetas(p, datos).map((x) => `${x.id} ${x.antes} ${x.despues}`);
+  const antes = lee();
+  for (const h of ['dientes', 'coraza', 'linterna', 'amuleto']) { const q = datos.PIEZAS.find((x) => x.hueco === h); p.piezas[q.id] = { nivel: 4, copias: 1 }; p.puesto[h] = q.id; }
+  p.ayuda = { secos: 6, niveles: 99 }; p.mundos.huerto = { record: 100, viajes: 20, sinAvance: 12, heridas: 2 };
+  assert.deepEqual(lee(), antes);
+});
+
+test('v4.7: sin tocar, se duerme y rinde menos de un cuarto', async () => {
+  const { creaViaje } = await import('../src/motor/viaje.js'), { creaBot } = await import('../tools/bot.mjs');
+  for (const n of [0, 2, 4, 7]) {
+    const t = [0, 0], solo = [0, 0];
+    for (let s = 1; s <= 3; s++) for (const quieto of [false, true]) {
+      const p = P.nuevoPerfil(); p.viajes = 30; p.mundos.huerto = { record: 900, viajes: 20 };
+      for (const c of T.TARJETAS) p.cartas[c.id] = Math.min(c.max, n);
+      const V = creaViaje(P.configViaje(p, datos, { semilla: s })), bot = creaBot('normal', s);
+      if (quieto) { V.apunta(7, 20); V.paso(1 / 60); V.suelta(); }
+      let ini = null, durmio = false;
+      for (let i = 0; i < 60 * 400 && V.fase !== 'fin'; i++) { if (!quieto) bot(V); V.paso(1 / 60); durmio ||= V.dormido; if (ini === null && V.fase === 'juego') ini = V.J.y; }
+      if (quieto) assert.ok(durmio);
+      const r = V.resumen(), a = quieto ? solo : t;
+      a[0] += r.gemas; a[1] += Math.max(0, r.prof - ini);
+    }
+    assert.ok(solo[0] < 0.25 * t[0] && solo[1] < 0.25 * t[1], `nivel ${n}: gemas ${(solo[0] / t[0]).toFixed(2)}, metros ${(solo[1] / t[1]).toFixed(2)}`);
+  }
+});
+
+test('v4.8: una carta nunca vista y más barata entra, una por viaje, sin quitar la que casi se paga', () => {
+  const p = P.nuevoPerfil(); p.viajes = 100;
+  for (const w of ['huerto', 'cristal', 'panal']) p.mundos[w] = { record: 2000, corazon: true, viajes: 30, primero: 1 };
+  const primeras = T.tarjetas(p, datos).map((x) => x.id);
+  p.viajes++;
+  const cara = Math.max(...T.tarjetas(p, datos).filter((x) => x.estado !== 'cerrada').map((x) => x.precio));
+  const antes = [...p.huecos];
+  p.viajes++; p.gemas = Math.ceil(cara * 0.75);
+  assert.deepEqual(T.tarjetas(p, datos).map((x) => x.id), antes, 'todas al alcance: no se mueve ninguna');
+  p.viajes++; p.gemas = 0; p.vistas = [...antes];
+  const despues = T.tarjetas(p, datos).map((x) => x.id);
+  assert.ok(despues.filter((id) => !antes.includes(id)).length <= 1 && primeras.length === 9);
+  assert.deepEqual(T.tarjetas(p, datos).map((x) => x.id), despues, 'una vez por viaje');
+  assert.deepEqual(repara(JSON.parse(JSON.stringify(p)), { 1: (x) => ({ ...x, v: 2 }) }).vistas, p.vistas);
+});
+
+test('v4.8: tras el tercer corazón las metas varían, dicen su mundo y rotan', () => {
+  const p = P.nuevoPerfil(); p.viajes = 100;
+  for (const w of ['huerto', 'cristal', 'panal']) p.mundos[w] = { record: 2100, corazon: true, viajes: 30 };
+  p.mundo = 'panal';
+  const vistas = new Set(), mundos = new Set(), cuentas = new Set();
+  for (let i = 0; i < 80; i++) {
+    const x = T.metaActual(p, datos); assert.ok(!x.libre);
+    vistas.add(x.m.id + x.i); mundos.add(x.m.mundo); cuentas.add(x.s.cuenta);
+    assert.match(x.s.texto, /^(Huerto|Grutas|Panal): /); assert.ok(x.s.texto.split(' ').length <= 6, x.s.texto);
+    assert.ok(T.meta(p, datos).premio >= 3000);
+    T.sigueMeta(p, datos, x, {}, false, 'panal');
+  }
+  assert.ok(mundos.size === 3 && vistas.size >= 18 && cuentas.size >= 8, `${vistas.size} ${cuentas.size}`);
+});
+
+test('v4.8: cada carta tiene su frase en todos los niveles', () => {
+  for (const t of T.TARJETAS) for (let n = 1; n <= t.max; n++) { const q = t.que(n); assert.ok(q && !/undefined|NaN|\d{4,}/.test(q), `${t.id} ${n}: ${q}`); }
 });

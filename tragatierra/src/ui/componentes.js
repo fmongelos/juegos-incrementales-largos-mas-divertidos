@@ -115,6 +115,10 @@ export function marco(raiz, app, o) {
     cuerpo,
     el('div', { class: 'p-pie' }, boton(el('span', {}, app.perfil.viajes ? 'OTRA VEZ' : 'EXCAVAR'), () => app.viajar(), 'p-otra principal'))));
   cuerpo.scrollTop = y;
+  // si la pantalla sigue por debajo, se ve: una flecha encima del botón, hasta que se llega al final
+  const flecha = el('i', { class: 'p-sigue', 'aria-hidden': 'true' }), mira = () => { flecha.hidden = cuerpo.scrollHeight - cuerpo.clientHeight - cuerpo.scrollTop < 12; };
+  cuerpo.parentNode.querySelector('.p-pie').prepend(flecha);
+  cuerpo.addEventListener('scroll', mira, { passive: true }); mira();
   return cuerpo;
 }
 

@@ -873,3 +873,43 @@ html .principal-p>.p-linea,html .principal-p.baja>.p-linea{position:absolute;ins
 html.grande .principal-p>.p-linea,html.grande .principal-p.baja>.p-linea{font-size:1rem}
 .principal-p>.p-linea strong{font:400 1em var(--tit);color:#ffe14d;overflow:visible;white-space:nowrap}
 .principal-p>.p-linea>canvas{flex:none;width:14px!important;height:14px!important}
+
+/* loop 9 */
+.aviso{top:auto;bottom:calc(92px + var(--sa))}
+.p-regalo{align-self:center;padding:2px 12px;border:3px solid var(--tinta);border-radius:999px;background:#22b56a;color:#fff;font:400 1rem var(--tit);white-space:nowrap}
+.p-contando .p-cartas,.p-contando .p-todo{opacity:.55}
+.p-fiesta .p-cierra{position:absolute;right:10px;top:calc(8px + var(--sr));width:48px;min-width:48px;height:48px;padding:0;justify-content:center;z-index:2}
+.e-como{display:flex;flex-direction:column;align-items:center;gap:6px}
+.e-barra{display:block;width:100%;min-width:40px;height:8px;border:2px solid var(--tinta);border-radius:6px;background:#14052a;overflow:hidden}
+.e-barra>i{display:block;height:100%;background:#ffe14d}
+.velo button.e-insignia{justify-content:space-between;gap:6px}
+.velo button.e-insignia strong{flex:1;min-width:0;font-size:.82rem;line-height:1.15}
+.e-cuatro{display:flex;gap:2px;flex:none}
+.e-cuatro>canvas{width:36px;height:36px}
+.velo button.e-insignia>b{flex:none;min-width:2.2em;text-align:right}
+.p-cuentas p>span>small{display:block;opacity:.75}
+.p-sub .p-medio{padding-top:10px}
+.velo .hojacuerpo>button.quieta{align-self:stretch}
+.e-barra{background:#8a72b0}
+button.e-quien .e-barra{position:absolute;left:8px;right:8px;bottom:5px;width:auto}
+button.e-quien{position:relative}
+.p-sub .p-medio>button.quieta{align-self:stretch;width:auto}
+.p-regalo{flex:none;font-size:.85rem;line-height:1.15;border-width:2px}
+html:not(.grande) .principal-p:not(.baja) .p-cifra:has(.p-regalo) .p-metros b{font-size:3rem}
+html:not(.grande) .principal-p:not(.baja) .p-cifra:has(.p-regalo) h1{line-height:1.2}
+.principal-p.baja .p-cifra:has(.p-regalo){flex-wrap:wrap;row-gap:0;align-content:center}
+.principal-p.baja .p-regalo{order:3;font-size:.72rem;line-height:1.05;padding:0 8px}
+.e-barra{background:#14052a;border-color:#a98fd0}
+@media (max-width:359px){.e-cuatro>canvas{width:30px;height:30px}}
+html:not(.grande) .principal-p.baja .p-carta>.p-candado{left:8px;right:auto;transform:none;margin:0}
+.p-cuentas p>span{text-align:left}
+
+html .p-cifra .p-partes.dos{white-space:normal !important;max-width:100%;text-align:center}
+html:not(.grande) .principal-p .p-cifra:has(.p-partes.dos){min-width:0;flex-shrink:1}
+html:not(.grande) .principal-p:not(.baja) .p-cifra:has(.p-partes.dos) .p-metros b{font-size:2.8rem}
+html.grande .p-precio{white-space:nowrap}
+.p-sub .p-pie{position:relative}
+.p-sigue{position:absolute;left:50%;top:-26px;margin-left:-22px;width:44px;height:24px;line-height:24px;border-radius:12px;background:#14052ae6;border:2px solid #ffe14d;color:#ffe14d;font-style:normal;font-size:.8rem;text-align:center;pointer-events:none}
+.p-sigue[hidden]{display:none}
+.pantalla,.pantalla canvas,.velo{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-user-drag:none}
+.p-sigue::before{content:'';position:absolute;left:14px;top:7px;border:8px solid transparent;border-top-color:#ffe14d;border-bottom-width:0}

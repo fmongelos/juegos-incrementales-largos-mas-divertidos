@@ -12,6 +12,8 @@ export const GARANTIA = [0, 6, 18, 60, 200];          // piezas sin esa rareza o
 export const SEQUIA = [4, 4, 4, 4, 4];                // viajes sin pieza nueva antes de que el siguiente cofre la traiga seguro
 // Ritmo de la colección, en tercios de pieza: cada viaje suma 1, cada pieza nueva cuesta RITMO, y no se ahorra más de CUPO_MAX.
 export const RITMO = 3;
+// En las Grutas y en El Panal, hasta su corazón, las piezas se reparten más: así duran todo el camino.
+export const PANAL = { ritmo: 6, sequia: 7 }, GRUTAS = { ritmo: 4, sequia: 4 };
 // Primera mitad de la colección: tras un viaje con cofre de madera o hierro, los siguientes traen cajas de chatarra hasta COFRE_CADA.
 export const COFRE_CADA = 4, COFRE_HASTA = 24;
 export const CUPO_MAX = 6;

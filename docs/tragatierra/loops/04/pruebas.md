@@ -89,3 +89,4 @@ Nuevas (v4.6): las partes del resultado suman lo que sube el saldo (300 viajes),
 
 ## Loop 9
 Cambiadas: los personajes ya no salen de metas ni esperan un número de viajes; la carta de otro mundo se abre en el viaje que dice, jugando donde sea. Nuevas (v4.7): condiciones a la vista, cifras sin equipo, adormilarse sin dedo.
+Nuevas (v4.8): estreno de cartas nunca vistas, metas de tres mundos tras el tercer corazón, frase en todos los niveles.
