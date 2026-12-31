@@ -249,3 +249,12 @@ Un dedo, cero decisiones con texto a mitad de viaje. Lo que no se entiende sin l
 **Cuentas claras:** el total es exactamente lo que se ve sumar; la barra de energía empieza en la cifra de la tarjeta.
 **Primera hora por pasos:** viaje 1-3, solo rejilla y botón. Desde el 4, cofres y Equipo. Desde el 6, la línea de meta. Mapa, al abrirse Grutas. Las tarjetas de otro mundo no se ven hasta llegar.
 **La rejilla no se mueve nunca** cuando aparece algo encima; caben las nueve sin desplazar a 440x868 y 390x844.
+
+## v4.2: siempre nueve tarjetas (loop 5, diseñador UX)
+**Nunca hay más de nueve tarjetas, ni en la hora 1 ni en la 50.** Una tarjeta al tope, o cerrada hasta otro mundo, deja su sitio a la siguiente nueva; así lo nuevo entra solo y sin desplazar la pantalla. El orden de las demás no cambia.
+**Quien vuelve con mucho dinero** ve un botón «Comprar todo» junto a las gemas cuando puede pagar cinco o más tarjetas. Compra de la más barata a la más cara, y desaparece.
+**Cada compra cambia una cifra visible.** Si no cambia, está al tope.
+**Las cifras nunca llevan decimales sueltos** («2,88…/25» no puede volver a pasar).
+**Lo repetido y lo que ya mejora no piden confirmación:** una línea que se va sola.
+**Aviso de compra:** arriba, sobre los metros, nunca sobre las tarjetas; con qué hace y antes ▸ después, como en la piloto.
+**Subir es natural:** al llevar el dedo hacia arriba se sube, aunque el dedo esté debajo del personaje.
