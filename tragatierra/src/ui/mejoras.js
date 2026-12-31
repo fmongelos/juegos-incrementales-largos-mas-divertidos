@@ -110,13 +110,15 @@ export function monta(raiz, app, extra) {
 
   const titulo = !i ? mundo.nombre : i.noCuenta ? 'Saliste pronto' : i.gano ? '¡Llegaste al corazón!' : i.record ? '¡Nuevo récord!' : 'Has bajado';
   const logro = p.viajes >= 6 ? i?.meta : null;   // antes del viaje 6 no hay línea de meta: su premio va en lo ganado
-  const ganado = i ? i.total ?? i.gemas : 0;
+  // lo que entra además del viaje y no se anuncia en otra línea (metas de los primeros viajes, ayudas)
+  const regalo = i ? (logro ? 0 : i.meta?.premio || 0) + (i.ayuda?.gemas || 0) + (i.regalo || 0) : 0;
+  const ganado = i ? (i.total ?? i.gemas) + regalo : 0;
   const metros = el('b', {}, String(i ? i.prof : rm.record || 0)), gemas = el('span', {}, i ? cifra(ganado) : '');
   const cuatro = (i ? i.prof : rm.record || 0) >= 1000;   // cuatro cifras: criatura y números ceden sitio
   const nena = criaturaViva(baja ? (cuatro ? 60 : 72) : cuatro ? 104 : 150, baja ? 46 : 128, { id: p.personaje, estado: i?.record ? 'feliz' : 'reposo' });
   const cab = el('div', { class: 'p-cab' + (cuatro ? ' cuatro' : '') }, nena, el('div', { class: 'p-cifra' }, el('h1', {}, titulo),
     el('div', { class: 'p-metros' }, metros, el('small', {}, 'm')),
-    i?.premio > 0 ? el('div', { class: 'p-partes' }, el('span', {}, `Comidas ${cifra(i.comidas)}`), el('span', {}, `Por hondura +${cifra(i.premio)}`)) : null,
+    i?.premio > 0 || regalo ? el('div', { class: 'p-partes' }, el('span', {}, `Comidas ${cifra(i.comidas)}`), i.premio > 0 || regalo ? el('span', {}, [i.premio > 0 && `${regalo ? "Hondura" : "Por hondura"} +${cifra(i.premio)}`, regalo && `Regalo +${cifra(regalo)}`].filter(Boolean).join(' · ')) : null) : null,
     i ? el('div', { class: 'p-mas' }, '+', gemas, ic('gema', 20, 'gemas'), el('i', {}, ' ganadas')) : el('div', { class: 'p-mas' }, el('i', {}, rm.record ? 'tu récord' : 'arrastra y baja'))));
 
   const mapa = pic(W - 20, baja ? 46 : 66, (g, w, h) => mapaZonas(g, w, h, mundo, rm.record || 0, !!rm.corazon), { clase: 'p-mapa' });
