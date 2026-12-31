@@ -19,3 +19,13 @@ Decisión: b. Falta que cara, cuerno y cuerpo apunten juntos, que las patas den 
 | Zumbo, desde arriba | 7 | 5,5 |
 
 Dirección clara y sin saltos, pero «una pegatina que gira». Decisión: todos usan el movimiento de Mordi (cabeza que muerde y se aplasta, cuerpo en cadena que se dobla siguiendo el camino) con otra piel.
+
+## Tercera ronda (jueces nuevos, movimiento de Mordi con otra piel)
+| | Animación | Ocasional |
+| --- | --- | --- |
+| Mordi | 8 | 8 |
+| Zumbo | 7 | 7 |
+| Hilda | 5 | 4 |
+| Bolo | 4 | 3 |
+
+La nota baja con cada pata. Decisión: cabeza grande y un solo cuerpo rechoncho pegado a ella, patitas mínimas que asoman, nada de piezas sueltas.

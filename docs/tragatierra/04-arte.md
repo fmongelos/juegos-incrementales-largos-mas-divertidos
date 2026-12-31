@@ -42,4 +42,4 @@ Recorte: 390x844 y 430x932 van entre barra y botón (se pierde ≤1,5 %). 320x56
 - Título 27 ms, plaza 8 ms. Caché ~28 MB; imágenes 2,8 MB en disco (perezosas), tope 40 MB decodificadas.
 
 ## Animación por piezas
-`arriba.js`: en partida, Bolo, Hilda y Zumbo se ven desde arriba: un rumbo común (máx. 300°/s, sin espejos), trípode según lo andado y cuerpo trasero con retraso. Retratos, de frente. `esqueleto.js`: marionetas (`TITERE`) de Perla, Brasa, Tictac y Nox. `golpe(t)`: atrás, estirón, aplastado, recogida (0,5 s; furia 0,4). Cambiar de lado nunca aplasta. Guardianes: `o.aviso` 0..1 los encoge antes de atacar; reculan al recibir. Una pieza pintada nueva sustituye a la recortada con el mismo nombre.
+`arriba.js`: Bolo, Hilda y Zumbo, desde arriba con el movimiento de Mordi (cabezazo, cadena en el rastro, sin espejos) y pies plantados. Retratos, de frente. `esqueleto.js`: marionetas (`TITERE`) de Perla, Brasa, Tictac y Nox. `golpe(t)`: atrás, estirón, aplastado, recogida (0,5 s; furia 0,4). Cambiar de lado nunca aplasta. Guardianes: `o.aviso` 0..1 los encoge antes de atacar; reculan al recibir. Una pieza pintada nueva sustituye a la recortada con el mismo nombre.
