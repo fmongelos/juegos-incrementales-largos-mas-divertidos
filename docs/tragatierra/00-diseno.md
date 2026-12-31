@@ -262,3 +262,5 @@ Un dedo, cero decisiones con texto a mitad de viaje. Lo que no se entiende sin l
 **Un segundo dura un segundo** (loop 5, jugador casual). La energía es tiempo y se gasta igual en todas partes; lo hondo es difícil por su suelo y sus peligros, no porque el reloj corra más. El Cañón no gasta energía. La barra es siempre proporcional a lo que queda.
 
 **Excavar siempre es rápido.** El juego no se alarga frenando al personaje. En cualquier zona donde se pase más de 5 s, al menos 4 casillas por segundo de media y como mucho un 40 % del tiempo casi parado. La duración sale de la distancia: corazones y zonas más hondos. Un reequilibrio que duraba 6 h se rechazó porque en el viaje 30 el personaje estaba casi parado el 84 % del tiempo.
+
+**El equipo no pide decisiones** (loop 6). Una pieza mejor se pone sola y lo dice en una línea que se va. Ninguna pieza tiene desventajas. La pantalla Equipo es para mirar la colección y cambiar por gusto. Esto sustituye a la idea anterior de piezas con desventaja. Fuera la columna metálica de los antiguos desvíos.
